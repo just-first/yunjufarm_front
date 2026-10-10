@@ -3,8 +3,7 @@ export const products = [
   {
     id: 'potato',
     name: '감자',
-    emoji: '🥔',
-    tone: '#E9DCC0',
+    image: '/images/potato.jpg',
     origin: '충남 당진',
     season: '6월 ~ 8월',
     price: 12900,
@@ -19,8 +18,7 @@ export const products = [
   {
     id: 'sweet-potato',
     name: '고구마',
-    emoji: '🍠',
-    tone: '#EBCFC8',
+    image: '/images/sweet-potato.jpg',
     origin: '충남 당진',
     season: '9월 ~ 11월',
     price: 15900,
@@ -35,8 +33,7 @@ export const products = [
   {
     id: 'lettuce',
     name: '상추',
-    emoji: '🥬',
-    tone: '#D6E6C3',
+    image: '/images/lettuce.jpg',
     origin: '충남 논산',
     season: '연중',
     price: 4900,
@@ -51,8 +48,7 @@ export const products = [
   {
     id: 'perilla',
     name: '깻잎',
-    emoji: '🌿',
-    tone: '#CFE0BE',
+    image: '/images/perilla.jpg',
     origin: '충남 금산',
     season: '연중',
     price: 5900,
@@ -67,8 +63,7 @@ export const products = [
   {
     id: 'pear',
     name: '성환 배',
-    emoji: '🍐',
-    tone: '#F1E7B8',
+    image: '/images/pear.jpg',
     origin: '충남 천안 성환',
     season: '9월 ~ 이듬해 2월',
     price: 39000,
@@ -83,8 +78,7 @@ export const products = [
   {
     id: 'apple',
     name: '천안 사과',
-    emoji: '🍎',
-    tone: '#F2CFC6',
+    image: '/images/apple.jpg',
     origin: '충남 천안',
     season: '9월 ~ 12월',
     price: 29000,
@@ -99,8 +93,7 @@ export const products = [
   {
     id: 'strawberry',
     name: '딸기',
-    emoji: '🍓',
-    tone: '#F6D2D2',
+    image: '/images/strawberry.jpg',
     origin: '충남 논산',
     season: '12월 ~ 4월',
     price: 18900,
@@ -114,8 +107,7 @@ export const products = [
   {
     id: 'cherry-tomato',
     name: '방울토마토',
-    emoji: '🍅',
-    tone: '#F4D6C4',
+    image: '/images/cherry-tomato.jpg',
     origin: '충남 부여',
     season: '3월 ~ 7월',
     price: 13900,
@@ -129,8 +121,7 @@ export const products = [
   {
     id: 'onion',
     name: '양파',
-    emoji: '🧅',
-    tone: '#EFE0C9',
+    image: '/images/onion.jpg',
     origin: '충남 당진',
     season: '5월 ~ 7월',
     price: 9900,
@@ -144,8 +135,7 @@ export const products = [
   {
     id: 'cucumber',
     name: '오이',
-    emoji: '🥒',
-    tone: '#D3E5C6',
+    image: '/images/cucumber.jpg',
     origin: '충남 천안',
     season: '4월 ~ 9월',
     price: 7900,

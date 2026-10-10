@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { company } from '../data/company.js'
+import { LeafMark } from './Icons.jsx'
 
 const YEAR = new Date().getFullYear()
 
@@ -9,7 +10,7 @@ export default function Footer() {
       <div className="footer__inner">
         <div className="footer__brand">
           <Link to="/" className="logo logo--light">
-            <span className="logo__leaf" aria-hidden="true">🌱</span>
+            <LeafMark className="logo__mark" />
             윤주
           </Link>
           <p>소비자에게 정직하게 전달하는 로컬푸드 전문기업</p>
@@ -23,7 +24,10 @@ export default function Footer() {
           <div><dt>통신판매업신고</dt><dd>{company.mailOrderNumber}</dd></div>
         </dl>
       </div>
-      <p className="footer__copy">© {YEAR} {company.name}. All rights reserved.</p>
+      <div className="footer__bottom">
+        <p>© {YEAR} {company.name}. All rights reserved.</p>
+        <Link to="/credits">사진 출처</Link>
+      </div>
     </footer>
   )
 }

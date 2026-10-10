@@ -42,8 +42,8 @@ function Detail({ product }) {
           </nav>
 
           <div className="detail__grid">
-            <div className="detail__visual" style={{ background: product.tone }}>
-              <span>{product.emoji}</span>
+            <div className="detail__media">
+              <img src={product.image} alt={product.name} />
               <p className="detail__stamp">윤주 계약재배</p>
             </div>
 
@@ -133,7 +133,7 @@ function Detail({ product }) {
 
           {farmer && (
             <Link to="/people" className="farmer-strip">
-              <span className="farmer-strip__avatar">{farmer.emoji}</span>
+              <img className="farmer-strip__img" src={farmer.image} alt="" loading="lazy" />
               <div>
                 <p className="farmer-strip__label">이 상품을 키운 사람</p>
                 <p className="farmer-strip__name">

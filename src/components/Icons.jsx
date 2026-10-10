@@ -99,3 +99,46 @@ export function KakaoIcon(props) {
     </svg>
   )
 }
+
+export function LeafMark(props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path d="M20 3C10 3 4 8.5 4 15.5c0 2 .6 3.8 1.6 5.2C7 14 11 10 16 8c-4 3-7.4 7-8.6 12.6 1.2.6 2.6.9 4.1.9C18 21.5 21 15 20 3z" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function CheckIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+  )
+}
+
+export function TruckIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M1 4h14v12H1zM15 9h4l3 3v4h-7" />
+      <circle cx="5.5" cy="18.5" r="2" />
+      <circle cx="18.5" cy="18.5" r="2" />
+    </svg>
+  )
+}
+
+export function HandshakeIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M2 11l4-4 4 2 3-2 3 1 4 3" />
+      <path d="M2 11l6 6c1 1 2 1 3 0l1-1M22 11l-6 6c-1 1-2 1-3 0M9 14l2 2M12 12l3 3" />
+    </svg>
+  )
+}
+
+export function SproutIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M12 21V11M12 11C12 7 9 4 4 4c0 4 3 7 8 7zM12 13c0-3.5 2.5-6 7-6 0 3.5-2.5 6-7 6z" />
+    </svg>
+  )
+}

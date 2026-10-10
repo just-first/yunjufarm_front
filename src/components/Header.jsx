@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { products } from '../data/products.js'
 import { useAuth } from './auth.js'
 import LoginModal from './LoginModal.jsx'
-import { ChevronIcon, UserIcon } from './Icons.jsx'
+import { ChevronIcon, LeafMark, UserIcon } from './Icons.jsx'
 
 export default function Header() {
   const { pathname } = useLocation()
@@ -32,7 +32,7 @@ export default function Header() {
       <div className="header__inner">
         <nav className="nav" aria-label="주요 메뉴">
           <Link to="/" className="logo" aria-label="윤주 홈">
-            <span className="logo__leaf" aria-hidden="true">🌱</span>
+            <LeafMark className="logo__mark" />
             윤주
           </Link>
 
@@ -55,9 +55,7 @@ export default function Header() {
                   {products.map((p) => (
                     <li key={p.id}>
                       <Link to={`/products/${p.id}`} className="mega__card" role="menuitem">
-                        <span className="mega__emoji" style={{ background: p.tone }}>
-                          {p.emoji}
-                        </span>
+                        <img className="mega__img" src={p.image} alt="" loading="lazy" />
                         <span className="mega__name">{p.name}</span>
                         <span className="mega__origin">{p.origin}</span>
                       </Link>

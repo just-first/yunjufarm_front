@@ -17,19 +17,19 @@ function reply(text) {
   })
   if (product) {
     return {
-      text: `${product.emoji} ${product.name}은(는) ${product.origin}에서 왔어요. ${product.summary}! ${product.unit} 기준 ${formatPrice(product.price)}입니다.`,
+      text: `${product.name}은(는) ${product.origin}에서 왔어요. ${product.summary}! ${product.unit} 기준 ${formatPrice(product.price)}입니다.`,
       link: { to: `/products/${product.id}`, label: `${product.name} 상세 보기` },
     }
   }
   if (/추천|제철|뭐|인기/.test(t)) {
     const picks = products.slice(4, 7)
     return {
-      text: `요즘은 ${picks.map((p) => `${p.emoji} ${p.name}`).join(', ')}이(가) 인기가 많아요. 궁금한 상품 이름을 말씀해 주세요!`,
+      text: `요즘은 ${picks.map((p) => p.name).join(', ')}이(가) 인기가 많아요. 궁금한 상품 이름을 말씀해 주세요!`,
       link: { to: '/products', label: '전체 상품 보기' },
     }
   }
   if (/배송|언제|도착/.test(t)) {
-    return { text: '산지에서 수확·선별 후 바로 발송해요. 보통 결제 완료 후 2~3일 이내 받아보실 수 있습니다 🚚' }
+    return { text: '산지에서 수확·선별 후 바로 발송해요. 보통 결제 완료 후 2~3일 이내 받아보실 수 있습니다.' }
   }
   if (/교환|환불|반품|불량|상했/.test(t)) {
     return {
@@ -39,13 +39,13 @@ function reply(text) {
   }
   if (/고객센터|상담|전화|연결|사람/.test(t)) {
     return {
-      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요 ☎️`,
+      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요.`,
       link: { to: '/support', label: '고객센터 게시판' },
     }
   }
   if (/회사|윤주|소개|어떤/.test(t)) {
     return {
-      text: '윤주는 충남에서 재배된 친환경 농산물을 가공·유통·판매하는 로컬푸드 전문기업이에요. 지역 농가와 계약재배로 상생하고 있답니다 🌱',
+      text: '윤주는 충남에서 재배된 친환경 농산물을 가공·유통·판매하는 로컬푸드 전문기업이에요. 지역 농가와 계약재배로 상생하고 있답니다.',
       link: { to: '/about', label: '기업 소개 보기' },
     }
   }
@@ -53,14 +53,14 @@ function reply(text) {
     return { text: '윤주와 함께하는 충남의 농부님들을 소개해 드릴게요!', link: { to: '/people', label: '함께하는 사람들' } }
   }
   if (/안녕|하이|hello/i.test(t)) {
-    return { text: '안녕하세요! 상추봇이에요 🥬 무엇을 도와드릴까요?' }
+    return { text: '안녕하세요! 상추봇이에요. 무엇을 도와드릴까요?' }
   }
-  return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요 🥲 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
+  return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요. 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
 }
 
 export default function Chatbot() {
   const [messages, setMessages] = useState([
-    { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요 🥬\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
+    { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
   ])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)

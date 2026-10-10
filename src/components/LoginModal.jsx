@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from './auth.js'
-import { CloseIcon, GoogleIcon, KakaoIcon, MailIcon, NaverIcon } from './Icons.jsx'
+import { CloseIcon, GoogleIcon, KakaoIcon, LeafMark, MailIcon, NaverIcon } from './Icons.jsx'
 
 const SOCIALS = [
   { id: 'google', label: 'Google로 가입하기', Icon: GoogleIcon },
@@ -67,7 +67,7 @@ export default function LoginModal() {
         </button>
 
         <div className="modal__head">
-          <span className="modal__badge" aria-hidden="true">🌱</span>
+          <LeafMark className="modal__mark" />
           <h2 id="auth-title">{titles[view]}</h2>
           {view === 'login' && <p>윤주의 싱싱한 로컬푸드를 만나보세요</p>}
           {view === 'signup' && <p>편한 방법으로 간편하게 가입하세요</p>}

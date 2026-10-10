@@ -145,7 +145,7 @@ export default function Support() {
             {list.map((p) => (
               <div key={p.id} className={`board__row ${openId === p.id ? 'is-open' : ''}`}>
                 <button type="button" className="board__summary" onClick={() => setOpenId(openId === p.id ? null : p.id)} aria-expanded={openId === p.id}>
-                  <span className="board__num">{p.pinned ? '📌' : p.id}</span>
+                  <span className="board__num">{p.pinned ? '공지' : p.id}</span>
                   <span className={`badge badge--${p.category === '공지' ? 'notice' : p.category === 'FAQ' ? 'faq' : 'qna'}`}>{p.category}</span>
                   <span className="board__title">{p.title}</span>
                   <span className="board__author">{p.author}</span>

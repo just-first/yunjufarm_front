@@ -28,4 +28,5 @@ npm run lint
 
 - 로그인·회원가입, 고객센터 문의글은 백엔드 연동 전까지 브라우저 `localStorage`에 저장됩니다.
 - 구글·네이버·카카오 간편가입은 각 서비스의 API 키를 발급받아 연동해야 합니다.
+- 사진 출처와 라이선스는 `/credits` 페이지(`src/data/credits.js`)에 있습니다. CC BY 사진은 출처 표기를 유지해야 합니다.
 - `src/data/products.js`의 가격·산지 정보와 `src/data/farmers.js`의 농가 정보는 예시 데이터입니다. 실제 정보로 교체해주세요.

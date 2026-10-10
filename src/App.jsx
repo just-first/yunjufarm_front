@@ -10,6 +10,7 @@ import About from './pages/About.jsx'
 import People from './pages/People.jsx'
 import Support from './pages/Support.jsx'
 import Chatbot from './pages/Chatbot.jsx'
+import Credits from './pages/Credits.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 function ScrollToTop() {
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/people" element={<People />} />
           <Route path="/support" element={<Support />} />
           <Route path="/chatbot" element={<Chatbot />} />
+          <Route path="/credits" element={<Credits />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
