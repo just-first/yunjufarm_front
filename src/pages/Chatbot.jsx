@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { company } from '../data/company.js'
+import { formatPrice, products } from '../data/products.js'
+import { LettuceIcon } from '../components/Icons.jsx'
+
+const QUICK = ['제철 상품 추천', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
+
+// 서버 연동 전까지 키워드 기반으로 응답합니다.
+function reply(text) {
+  const t = text.replace(/\s/g, '')
+
+  // '배'처럼 한 글자 이름은 '배송' 등과 겹치므로 두 글자 이상일 때만 짧은 이름으로 찾습니다.
+  const product = products.find((p) => {
+    const short = p.name.split(' ').pop()
+    return t.includes(p.name.replace(/\s/g, '')) || (short.length > 1 && t.includes(short))
+  })
+  if (product) {
+    return {
+      text: `${product.emoji} ${product.name}은(는) ${product.origin}에서 왔어요. ${product.summary}! ${product.unit} 기준 ${formatPrice(product.price)}입니다.`,
+      link: { to: `/products/${product.id}`, label: `${product.name} 상세 보기` },
+    }
+  }
+  if (/추천|제철|뭐|인기/.test(t)) {
+    const picks = products.slice(4, 7)
+    return {
+      text: `요즘은 ${picks.map((p) => `${p.emoji} ${p.name}`).join(', ')}이(가) 인기가 많아요. 궁금한 상품 이름을 말씀해 주세요!`,
+      link: { to: '/products', label: '전체 상품 보기' },
+    }
+  }
+  if (/배송|언제|도착/.test(t)) {
+    return { text: '산지에서 수확·선별 후 바로 발송해요. 보통 결제 완료 후 2~3일 이내 받아보실 수 있습니다 🚚' }
+  }
+  if (/교환|환불|반품|불량|상했/.test(t)) {
+    return {
+      text: '상품 수령 후 24시간 이내에 사진과 함께 문의를 남겨주시면 확인 후 교환·환불을 도와드려요.',
+      link: { to: '/support', label: '1:1 문의 남기기' },
+    }
+  }
+  if (/고객센터|상담|전화|연결|사람/.test(t)) {
+    return {
+      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요 ☎️`,
+      link: { to: '/support', label: '고객센터 게시판' },
+    }
+  }
+  if (/회사|윤주|소개|어떤/.test(t)) {
+    return {
+      text: '윤주는 충남에서 재배된 친환경 농산물을 가공·유통·판매하는 로컬푸드 전문기업이에요. 지역 농가와 계약재배로 상생하고 있답니다 🌱',
+      link: { to: '/about', label: '기업 소개 보기' },
+    }
+  }
+  if (/농부|농가|사람/.test(t)) {
+    return { text: '윤주와 함께하는 충남의 농부님들을 소개해 드릴게요!', link: { to: '/people', label: '함께하는 사람들' } }
+  }
+  if (/안녕|하이|hello/i.test(t)) {
+    return { text: '안녕하세요! 상추봇이에요 🥬 무엇을 도와드릴까요?' }
+  }
+  return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요 🥲 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
+}
+
+export default function Chatbot() {
+  const [messages, setMessages] = useState([
+    { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요 🥬\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
+  ])
+  const [input, setInput] = useState('')
+  const [typing, setTyping] = useState(false)
+  const endRef = useRef(null)
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, typing])
+
+  const send = (text) => {
+    const value = text.trim()
+    if (!value || typing) return
+    setMessages((m) => [...m, { from: 'me', text: value }])
+    setInput('')
+    setTyping(true)
+    setTimeout(() => {
+      setMessages((m) => [...m, { from: 'bot', ...reply(value) }])
+      setTyping(false)
+    }, 600)
+  }
+
+  return (
+    <section className="section chat-page">
+      <div className="container">
+        <div className="chat">
+          <header className="chat__head">
+            <span className="chat__avatar">
+              <LettuceIcon />
+            </span>
+            <div>
+              <h1>상추봇</h1>
+              <p>윤주 챗봇 상담</p>
+            </div>
+          </header>
+
+          <div className="chat__body" aria-live="polite">
+            {messages.map((m, i) => (
+              <div key={i} className={`bubble-row bubble-row--${m.from}`}>
+                {m.from === 'bot' && (
+                  <span className="bubble-row__avatar">
+                    <LettuceIcon />
+                  </span>
+                )}
+                <div className={`bubble bubble--${m.from}`}>
+                  {m.text}
+                  {m.link && (
+                    <Link to={m.link.to} className="bubble__link">
+                      {m.link.label} →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+            {typing && (
+              <div className="bubble-row bubble-row--bot">
+                <span className="bubble-row__avatar">
+                  <LettuceIcon />
+                </span>
+                <div className="bubble bubble--bot bubble--typing" aria-label="입력 중">
+                  <i /><i /><i />
+                </div>
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
+
+          <div className="chat__quick">
+            {QUICK.map((q) => (
+              <button key={q} type="button" className="chip" onClick={() => send(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <form
+            className="chat__input"
+            onSubmit={(e) => {
+              e.preventDefault()
+              send(input)
+            }}
+          >
+            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="메시지를 입력하세요 (예: 감자 가격)" aria-label="메시지" />
+            <button type="submit" className="btn btn--primary" disabled={!input.trim() || typing}>
+              전송
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  )
+}
