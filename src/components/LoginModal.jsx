@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from './auth.js'
 import { CloseIcon, GoogleIcon, KakaoIcon, MailIcon, NaverIcon } from './Icons.jsx'
 
@@ -57,7 +58,8 @@ export default function LoginModal() {
     account: '내 계정',
   }
 
-  return (
+  // 상단바의 backdrop-filter가 fixed 요소의 기준이 되어 모달이 잘리므로 body에 직접 렌더링합니다.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeModal()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button type="button" className="modal__close" onClick={closeModal} aria-label="닫기">
@@ -169,6 +171,7 @@ export default function LoginModal() {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
