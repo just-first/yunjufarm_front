@@ -1,5 +1,5 @@
-import { company } from '../data/company.js'
-import PageHero from '../components/PageHero.jsx'
+import { company } from '@/data/company.js'
+import PageHero from '@/components/PageHero.jsx'
 
 // 본문은 https://yunjufarm.co.kr/content/company, /content/safefood 내용을 반영했습니다.
 const STORIES = [
@@ -29,7 +29,12 @@ const BUSINESS = [
   { image: '/images/harvest.jpg', title: '지역상생 네트워크', text: '충남 농가와 손잡은 계약재배·로컬푸드 유통' },
 ]
 
-export default function About() {
+export const metadata = {
+  title: '기업 소개',
+  description: '충남지역에서 재배된 친환경 농산물을 가공·유통·판매하는 로컬푸드 전문기업, 윤주를 소개합니다.',
+}
+
+export default function AboutPage() {
   return (
     <>
       <PageHero

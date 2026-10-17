@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { company } from '../data/company.js'
-import { useAuth } from '../components/auth.js'
-import PageHero from '../components/PageHero.jsx'
-import { MailIcon, PhoneIcon } from '../components/Icons.jsx'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { company } from '@/data/company.js'
+import { useAuth } from '@/components/auth.js'
+import { MailIcon, PhoneIcon } from '@/components/Icons.jsx'
 
 const STORAGE_KEY = 'yunju-support-posts'
 
@@ -53,13 +54,20 @@ const savePosts = (posts) => {
   }
 }
 
-export default function Support() {
+export default function SupportBoard() {
   const { user } = useAuth()
-  const [posts, setPosts] = useState(loadPosts)
+  const [posts, setPosts] = useState(SEED_POSTS)
   const [category, setCategory] = useState('전체')
   const [openId, setOpenId] = useState(null)
   const [writing, setWriting] = useState(false)
   const [form, setForm] = useState({ title: '', content: '' })
+
+  // 서버에서 미리 만든 목록과 어긋나지 않도록, 저장된 글은 화면이 뜬 뒤에 불러옵니다.
+  // localStorage는 서버에 없으므로 첫 렌더에서는 읽을 수 없습니다.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    setPosts(loadPosts())
+  }, [])
 
   const list = posts
     .filter((p) => category === '전체' || p.category === category)
@@ -87,8 +95,6 @@ export default function Support() {
 
   return (
     <>
-      <PageHero eyebrow="Customer Center" title="고객센터" description="궁금한 점이 있으신가요? 공지사항과 자주 묻는 질문을 확인하거나 1:1 문의를 남겨주세요." />
-
       <section className="section">
         <div className="container">
           <div className="board-toolbar">

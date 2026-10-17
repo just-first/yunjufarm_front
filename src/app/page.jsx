@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
-import { products } from '../data/products.js'
-import ProductCard from '../components/ProductCard.jsx'
-import { HandshakeIcon, SproutIcon, TruckIcon } from '../components/Icons.jsx'
+import Link from 'next/link'
+import { products } from '@/data/products.js'
+import ProductCard from '@/components/ProductCard.jsx'
+import { HandshakeIcon, SproutIcon, TruckIcon } from '@/components/Icons.jsx'
 
 const PROMISES = [
   { Icon: HandshakeIcon, title: '농가 계약재배', text: '충남 지역 농가와 계약재배로 안정적인 품질을 지킵니다.' },
@@ -9,7 +9,7 @@ const PROMISES = [
   { Icon: TruckIcon, title: '산지 직송', text: '수확·선별 후 바로 발송해 신선함을 그대로 전합니다.' },
 ]
 
-export default function Home() {
+export default function HomePage() {
   return (
     <>
       <section className="hero">
@@ -27,10 +27,10 @@ export default function Home() {
             산지에서 식탁까지, 윤주가 정직하게 전해드립니다.
           </p>
           <div className="hero__actions">
-            <Link to="/products" className="btn btn--primary btn--lg">
+            <Link href="/products" className="btn btn--primary btn--lg">
               제철 상품 보기
             </Link>
-            <Link to="/about" className="btn btn--light btn--lg">
+            <Link href="/about" className="btn btn--light btn--lg">
               윤주 이야기
             </Link>
           </div>
@@ -58,7 +58,7 @@ export default function Home() {
               <p className="eyebrow">이번 주 추천</p>
               <h2>많이 찾는 농산물</h2>
             </div>
-            <Link to="/products" className="link-more">
+            <Link href="/products" className="link-more">
               전체 상품 보기 →
             </Link>
           </div>
@@ -82,7 +82,7 @@ export default function Home() {
               윤주는 지역 농가와 계약재배를 맺어 안정적이고 지속가능한 농업 생태계를 함께 만들어 갑니다. 생산부터
               유통까지 전 과정을 관리해 누구나 안심하고 먹을 수 있는 먹거리를 전합니다.
             </p>
-            <Link to="/about" className="btn btn--outline">
+            <Link href="/about" className="btn btn--outline">
               기업 소개 보기
             </Link>
           </div>
@@ -97,7 +97,7 @@ export default function Home() {
               <p className="eyebrow eyebrow--light">함께하는 사람들</p>
               <h2>우리 밭을 지키는 농부들을 만나보세요</h2>
               <p>윤주와 계약재배로 함께하는 충남의 농가 이야기</p>
-              <Link to="/people" className="btn btn--light">
+              <Link href="/people" className="btn btn--light">
                 농가 둘러보기 →
               </Link>
             </div>

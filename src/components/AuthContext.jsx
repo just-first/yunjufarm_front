@@ -1,4 +1,6 @@
-import { useState } from 'react'
+'use client'
+
+import { useEffect, useState } from 'react'
 import { AuthContext } from './auth.js'
 
 // 백엔드 연동 전까지 브라우저 localStorage로 회원 정보를 흉내 냅니다.
@@ -22,8 +24,15 @@ const write = (key, value) => {
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => read(SESSION_KEY, null))
+  const [user, setUser] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
+
+  // 서버에서 미리 만든 화면과 어긋나지 않도록, 저장된 세션은 화면이 뜬 뒤에 불러옵니다.
+  // localStorage는 서버에 없으므로 첫 렌더에서는 읽을 수 없습니다.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    setUser(read(SESSION_KEY, null))
+  }, [])
 
   const signup = ({ name, email, password }) => {
     const users = read(USERS_KEY, [])

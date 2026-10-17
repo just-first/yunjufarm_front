@@ -1,6 +1,11 @@
-import { credits } from '../data/credits.js'
+import { credits } from '@/data/credits.js'
 
-export default function Credits() {
+export const metadata = {
+  title: '사진 출처',
+  description: '이 사이트에 사용한 사진의 저작자와 라이선스 정보입니다.',
+}
+
+export default function CreditsPage() {
   return (
     <section className="section">
       <div className="container credits">

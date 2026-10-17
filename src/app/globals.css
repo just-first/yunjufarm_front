@@ -266,13 +266,11 @@ img {
 }
 
 .nav__link:hover,
-.nav__link.is-active,
-.nav__link.active {
+.nav__link.is-active {
   color: var(--forest);
 }
 
-.nav__link.is-active::after,
-.nav__link.active::after {
+.nav__link.is-active::after {
   transform: scaleX(1);
 }
 

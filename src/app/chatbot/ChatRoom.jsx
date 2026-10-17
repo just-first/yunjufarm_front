@@ -1,8 +1,10 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { company } from '../data/company.js'
-import { formatPrice, products } from '../data/products.js'
-import { LettuceIcon } from '../components/Icons.jsx'
+import Link from 'next/link'
+import { company } from '@/data/company.js'
+import { formatPrice, products } from '@/data/products.js'
+import { LettuceIcon } from '@/components/Icons.jsx'
 
 const QUICK = ['제철 상품 추천', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
 
@@ -58,7 +60,7 @@ function reply(text) {
   return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요. 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
 }
 
-export default function Chatbot() {
+export default function ChatRoom() {
   const [messages, setMessages] = useState([
     { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
   ])
@@ -107,7 +109,7 @@ export default function Chatbot() {
                 <div className={`bubble bubble--${m.from}`}>
                   {m.text}
                   {m.link && (
-                    <Link to={m.link.to} className="bubble__link">
+                    <Link href={m.link.to} className="bubble__link">
                       {m.link.label} →
                     </Link>
                   )}

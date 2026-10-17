@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { company } from '../data/company.js'
 import { LeafMark } from './Icons.jsx'
 
@@ -9,7 +9,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer__inner">
         <div className="footer__brand">
-          <Link to="/" className="logo logo--light">
+          <Link href="/" className="logo logo--light">
             <LeafMark className="logo__mark" />
             윤주
           </Link>
@@ -26,7 +26,7 @@ export default function Footer() {
       </div>
       <div className="footer__bottom">
         <p>© {YEAR} {company.name}. All rights reserved.</p>
-        <Link to="/credits">사진 출처</Link>
+        <Link href="/credits">사진 출처</Link>
       </div>
     </footer>
   )

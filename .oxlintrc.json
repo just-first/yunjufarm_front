@@ -3,6 +3,23 @@
   "plugins": ["react", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true,
+        "allowExportNames": [
+          "metadata",
+          "generateMetadata",
+          "generateStaticParams",
+          "viewport",
+          "dynamic",
+          "revalidate",
+          "dynamicParams",
+          "fetchCache",
+          "runtime",
+          "preferredRegion"
+        ]
+      }
+    ]
   }
 }

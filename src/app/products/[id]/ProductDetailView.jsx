@@ -1,9 +1,10 @@
+'use client'
+
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { formatPrice, getProduct, products } from '../data/products.js'
-import { farmers } from '../data/farmers.js'
-import ProductCard from '../components/ProductCard.jsx'
-import NotFound from './NotFound.jsx'
+import Link from 'next/link'
+import { formatPrice, products } from '@/data/products.js'
+import { farmers } from '@/data/farmers.js'
+import ProductCard from '@/components/ProductCard.jsx'
 
 const TABS = [
   { id: 'desc', label: '상품 설명' },
@@ -11,15 +12,7 @@ const TABS = [
   { id: 'delivery', label: '배송 안내' },
 ]
 
-export default function ProductDetail() {
-  const { id } = useParams()
-  const product = getProduct(id)
-  // 상품이 바뀌면 옵션·수량을 초기화하기 위해 key로 다시 마운트합니다.
-  if (!product) return <NotFound />
-  return <Detail key={product.id} product={product} />
-}
-
-function Detail({ product }) {
+export default function ProductDetailView({ product }) {
   const [option, setOption] = useState(product.options[0])
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('desc')
@@ -38,7 +31,7 @@ function Detail({ product }) {
       <section className="section detail">
         <div className="container">
           <nav className="breadcrumb" aria-label="현재 위치">
-            <Link to="/">홈</Link> / <Link to="/products">상품</Link> / <span>{product.name}</span>
+            <Link href="/">홈</Link> / <Link href="/products">상품</Link> / <span>{product.name}</span>
           </nav>
 
           <div className="detail__grid">
@@ -132,7 +125,7 @@ function Detail({ product }) {
           </div>
 
           {farmer && (
-            <Link to="/people" className="farmer-strip">
+            <Link href="/people" className="farmer-strip">
               <img className="farmer-strip__img" src={farmer.image} alt="" loading="lazy" />
               <div>
                 <p className="farmer-strip__label">이 상품을 키운 사람</p>

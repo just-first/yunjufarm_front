@@ -1,12 +1,15 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { products } from '../data/products.js'
 import { useAuth } from './auth.js'
 import LoginModal from './LoginModal.jsx'
 import { ChevronIcon, LeafMark, UserIcon } from './Icons.jsx'
 
 export default function Header() {
-  const { pathname } = useLocation()
+  const pathname = usePathname()
   // 메뉴를 연 경로를 기억해 두면, 페이지를 이동했을 때 자동으로 닫힙니다.
   const [openedAt, setOpenedAt] = useState(null)
   const menuOpen = openedAt === pathname
@@ -31,7 +34,7 @@ export default function Header() {
     <header className="header">
       <div className="header__inner">
         <nav className="nav" aria-label="주요 메뉴">
-          <Link to="/" className="logo" aria-label="윤주 홈">
+          <Link href="/" className="logo" aria-label="윤주 홈">
             <LeafMark className="logo__mark" />
             윤주
           </Link>
@@ -54,7 +57,7 @@ export default function Header() {
                 <ul className="mega__grid">
                   {products.map((p) => (
                     <li key={p.id}>
-                      <Link to={`/products/${p.id}`} className="mega__card" role="menuitem">
+                      <Link href={`/products/${p.id}`} className="mega__card" role="menuitem">
                         <img className="mega__img" src={p.image} alt="" loading="lazy" />
                         <span className="mega__name">{p.name}</span>
                         <span className="mega__origin">{p.origin}</span>
@@ -62,19 +65,19 @@ export default function Header() {
                     </li>
                   ))}
                 </ul>
-                <Link to="/products" className="mega__all">
+                <Link href="/products" className="mega__all">
                   전체 상품 보기 →
                 </Link>
               </div>
             )}
           </div>
 
-          <NavLink to="/about" className="nav__link">
+          <Link href="/about" className={`nav__link ${pathname === '/about' ? 'is-active' : ''}`}>
             기업 소개
-          </NavLink>
-          <NavLink to="/people" className="nav__link">
+          </Link>
+          <Link href="/people" className={`nav__link ${pathname === '/people' ? 'is-active' : ''}`}>
             함께하는 사람들
-          </NavLink>
+          </Link>
         </nav>
 
         <button
