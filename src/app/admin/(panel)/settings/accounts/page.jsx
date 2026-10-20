@@ -31,7 +31,7 @@ export default async function AdminAccountsPage() {
             <thead>
               <tr>
                 <th>이름</th>
-                <th>이메일</th>
+                <th>아이디</th>
                 <th>등록일</th>
                 <th>등록한 사람</th>
                 <th aria-label="관리" />
@@ -44,7 +44,7 @@ export default async function AdminAccountsPage() {
                     {a.name}
                     {a.id === me.id && <span className="admin-badge">나</span>}
                   </td>
-                  <td>{a.email}</td>
+                  <td>{a.loginId}</td>
                   <td>{formatDate(a.createdAt)}</td>
                   <td>{a.createdBy ? nameOf(a.createdBy) : '초기 설정'}</td>
                   <td className="admin-table__actions">

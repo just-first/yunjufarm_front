@@ -10,8 +10,8 @@ export default function LoginForm({ next }) {
     <form className="form" action={action}>
       <input type="hidden" name="next" value={next} />
       <label className="field">
-        <span>이메일</span>
-        <input name="email" type="email" autoComplete="username" defaultValue={state?.email} required />
+        <span>아이디</span>
+        <input name="loginId" autoComplete="username" autoCapitalize="none" defaultValue={state?.loginId} required />
       </label>
       <label className="field">
         <span>비밀번호</span>

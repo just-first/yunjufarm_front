@@ -8,9 +8,10 @@ import { hashPassword, verifyPassword } from './password.js'
 
 const FILE = path.join(process.cwd(), 'data', 'admins.json')
 const MIN_PASSWORD = 8
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// 로그인 아이디: 영문 소문자·숫자로 시작하고 영문·숫자·. _ - @ 만 사용 (이메일도 가능), 3~50자
+const LOGIN_ID_RE = /^[a-z0-9][a-z0-9._@-]{2,49}$/
 
-// 없는 이메일로 로그인할 때도 같은 시간이 걸리도록 비교에 쓰는 가짜 해시입니다.
+// 없는 아이디로 로그인할 때도 같은 시간이 걸리도록 비교에 쓰는 가짜 해시입니다.
 const DUMMY_HASH = hashPassword('dummy-password-for-timing')
 
 const readAll = async () => {
@@ -43,7 +44,7 @@ const mutate = (fn) => {
 // 화면이나 세션에 넘길 때는 비밀번호 해시를 빼고 넘깁니다.
 const toPublic = ({ passwordHash: _hash, ...admin }) => admin
 
-const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase()
+const normalizeLoginId = (loginId) => String(loginId ?? '').trim().toLowerCase()
 
 export async function listAdmins() {
   return (await readAll()).map(toPublic)
@@ -54,30 +55,32 @@ export async function findAdminById(id) {
   return admin ? toPublic(admin) : null
 }
 
-export async function authenticate(email, password) {
-  const admin = (await readAll()).find((a) => a.email === normalizeEmail(email))
+export async function authenticate(loginId, password) {
+  const admin = (await readAll()).find((a) => a.loginId === normalizeLoginId(loginId))
   const ok = await verifyPassword(String(password ?? ''), admin?.passwordHash ?? (await DUMMY_HASH))
   return admin && ok ? toPublic(admin) : null
 }
 
-export function createAdmin({ email, name, password, createdBy = null }) {
-  email = normalizeEmail(email)
+export function createAdmin({ loginId, name, password, createdBy = null }) {
+  loginId = normalizeLoginId(loginId)
   name = String(name ?? '').trim()
   password = String(password ?? '')
 
-  if (!EMAIL_RE.test(email)) return { ok: false, message: '올바른 이메일을 입력해주세요.' }
+  if (!LOGIN_ID_RE.test(loginId)) {
+    return { ok: false, message: '아이디는 영문 소문자·숫자로 3~50자 입력해주세요. (. _ - @ 사용 가능)' }
+  }
   if (!name) return { ok: false, message: '이름을 입력해주세요.' }
   if (password.length < MIN_PASSWORD) {
     return { ok: false, message: `비밀번호는 ${MIN_PASSWORD}자 이상 입력해주세요.` }
   }
 
   return mutate(async (admins) => {
-    if (admins.some((a) => a.email === email)) {
-      return { ok: false, message: '이미 등록된 관리자 이메일입니다.' }
+    if (admins.some((a) => a.loginId === loginId)) {
+      return { ok: false, message: '이미 사용 중인 아이디입니다.' }
     }
     const admin = {
       id: randomUUID(),
-      email,
+      loginId,
       name,
       passwordHash: await hashPassword(password),
       // 비밀번호를 바꾸면 숫자가 올라가고, 그 전에 발급된 로그인 세션은 모두 무효가 됩니다.

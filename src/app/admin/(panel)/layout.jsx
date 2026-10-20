@@ -20,7 +20,7 @@ export default async function AdminPanelLayout({ children }) {
         <div className="admin-side__foot">
           <p className="admin-side__me">
             <strong>{admin.name}</strong>
-            <span>{admin.email}</span>
+            <span>{admin.loginId}</span>
           </p>
           <div className="admin-side__actions">
             <Link href="/" className="admin-side__link">

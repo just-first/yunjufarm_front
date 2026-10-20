@@ -6,7 +6,7 @@ import { authenticate, changePassword, createAdmin, deleteAdmin } from '@/lib/ad
 import { requireAdmin } from '@/lib/admin/dal.js'
 import { createSession, deleteSession } from '@/lib/admin/session.js'
 
-// 같은 이메일로 비밀번호를 연달아 틀리면 잠시 로그인을 막습니다.
+// 같은 아이디로 비밀번호를 연달아 틀리면 잠시 로그인을 막습니다.
 // 서버 메모리에만 기록하므로 서버를 재시작하면 초기화됩니다.
 const MAX_FAILURES = 5
 const LOCK_MS = 5 * 60 * 1000
@@ -19,20 +19,20 @@ const safeNext = (value) => {
 }
 
 export async function loginAction(_prev, formData) {
-  const email = String(formData.get('email') ?? '').trim().toLowerCase()
-  const record = failures.get(email)
+  const loginId = String(formData.get('loginId') ?? '').trim().toLowerCase()
+  const record = failures.get(loginId)
   if (record && record.count >= MAX_FAILURES && Date.now() - record.at < LOCK_MS) {
-    return { error: '로그인 시도가 너무 많습니다. 5분 뒤 다시 시도해주세요.', email }
+    return { error: '로그인 시도가 너무 많습니다. 5분 뒤 다시 시도해주세요.', loginId }
   }
 
-  const admin = await authenticate(email, formData.get('password'))
+  const admin = await authenticate(loginId, formData.get('password'))
   if (!admin) {
     const count = record && Date.now() - record.at < LOCK_MS ? record.count + 1 : 1
-    failures.set(email, { count, at: Date.now() })
-    return { error: '이메일 또는 비밀번호가 일치하지 않습니다.', email }
+    failures.set(loginId, { count, at: Date.now() })
+    return { error: '아이디 또는 비밀번호가 일치하지 않습니다.', loginId }
   }
 
-  failures.delete(email)
+  failures.delete(loginId)
   await createSession(admin)
   redirect(safeNext(formData.get('next')))
 }
@@ -45,14 +45,14 @@ export async function logoutAction() {
 export async function createAdminAction(_prev, formData) {
   const me = await requireAdmin()
   const result = await createAdmin({
-    email: formData.get('email'),
+    loginId: formData.get('loginId'),
     name: formData.get('name'),
     password: formData.get('password'),
     createdBy: me.id,
   })
   if (!result.ok) return { error: result.message }
   revalidatePath('/admin/settings/accounts')
-  return { notice: `${result.admin.name}(${result.admin.email}) 관리자를 추가했습니다.` }
+  return { notice: `${result.admin.name}(${result.admin.loginId}) 관리자를 추가했습니다.` }
 }
 
 export async function deleteAdminAction(_prev, formData) {

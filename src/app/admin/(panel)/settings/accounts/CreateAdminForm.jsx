@@ -14,8 +14,8 @@ export default function CreateAdminForm() {
         <input name="name" required />
       </label>
       <label className="field">
-        <span>이메일 (로그인 아이디)</span>
-        <input name="email" type="email" autoComplete="off" required />
+        <span>아이디 (영문 소문자·숫자, 이메일도 가능)</span>
+        <input name="loginId" autoComplete="off" autoCapitalize="none" required />
       </label>
       <label className="field">
         <span>초기 비밀번호 (8자 이상)</span>
