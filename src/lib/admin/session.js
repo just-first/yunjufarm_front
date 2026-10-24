@@ -9,7 +9,7 @@ const secret = () => {
   const value = process.env.ADMIN_SESSION_SECRET
   if (!value || value.length < 32) {
     throw new Error(
-      'ADMIN_SESSION_SECRET 환경 변수가 없거나 너무 짧습니다. .env.example을 참고해 .env.local에 32자 이상으로 설정해주세요.',
+      'ADMIN_SESSION_SECRET 환경 변수가 없거나 너무 짧습니다. .env.example을 참고해 .env.development(개발) 또는 배포 환경 변수에 32자 이상으로 설정해주세요.',
     )
   }
   return value
