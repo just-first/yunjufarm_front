@@ -60,7 +60,7 @@ function reply(text) {
   return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요. 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
 }
 
-export default function ChatRoom() {
+export default function ChatPanel({ onClose }) {
   const [messages, setMessages] = useState([
     { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
   ])
@@ -85,72 +85,74 @@ export default function ChatRoom() {
   }
 
   return (
-    <section className="section chat-page">
-      <div className="container">
-        <div className="chat">
-          <header className="chat__head">
-            <span className="chat__avatar">
-              <LettuceIcon />
-            </span>
-            <div>
-              <h1>상추봇</h1>
-              <p>윤주 챗봇 상담</p>
-            </div>
-          </header>
+    <div className="chat-pop" role="dialog" aria-label="챗봇 상담">
+      <div className="chat">
+        <header className="chat__head">
+          <span className="chat__avatar">
+            <LettuceIcon />
+          </span>
+          <div>
+            {/* 떠 있는 창이라 페이지 제목과 겹치지 않도록 h1 대신 일반 텍스트를 씁니다. */}
+            <p className="chat__title">상추봇</p>
+            <p>윤주 챗봇 상담</p>
+          </div>
+          <button type="button" className="chat__close" onClick={onClose} aria-label="챗봇 닫기">
+            ✕
+          </button>
+        </header>
 
-          <div className="chat__body" aria-live="polite">
-            {messages.map((m, i) => (
-              <div key={i} className={`bubble-row bubble-row--${m.from}`}>
-                {m.from === 'bot' && (
-                  <span className="bubble-row__avatar">
-                    <LettuceIcon />
-                  </span>
-                )}
-                <div className={`bubble bubble--${m.from}`}>
-                  {m.text}
-                  {m.link && (
-                    <Link href={m.link.to} className="bubble__link">
-                      {m.link.label} →
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-            {typing && (
-              <div className="bubble-row bubble-row--bot">
+        <div className="chat__body" aria-live="polite">
+          {messages.map((m, i) => (
+            <div key={i} className={`bubble-row bubble-row--${m.from}`}>
+              {m.from === 'bot' && (
                 <span className="bubble-row__avatar">
                   <LettuceIcon />
                 </span>
-                <div className="bubble bubble--bot bubble--typing" aria-label="입력 중">
-                  <i /><i /><i />
-                </div>
+              )}
+              <div className={`bubble bubble--${m.from}`}>
+                {m.text}
+                {m.link && (
+                  <Link href={m.link.to} className="bubble__link">
+                    {m.link.label} →
+                  </Link>
+                )}
               </div>
-            )}
-            <div ref={endRef} />
-          </div>
-
-          <div className="chat__quick">
-            {QUICK.map((q) => (
-              <button key={q} type="button" className="chip" onClick={() => send(q)}>
-                {q}
-              </button>
-            ))}
-          </div>
-
-          <form
-            className="chat__input"
-            onSubmit={(e) => {
-              e.preventDefault()
-              send(input)
-            }}
-          >
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="메시지를 입력하세요 (예: 감자 가격)" aria-label="메시지" />
-            <button type="submit" className="btn btn--primary" disabled={!input.trim() || typing}>
-              전송
-            </button>
-          </form>
+            </div>
+          ))}
+          {typing && (
+            <div className="bubble-row bubble-row--bot">
+              <span className="bubble-row__avatar">
+                <LettuceIcon />
+              </span>
+              <div className="bubble bubble--bot bubble--typing" aria-label="입력 중">
+                <i /><i /><i />
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
         </div>
+
+        <div className="chat__quick">
+          {QUICK.map((q) => (
+            <button key={q} type="button" className="chip" onClick={() => send(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="chat__input"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send(input)
+          }}
+        >
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="메시지를 입력하세요 (예: 감자 가격)" aria-label="메시지" />
+          <button type="submit" className="btn btn--primary" disabled={!input.trim() || typing}>
+            전송
+          </button>
+        </form>
       </div>
-    </section>
+    </div>
   )
 }
