@@ -1594,9 +1594,30 @@ img {
   height: 16px;
 }
 
-/* ---------- 챗봇 ---------- */
-.chat-page {
-  padding: 40px 0 120px;
+/* ---------- 챗봇 (플로팅 버튼으로 여는 떠 있는 창) ---------- */
+.chat-pop {
+  position: fixed;
+  right: 24px;
+  /* 플로팅 버튼(58px) 위로 띄웁니다. */
+  bottom: 96px;
+  z-index: 70;
+  width: min(380px, calc(100vw - 32px));
+  animation: chat-pop-in 0.18s ease-out;
+}
+
+@keyframes chat-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* 떠 있는 창에서는 페이지용 크기 대신 창 크기를 씁니다. */
+.chat-pop .chat {
+  width: 100%;
+  height: min(560px, calc(100vh - 160px));
+  min-height: 0;
+  box-shadow: var(--shadow-lg);
 }
 
 .chat {
@@ -1622,15 +1643,39 @@ img {
   color: var(--white);
 }
 
-.chat__head h1 {
+.chat__title {
   color: var(--white);
   font-family: var(--font-body);
   font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .chat__head p {
   font-size: 0.82rem;
   opacity: 0.8;
+}
+
+/* 제목(.chat__title)은 위에서 크기를 따로 정합니다. */
+.chat__head .chat__title {
+  font-size: 1.15rem;
+  opacity: 1;
+}
+
+.chat__close {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  font-size: 1rem;
+  line-height: 1;
+  transition: background 0.15s;
+}
+
+.chat__close:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .chat__avatar {
@@ -2155,12 +2200,16 @@ img {
     display: none;
   }
 
-  .chat-page {
-    padding: 16px 0 96px;
+  /* 좁은 화면에서는 떠 있는 창을 거의 전체로 키웁니다. */
+  .chat-pop {
+    right: 16px;
+    left: 16px;
+    bottom: 84px;
+    width: auto;
   }
 
-  .chat {
-    height: calc(100vh - var(--header-h) - 120px);
+  .chat-pop .chat {
+    height: min(520px, calc(100vh - 140px));
   }
 }
 
