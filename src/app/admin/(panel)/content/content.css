@@ -1,0 +1,140 @@
+/* admin.css의 .admin-table td(nowrap)가 __wrap-cell보다 우선이라 여기서 다시 지정합니다. */
+.admin-table td.content-wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+
+.content-note {
+  margin: -6px 0 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.content-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.content-arrows .admin-btn {
+  padding: 4px 8px;
+}
+
+/* 메인 배너 카드 */
+.content-banners {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.content-banner {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--white);
+}
+
+.content-banner.is-off .content-banner__thumb {
+  filter: grayscale(0.9);
+  opacity: 0.6;
+}
+
+.content-banner__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  background: var(--leaf-faint);
+}
+
+.content-banner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.content-banner__body strong {
+  font-size: 1rem;
+  color: var(--forest-ink);
+}
+
+.content-banner__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.content-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+/* 설문 카드 */
+.content-surveys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.content-survey {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.content-survey__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.content-survey__head strong {
+  color: var(--forest-ink);
+}
+
+.content-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.content-option {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.content-option .admin-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.content-thumb-preview {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
+}
+
+@media (max-width: 480px) {
+  .content-banners,
+  .content-surveys {
+    grid-template-columns: 1fr;
+  }
+}

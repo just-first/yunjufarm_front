@@ -1,5 +1,6 @@
-// 관리자 메뉴 구성. 사이드바, 준비 중 화면이 모두 이 목록을 읽습니다.
-// 기능을 실제로 만들면 src/app/admin/(panel)/<slug>/page.jsx를 추가하고 ready를 true로 바꿔주세요.
+// 관리자 메뉴 구성. 사이드바가 이 목록을 읽습니다.
+// 각 메뉴 화면은 src/app/admin/(panel)/<slug>/page.jsx에 있고, 지금은 목데이터(src/lib/admin/mock/data.js)를 보여줍니다.
+// 화면 폴더가 없는 메뉴는 [section] 경로의 "준비 중" 화면으로 열립니다.
 // phase: 1 = 1차 오픈, 2 = 2차 오픈
 export const ADMIN_MENU = [
   {
@@ -65,7 +66,6 @@ export const ADMIN_MENU = [
     slug: 'settings',
     label: '설정',
     phase: 1,
-    ready: true,
     features: [
       '배송비 기준',
       '자동 구매확정·알림 기준일 (N일)',
