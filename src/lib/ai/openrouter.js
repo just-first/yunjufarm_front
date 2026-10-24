@@ -1,14 +1,13 @@
 import 'server-only'
+import { resolveModel } from './models.js'
 
 // OpenRouter 호출을 한곳에 모은 서버 전용 모듈입니다.
 // API 키는 절대 브라우저로 내려가면 안 되므로, 클라이언트 컴포넌트에서는
 // 이 파일 대신 `@/lib/ai/client.js`를 통해 /api/ai 라우트를 호출하세요.
+//
+// 쓸 수 있는 모델과 별칭은 `./models.js`에 있습니다.
 
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions'
-
-// 모델을 코드에 박지 않고 환경변수로 뺀 이유: 팀원마다 쓰고 싶은 모델이
-// 다르고, 무료 모델이 자주 바뀌어도 코드 수정 없이 교체할 수 있습니다.
-const DEFAULT_MODEL = process.env.OPENROUTER_MODEL || 'google/gemini-2.0-flash-exp:free'
 
 // OpenRouter 순위표에 사이트 이름을 남기는 선택 헤더입니다. 없어도 동작합니다.
 const SITE_URL = process.env.OPENROUTER_SITE_URL || ''
@@ -32,6 +31,10 @@ export function toMessages(input, system) {
 }
 
 async function request({ input, system, model, temperature, maxTokens, stream, signal }) {
+  // models 배열을 함께 보내면 앞 모델이 과부하·오류일 때 OpenRouter가
+  // 다음 모델로 알아서 넘깁니다. 무료 모델의 잦은 429를 이걸로 흡수합니다.
+  const { model: primary, models } = resolveModel(model || process.env.OPENROUTER_MODEL)
+
   const res = await fetch(API_URL, {
     method: 'POST',
     signal,
@@ -42,7 +45,8 @@ async function request({ input, system, model, temperature, maxTokens, stream, s
       'X-Title': SITE_NAME,
     },
     body: JSON.stringify({
-      model: model || DEFAULT_MODEL,
+      model: primary,
+      ...(models.length > 1 && { models }),
       messages: toMessages(input, system),
       ...(temperature !== undefined && { temperature }),
       ...(maxTokens !== undefined && { max_tokens: maxTokens }),
@@ -63,7 +67,7 @@ async function request({ input, system, model, temperature, maxTokens, stream, s
  * @param {string | Array<{role: string, content: string}>} input 질문 문자열 또는 메시지 배열
  * @param {object} [options]
  * @param {string} [options.system] 시스템 프롬프트
- * @param {string} [options.model] 모델 이름 (기본값은 OPENROUTER_MODEL)
+ * @param {string} [options.model] 모델 별칭('fast','smart'…) 또는 OpenRouter 모델 ID
  * @param {number} [options.temperature]
  * @param {number} [options.maxTokens]
  * @param {AbortSignal} [options.signal]

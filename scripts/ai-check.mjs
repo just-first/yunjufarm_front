@@ -1,0 +1,110 @@
+// OpenRouter 설정이 제대로 됐는지 터미널에서 확인합니다.
+// 사용법: npm run ai:check [모델별칭] [질문]
+//   npm run ai:check                     → fast 모델로 기본 질문
+//   npm run ai:check -- smart "배 보관법"  → 모델과 질문 지정
+//   npm run ai:check -- --list           → 쓸 수 있는 모델 목록만 보기
+//
+// 한 번에 받기와 한 글자씩 받기를 둘 다 시험합니다.
+// 개발 서버를 띄우지 않고 OpenRouter를 직접 부르므로, 키·모델 문제인지
+// 앱 코드 문제인지 가려낼 때 먼저 이걸 돌려보세요.
+import { DEFAULT_MODEL, MODELS, resolveModel } from '../src/lib/ai/models.js'
+
+const API_URL = 'https://openrouter.ai/api/v1/chat/completions'
+
+const args = process.argv.slice(2)
+
+if (args.includes('--list')) {
+  console.log('쓸 수 있는 모델 별칭:\n')
+  for (const [name, m] of Object.entries(MODELS)) {
+    const mark = name === DEFAULT_MODEL ? ' (기본값)' : ''
+    console.log(`  ${name}${mark}`)
+    console.log(`    ${m.id}  ${m.price}`)
+    console.log(`    ${m.note}`)
+    console.log(`    대체: ${m.fallbacks.join(', ')}\n`)
+  }
+  process.exit(0)
+}
+
+const [alias = DEFAULT_MODEL, question = '배를 오래 보관하는 방법을 두 문장으로 알려줘.'] = args
+
+const key = process.env.OPENROUTER_API_KEY
+if (!key) {
+  console.error('OPENROUTER_API_KEY가 없습니다.')
+  console.error('.env.local에 키를 넣었는지 확인하세요. (.env.example 참고)')
+  process.exit(1)
+}
+
+const { model, models } = resolveModel(alias)
+if (!MODELS[alias]) {
+  console.log(`'${alias}'는 등록된 별칭이 아니라 모델 ID로 보고 그대로 씁니다.`)
+}
+console.log(`모델: ${model}`)
+console.log(`대체: ${models.slice(1).join(', ') || '없음'}`)
+console.log(`질문: ${question}\n`)
+
+async function call(stream) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'X-Title': process.env.OPENROUTER_SITE_NAME || '윤주농업법인',
+    },
+    body: JSON.stringify({
+      model,
+      ...(models.length > 1 && { models }),
+      messages: [{ role: 'user', content: question }],
+      ...(stream && { stream: true }),
+    }),
+  })
+  if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`)
+  return res
+}
+
+try {
+  console.log('[1] 한 번에 받기')
+  const started = Date.now()
+  const data = await (await call(false)).json()
+  console.log(`  응답(${Date.now() - started}ms, 실제 모델: ${data.model}):`)
+  console.log(`  ${data.choices?.[0]?.message?.content?.trim()}\n`)
+
+  console.log('[2] 한 글자씩 받기')
+  process.stdout.write('  ')
+  const res = await call(true)
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let chunks = 0
+
+  outer: while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+    for (const line of lines) {
+      const t = line.trim()
+      if (!t.startsWith('data:')) continue
+      const payload = t.slice(5).trim()
+      if (payload === '[DONE]') break outer
+      try {
+        const piece = JSON.parse(payload).choices?.[0]?.delta?.content
+        if (piece) {
+          process.stdout.write(piece)
+          chunks += 1
+        }
+      } catch {
+        // 깨진 줄은 건너뜁니다.
+      }
+    }
+  }
+  console.log(`\n  (조각 ${chunks}개로 나뉘어 도착)\n`)
+  console.log('두 방식 모두 정상입니다.')
+} catch (error) {
+  console.error('\n실패:', error.message)
+  console.error('\n확인할 것:')
+  console.error('  - OPENROUTER_API_KEY가 유효한지 (401이면 키 문제)')
+  console.error('  - 크레딧이 남아 있는지 (402)')
+  console.error('  - 무료 모델 요청 제한에 걸렸는지 (429) → npm run ai:check -- fast')
+  process.exit(1)
+}

@@ -28,3 +28,11 @@ git push origin feature/login-page                # 이후 GitHub에서 develop�
 ## 5. 충돌
 - PR 올린 사람이 직접 해결, 막히면 단톡방에 도움 요청
 - 예방: PR 올리기 전 `git merge develop`으로 최신 내용 반영
+
+## 6. AI 기능
+- OpenRouter 연동 모듈이 이미 있습니다. 새로 만들지 말고 가져다 쓰세요 → `docs/ai-module.md`
+- 클라이언트에서는 `@/lib/ai/client.js`의 `askAI()`, 서버에서는 `@/lib/ai/openrouter.js`의 `chat()`
+- 모델은 별칭으로 지정합니다 (`fast`·`balanced`·`smart`·`cheap`·`free`·`vision`) → `src/lib/ai/models.js`
+- `OPENROUTER_API_KEY`는 각자 `.env.local`에 넣습니다. **절대 커밋하지 마세요**
+- 설정 확인: `npm run ai:check` / 모델 목록: `npm run ai:check -- --list`
+- AI 에이전트(Claude Code 등)에게 줄 지침은 `AGENTS.md`에 있습니다

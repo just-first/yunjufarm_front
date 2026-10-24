@@ -1,3 +1,4 @@
+import { MODEL_NAMES } from '@/lib/ai/models.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
 
 // 브라우저에서 OpenRouter를 직접 부르면 API 키가 노출되므로,
@@ -9,7 +10,15 @@ const MAX_MESSAGES = 30
 const MAX_CHARS = 8000
 
 function validate(body) {
-  const { input } = body
+  const { input, model } = body
+
+  // 모델 ID를 그대로 받으면 누가 비싼 모델을 지정해 크레딧을 태울 수 있습니다.
+  // 그래서 브라우저에서는 models.js에 등록된 별칭만 쓸 수 있게 막습니다.
+  // (서버 코드에서 chat()을 직접 부를 때는 어떤 모델 ID든 쓸 수 있습니다)
+  if (model !== undefined && !MODEL_NAMES.includes(model)) {
+    return `모델은 다음 중 하나여야 합니다: ${MODEL_NAMES.join(', ')}`
+  }
+
   if (typeof input === 'string') {
     if (!input.trim()) return '질문이 비어 있습니다.'
     if (input.length > MAX_CHARS) return `질문이 너무 깁니다. (최대 ${MAX_CHARS}자)`
