@@ -73,14 +73,22 @@ const text = await chat('배는 어떻게 보관해요?')
 
 모델은 긴 ID 대신 별칭으로 고릅니다. 목록은 `npm run ai:check -- --list`.
 
-| 별칭 | 쓰는 곳 |
-|---|---|
-| `fast` (기본) | 챗봇 상담처럼 짧게 자주 주고받기 |
-| `balanced` | 상품 설명 생성 등 품질이 필요한 작업 |
-| `smart` | 복잡한 추론 (비쌈) |
-| `cheap` | 분류·요약을 대량으로 |
-| `free` | 개발 중 테스트 |
-| `vision` | 사진을 함께 보낼 때 |
+| 별칭 | 모델 | 쓰는 곳 |
+|---|---|---|
+| `fast` (기본) | Claude Haiku 5.5 | 챗봇 상담처럼 짧게 자주 주고받기 |
+| `smart` | Claude Sonnet 5.5 | RAG 답변처럼 근거를 읽고 판단해야 할 때 |
+| `free` | Gemma 4 31B | 개발 중 테스트 |
+
+RAG 상담에 쓸 **벡터 검색**도 준비돼 있습니다 (임베딩은 제미나이).
+
+```js
+import { embedDocuments, embedQuery } from '@/lib/ai/embeddings.js'  // 서버 전용
+import { chunkText, searchVectors } from '@/lib/ai/vector.js'
+
+const chunks = chunkText(안내문)                      // 긴 글을 조각으로
+const vectors = await embedDocuments(chunks)          // 미리 만들어 저장
+const hit = searchVectors(await embedQuery(질문), 저장된조각들, { topK: 3 })
+```
 
 쓰려면 `.env.local`에 `OPENROUTER_API_KEY`가 있어야 합니다
 ([발급](https://openrouter.ai/keys)). 키는 서버에만 남고 브라우저로 내려가지 않습니다.
