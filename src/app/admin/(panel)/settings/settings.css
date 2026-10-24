@@ -1,0 +1,73 @@
+/* 섹션마다 아래쪽에 두는 저장 줄 */
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.settings-foot .admin-flash {
+  margin: 0;
+}
+
+.settings-error {
+  color: #b5452f;
+  font-size: 0.82rem;
+}
+
+.settings-desc {
+  margin: -8px 0 14px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.settings-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 10px;
+  font-size: 0.86rem;
+}
+
+.settings-topics summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+/* details는 flex가 잘 먹지 않아 항목마다 한 줄씩 둡니다. */
+.settings-topics .settings-check {
+  display: flex;
+  margin: 4px 0 0;
+}
+
+.admin-table .settings-cell-input {
+  width: 100%;
+  min-width: 125px;
+}
+
+.settings-foot--start {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+
+.settings-subhead {
+  margin: 18px 0 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.settings-narrow {
+  max-width: 320px;
+}
+
+.admin-table .settings-cell-input--wide {
+  min-width: 180px;
+}
+
+.admin-table td:has(> .settings-topics) {
+  white-space: normal;
+  min-width: 180px;
+  max-width: 220px;
+}

@@ -1,0 +1,21 @@
+/* 대시보드 통계: 데스크톱에서는 두 칸씩, 좁으면 한 칸 */
+.admin-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 32px;
+}
+
+@media (max-width: 1000px) {
+  .admin-grid--two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-mock--inline {
+  margin: -6px 0 18px;
+}
+
+.dash-subhead {
+  margin-bottom: 12px;
+  font-size: 0.92rem;
+  color: var(--forest-ink);
+}

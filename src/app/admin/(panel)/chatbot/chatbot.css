@@ -1,0 +1,41 @@
+/* 빠른 버튼 미리보기: 챗봇 창 아래에 보이는 모양 그대로 */
+.chatbot-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
+  margin-bottom: 16px;
+}
+
+.chatbot-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--leaf);
+  background: var(--white);
+  color: var(--forest-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.chatbot-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.chatbot-arrows .admin-btn {
+  padding: 4px 8px;
+}
+
+.chatbot-note {
+  margin: -6px 0 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* admin.css의 .admin-table td(nowrap)가 __wrap-cell보다 우선이라 여기서 다시 지정합니다. */
+.admin-table td.chatbot-wrap {
+  white-space: normal;
+  min-width: 220px;
+}

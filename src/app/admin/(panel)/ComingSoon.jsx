@@ -6,7 +6,7 @@ export default function ComingSoon({ menu, children }) {
         <h1>
           {menu.label} <span className="admin-badge">{menu.phase}차 오픈</span>
         </h1>
-        <p>{menu.ready ? '일부 기능만 먼저 열려 있습니다.' : '준비 중인 메뉴입니다.'}</p>
+        <p>준비 중인 메뉴입니다.</p>
       </header>
       {children}
       <section className="admin-panel">

@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import { getAlerts } from '@/lib/admin/alerts.js'
 import { requireAdmin } from '@/lib/admin/dal.js'
+import { getSalesStats } from '@/lib/admin/repo.js'
+import DashboardStats from './DashboardStats.jsx'
+import './dashboard.css'
 
 export const metadata = { title: '대시보드' }
 
 export default async function AdminDashboardPage() {
   const admin = await requireAdmin()
-  const alerts = await getAlerts()
+  const [alerts, stats] = await Promise.all([getAlerts(), getSalesStats()])
 
   const pending = alerts.filter((a) => a.count > 0)
   const total = pending.reduce((sum, a) => sum + a.count, 0)
@@ -51,7 +54,10 @@ export default async function AdminDashboardPage() {
         <h2>
           통계 <span className="admin-badge">2차</span>
         </h2>
-        <p className="admin-panel__note">기간별·판매자별 매출, 인기 상품, 설문 응답 통계가 표시될 자리입니다.</p>
+        <p className="admin-mock admin-mock--inline">
+          <strong>목데이터</strong> 실제 주문·정산 데이터가 연결되면 이 숫자로 바뀝니다.
+        </p>
+        <DashboardStats stats={stats} />
       </section>
     </>
   )

@@ -1,0 +1,80 @@
+/* 사용량: 월 예산 대비 막대 */
+.usage-budget {
+  position: relative;
+  height: 18px;
+  margin: 28px 0 12px;
+  border-radius: 999px;
+  background: var(--leaf-faint);
+}
+
+.usage-budget__used,
+.usage-budget__projected {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+}
+
+.usage-budget__projected {
+  background: var(--leaf);
+}
+
+.usage-budget__projected.is-warn {
+  background: #f0b98a;
+}
+
+/* 지금까지 쓴 비용은 예상 막대 위에 진하게 겹칩니다. */
+.usage-budget__used {
+  z-index: 1;
+  background: var(--forest);
+}
+
+.usage-budget__line {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  z-index: 2;
+  border-left: 2px dashed #b5452f;
+}
+
+.usage-budget__line.is-budget {
+  border-left-style: solid;
+  border-left-color: var(--forest-ink);
+}
+
+.usage-budget__line > span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  transform: translateX(-50%);
+  padding-bottom: 2px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.usage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.usage-legend__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--forest);
+}
+
+.usage-legend__dot.is-projected {
+  background: var(--leaf);
+}
+
+.usage-legend__dot.is-projected.is-warn {
+  background: #f0b98a;
+}
