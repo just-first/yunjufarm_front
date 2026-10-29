@@ -1163,36 +1163,6 @@ img {
   padding-block: 14px;
 }
 
-.tabs {
-  margin-top: 64px;
-}
-
-.tabs__list {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-}
-
-.tabs__tab {
-  padding: 12px 20px;
-  border: none;
-  background: none;
-  font-weight: 700;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-}
-
-.tabs__tab.is-active {
-  color: var(--forest);
-  border-bottom-color: var(--forest);
-}
-
-.tabs__panel {
-  padding: 24px 2px 32px;
-  font-size: 1rem;
-  max-width: 760px;
-}
-
 .bullet {
   margin: 0;
   padding-left: 20px;
@@ -1200,42 +1170,711 @@ img {
   gap: 6px;
 }
 
-.farmer-strip {
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 임시 자리 (사진·데이터 준비 전) */
+.ph {
+  width: 100%;
   display: flex;
-  gap: 20px;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border: 1.5px dashed #b9c9a8;
+  border-radius: var(--radius-sm);
+  background: repeating-linear-gradient(-45deg, var(--leaf-faint) 0 12px, var(--leaf-soft) 12px 24px);
+  color: var(--forest);
+  text-align: center;
+}
+
+.ph svg {
+  width: 28px;
+  height: 28px;
+  opacity: 0.7;
+}
+
+.ph__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ph__size {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.tbd {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px dashed #b9c9a8;
+  border-radius: 6px;
+  background: var(--leaf-faint);
+  color: var(--forest);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+/* 사진 */
+.detail__media .ph {
+  border: none;
+  border-radius: 0;
+}
+
+.detail__soldout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(35, 42, 37, 0.55);
+  color: var(--white);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.gallery__thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.gallery__thumb {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  overflow: hidden;
+}
+
+.gallery__thumb.is-active {
+  border-color: var(--forest);
+}
+
+.gallery__thumb img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.gallery__thumb .ph {
+  border: none;
+  border-radius: 0;
+}
+
+.gallery__thumb .ph svg,
+.gallery__thumb .ph__label {
+  display: none;
+}
+
+/* 구매 */
+.detail__price-note {
+  margin-top: -14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.detail__price:has(+ .detail__price-note) {
+  border-bottom: none;
+}
+
+.detail__specs div {
+  grid-template-columns: 80px 1fr;
+}
+
+.detail__shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
+  font-size: 0.92rem;
+  color: var(--forest-ink);
+}
+
+.detail__shelf span {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--forest);
+  color: var(--white);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.detail__shelf:hover {
+  background: var(--leaf-soft);
+}
+
+.qty-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.qty button:disabled {
+  color: var(--line);
+  cursor: not-allowed;
+}
+
+.detail__stock {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.detail__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.detail__total strong {
+  font-size: 1.4rem;
+  color: var(--forest-ink);
+}
+
+/* 섹션 이동 메뉴 */
+.detail-nav {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 40;
+  background: var(--cream);
+  border-block: 1px solid var(--line);
+}
+
+.detail-nav__inner {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.detail-nav__link {
+  flex: 1 0 auto;
+  padding: 14px 18px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+
+.detail-nav__link:hover {
+  color: var(--forest);
+}
+
+.detail-nav__link.is-active {
+  color: var(--forest);
+  border-bottom-color: var(--forest);
+}
+
+.detail-body {
+  max-width: 960px;
+  padding-bottom: 72px;
+}
+
+.detail-sec {
+  padding-top: 64px;
+  scroll-margin-top: calc(var(--header-h) + 52px);
+}
+
+.detail-sec__title {
+  font-size: 1.5rem;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--forest-ink);
+}
+
+.detail-sec__title small {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--forest);
+}
+
+.detail-sec__lead {
+  margin: 28px auto 0;
+  max-width: 720px;
+  font-size: 1.08rem;
+  text-align: center;
+}
+
+.detail-sec__muted {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.detail-sec__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+  margin-top: 40px;
+}
+
+.detail-sec__split h3 {
+  font-size: 1.2rem;
+  margin-bottom: 12px;
+}
+
+/* 상품 설명 */
+.points {
+  list-style: none;
+  padding: 0;
+  margin: 40px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.points li {
+  padding: 24px 20px;
+  border-radius: var(--radius);
+  background: var(--white);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.points__icon {
+  width: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+}
+
+.points__icon svg,
+.points__icon .ph__label {
+  display: none;
+}
+
+.points strong {
+  display: block;
+  color: var(--forest);
+  margin-bottom: 4px;
+}
+
+.points p {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.dishes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dishes li {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+
+/* 농가 이야기 */
+.farm-story__head,
+.farm-story--empty {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 36px;
+  align-items: start;
+}
+
+.farm-story__photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.farm-story h3 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.farm-story__meta {
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.farm-story__quote {
+  margin: 20px 0;
+  padding: 4px 0 4px 18px;
+  border-left: 3px solid var(--leaf);
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  color: var(--forest-ink);
+}
+
+.farm-story__text + .farm-story__text {
+  margin-top: 12px;
+}
+
+.farm-story__facts {
+  margin: 24px 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+
+.farm-story__facts div {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+}
+
+.farm-story__facts dt {
+  color: var(--muted);
+}
+
+.farm-story__facts dd {
+  margin: 0;
+}
+
+.farm-year {
+  list-style: none;
+  padding: 0;
+  margin: 40px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  counter-reset: none;
+}
+
+.farm-year li {
+  position: relative;
+  padding: 18px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
+}
+
+.farm-year__num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: var(--white);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.farm-year p {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.farm-story__gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0 20px;
+}
+
+/* 배송·소비기한 */
+.ship {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.ship__card {
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+
+.ship__card h3 {
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+
+.ship__headline {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.ship__headline--loading {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.ship__steps {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.ship__steps li {
+  position: relative;
+  padding-top: 18px;
+  font-size: 0.85rem;
+}
+
+.ship__steps li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--leaf);
+}
+
+.ship__steps li::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  right: 4px;
+  height: 2px;
+  background: var(--leaf-soft);
+}
+
+.ship__steps li:last-child::after {
+  display: none;
+}
+
+.ship__steps li.is-goal::before {
+  background: var(--forest);
+}
+
+.ship__steps span {
+  display: block;
+  color: var(--muted);
+}
+
+.ship__steps strong {
+  font-size: 0.98rem;
+}
+
+.ship__week {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+
+.ship__week li {
+  padding: 8px 0;
+  border-radius: var(--radius-sm);
+  background: var(--cream);
+  font-size: 0.8rem;
+}
+
+.ship__week strong,
+.ship__week small {
+  display: block;
+}
+
+.ship__week strong {
+  font-size: 1.05rem;
+}
+
+.ship__week small {
+  min-height: 1.4em;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ship__week .is-closed {
+  color: #a9afa9;
+}
+
+.ship__week .is-ship {
+  background: var(--leaf-soft);
+  color: var(--forest-dark);
+}
+
+.ship__week .is-arrive {
+  background: var(--forest);
+  color: var(--white);
+}
+
+.ship__notes {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.ship__card--shelf {
+  background: var(--leaf-faint);
+  border-color: transparent;
+}
+
+.ship__shelf {
+  font-size: 1.05rem;
+}
+
+.ship__shelf strong {
+  color: var(--forest);
+}
+
+.ship__date {
+  margin-top: 4px;
+  font-size: 0.9rem;
+}
+
+.ship__storage {
+  margin: 16px 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+
+.ship__storage div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+}
+
+.ship__storage dt {
+  color: var(--muted);
+}
+
+.ship__storage dd {
+  margin: 0;
+}
+
+.ship__caution {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* 상품정보 고시 */
+.notice {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--forest-ink);
+  font-size: 0.92rem;
+  background: var(--white);
+}
+
+.notice th,
+.notice td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.notice th {
+  width: 32%;
+  background: var(--leaf-faint);
+  color: var(--forest-ink);
+  font-weight: 500;
+}
+
+/* 후기 */
+.review-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.review-summary .detail-sec__muted {
+  margin: 0;
+}
+
+.review-summary__score {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #d9a02b;
+}
+
+.reviews {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.review {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 16px;
   padding: 16px;
   border-radius: var(--radius);
   background: var(--white);
   border: 1px solid var(--line);
-  transition: border-color 0.15s;
 }
 
-.farmer-strip:hover {
-  border-color: var(--forest);
+.review__photo svg {
+  width: 20px;
+  height: 20px;
 }
 
-.farmer-strip__img {
-  flex-shrink: 0;
-  width: 120px;
-  height: 90px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
+.review__photo .ph__label {
+  font-size: 0.72rem;
 }
 
-.farmer-strip__label {
-  font-size: 0.8rem;
-  color: var(--forest);
-  font-weight: 700;
-}
-
-.farmer-strip__name {
-  font-weight: 700;
-}
-
-.farmer-strip__quote {
+.review__meta {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
   color: var(--muted);
-  font-size: 0.92rem;
+}
+
+/* 문의 */
+.callout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 32px;
+  border-radius: var(--radius);
+  background: var(--forest-ink);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.callout h2 {
+  color: var(--white);
+  font-size: 1.35rem;
+  margin-bottom: 6px;
+}
+
+.callout__actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.callout .btn--primary {
+  background: var(--leaf);
+  color: var(--forest-ink);
+}
+
+.callout .btn--outline {
+  background: transparent;
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
 .toast {
@@ -2116,13 +2755,79 @@ img {
     grid-template-columns: 1fr;
   }
 
-  .farmer-strip {
-    align-items: flex-start;
+  .detail-sec {
+    padding-top: 48px;
   }
 
-  .farmer-strip__img {
-    width: 88px;
-    height: 88px;
+  .detail-sec__split,
+  .farm-story__head,
+  .farm-story--empty,
+  .ship {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .points {
+    grid-template-columns: 1fr;
+  }
+
+  .points li {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    column-gap: 14px;
+    text-align: left;
+    padding: 16px;
+  }
+
+  .points__icon {
+    grid-row: span 2;
+    width: 48px;
+    margin: 0;
+  }
+
+  .farm-story__photo {
+    aspect-ratio: 4 / 3;
+  }
+
+  .farm-year {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .farm-story__gallery {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .farm-story__gallery .ph__label,
+  .farm-story__gallery .ph__size {
+    font-size: 0.68rem;
+  }
+
+  .ship__card {
+    padding: 20px 16px;
+  }
+
+  .ship__steps strong {
+    font-size: 0.85rem;
+  }
+
+  .notice th {
+    width: 38%;
+    padding: 10px 12px;
+  }
+
+  .notice td {
+    padding: 10px 12px;
+  }
+
+  .callout {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px;
+  }
+
+  .callout__actions {
+    flex-direction: column;
   }
 
   .footer__info {

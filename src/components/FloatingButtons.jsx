@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import ChatPanel from './ChatPanel.jsx'
 import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
+import { OPEN_CHAT_EVENT } from './chat.js'
 
 export default function FloatingButtons() {
   const pathname = usePathname()
@@ -28,6 +29,12 @@ export default function FloatingButtons() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [chatOpen])
+
+  useEffect(() => {
+    const onOpen = () => setChatOpen(true)
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
+  }, [])
 
   return (
     <>
