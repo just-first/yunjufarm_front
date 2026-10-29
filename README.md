@@ -52,4 +52,6 @@ public/images/  사진
 - 구글·네이버·카카오 간편가입은 각 서비스의 API 키를 발급받아 연동해야 합니다.
 - 사진 출처와 라이선스는 `/credits` 페이지(`src/data/credits.js`)에 있습니다. CC BY 사진은 출처 표기를 유지해야 합니다.
 - `src/data/products.js`의 가격·산지 정보와 `src/data/farmers.js`의 농가 정보는 예시 데이터입니다. 실제 정보로 교체해주세요.
+- 상품 상세의 고정 항목(수확일·맛·재배 방식·소비기한·재고 등)은 `src/data/productDetails.js`, 발송 마감 시각·발송 요일은 `src/data/shipping.js`에 있습니다. 모두 예시 값입니다.
+- 사진·데이터가 아직 없는 자리는 `src/components/Placeholder.jsx`의 `<Placeholder>`(사진 자리)와 `<Tbd>`(글자 자리)로 표시합니다. 자료가 준비되면 이 둘을 실제 `<img>`나 값으로 바꿔주세요.
 - 사진은 아직 일반 `<img>` 태그를 씁니다. 필요하면 `next/image`로 바꿔 자동 최적화를 쓸 수 있습니다.
