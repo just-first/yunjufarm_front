@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { formatPrice, products } from '@/data/products.js'
 import { company } from '@/data/company.js'
 import ProductCard from '@/components/ProductCard.jsx'
+import { openChat } from '@/components/chat.js'
 import Placeholder, { Tbd } from '@/components/Placeholder.jsx'
 import FarmerStory from './FarmerStory.jsx'
 import ShippingSchedule from './ShippingSchedule.jsx'
@@ -287,7 +288,7 @@ export default function ProductDetailView({ product, detail, farmer }) {
               <p>배송·보관·상품 문의는 AI 상담이 바로 답해드려요. 해결되지 않으면 농가로 연결합니다.</p>
             </div>
             <div className="callout__actions">
-              <Link href="/chatbot" className="btn btn--primary">AI 상담으로 문의하기</Link>
+              <button type="button" className="btn btn--primary" onClick={openChat}>AI 상담으로 문의하기</button>
               <a href={`tel:${company.phone}`} className="btn btn--outline">농가에 직접 문의</a>
             </div>
           </div>
