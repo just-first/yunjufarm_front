@@ -2,6 +2,7 @@ import { AuthProvider } from '@/components/AuthContext.jsx'
 import Header from '@/components/Header.jsx'
 import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
+import SiteChrome from '@/components/SiteChrome.jsx'
 import './globals.css'
 
 export const metadata = {
@@ -31,10 +32,17 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <AuthProvider>
-          <Header />
-          <main className="main">{children}</main>
-          <Footer />
-          <FloatingButtons />
+          <SiteChrome
+            header={<Header />}
+            footer={
+              <>
+                <Footer />
+                <FloatingButtons />
+              </>
+            }
+          >
+            {children}
+          </SiteChrome>
         </AuthProvider>
       </body>
     </html>
