@@ -1,4 +1,6 @@
 import 'server-only'
+import { listChatMessages } from '@/lib/ai/support/chatLog.js'
+import { listCachedAnswers } from '@/lib/ai/support/faqStore.js'
 import * as db from './mock/data.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
@@ -48,10 +50,34 @@ export async function getInquiries() {
   }))
 }
 
+// 상담 기록·캐시 답변은 상추봇이 실제로 쌓는 데이터(chat_messages · chatbot_cache)를 읽습니다.
+// 화면이 쓰는 필드 이름(at, updatedAt)으로 바꿔서 넘깁니다. 공통 지식·빠른 버튼은 아직 목데이터입니다.
+const koreaTime = (iso) =>
+  new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) // 2026-10-31 19:30
+
+const toCacheView = (c) => ({
+  id: c.id,
+  question: c.question,
+  answer: c.answer,
+  hits: c.hits,
+  sourceMessageId: c.source_message_id,
+  updatedAt: koreaTime(c.updated_at).slice(0, 10),
+})
+
 export async function getChatbot() {
+  const [messages, cached] = await Promise.all([listChatMessages(), listCachedAnswers()])
+  const answeredIds = new Set(cached.map((c) => c.source_message_id).filter(Boolean))
   return {
-    logs: db.chatLogs,
-    cachedAnswers: db.cachedAnswers,
+    logs: messages.map((m) => ({
+      id: m.id,
+      at: koreaTime(m.created_at),
+      question: m.question,
+      answer: m.answer ?? '',
+      result: m.result,
+      source: m.source,
+      answered: answeredIds.has(m.id),
+    })),
+    cachedAnswers: cached.map(toCacheView).reverse(),
     knowledge: db.knowledge,
     quickButtons: db.quickButtons,
   }
