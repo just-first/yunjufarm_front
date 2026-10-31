@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { formatPrice } from '@/data/products.js'
 import MarketCard from '@/components/MarketCard.jsx'
+import LabelScanner from './LabelScanner.jsx'
 import { INHERITED_FIELDS, inheritedValues, sellerProfile } from '@/data/sellerProfile.js'
 import {
   CATEGORIES,
@@ -33,6 +34,18 @@ export default function SellerStudio({ farmer, initialItems }) {
   const [items, setItems] = useState(initialItems)
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
+
+  // 표시사항 사진에서 읽은 값을 각 칸에 넣습니다.
+  // 이름처럼 기본 칸에 들어가는 것과 법정 항목 칸에 들어가는 것을 나눠 담습니다.
+  const applyScan = (fields) => {
+    const { name, net_weight: netWeight, ...rest } = fields
+    setForm((prev) => ({
+      ...prev,
+      ...(name && !prev.name.trim() && { name }),
+      ...(netWeight && UNITS.includes(netWeight) && { unit: netWeight }),
+    }))
+    setLegal((prev) => ({ ...prev, ...rest }))
+  }
   const setLegalValue = (key) => (e) => setLegal({ ...legal, [key]: e.target.value })
 
   const price = toPrice(form.price)
@@ -268,6 +281,9 @@ export default function SellerStudio({ farmer, initialItems }) {
                   편하게 적어 주세요. 이 메모로 손님에게 보일 소개 문구를 만들어 드려요.
                 </span>
               </div>
+
+              {/* 가공식품만 포장에 표시사항 표가 있습니다. 농산물에는 없어서 띄우지 않습니다. */}
+              {form.category === 'base' && <LabelScanner onRead={applyScan} />}
 
               {/* 법정 표시 항목을 접어 두지 않고 그대로 펼칩니다.
                   숨겨 두면 '어디에 있는지 찾는' 단계가 하나 더 생겨서,
