@@ -5,7 +5,7 @@ import PageHero from '@/components/PageHero.jsx'
 
 export const metadata = {
   title: '함께하는 사람들',
-  description: '윤주와 계약재배로 함께하는 충남의 농부님들을 소개합니다.',
+  description: '윤주 로컬마켓에 직접 상품을 올리는 천안 지역 생산자를 소개합니다.',
 }
 
 export default function PeoplePage() {
@@ -15,7 +15,7 @@ export default function PeoplePage() {
         image="/images/harvest.jpg"
         eyebrow="People"
         title="함께하는 사람들"
-        description="윤주와 계약재배로 함께하는 충남의 농부님들입니다. 정직한 땀방울이 식탁 위의 건강이 됩니다."
+        description="윤주 로컬마켓에 직접 상품을 올리는 천안 지역 생산자들입니다. 정직한 땀방울이 식탁 위의 건강이 됩니다."
       />
       <section className="section">
         <div className="container">
@@ -29,7 +29,9 @@ export default function PeoplePage() {
                   <p className="farmer-card__region">
                     {f.region} · 농사 {f.years}년차
                   </p>
-                  <h3>{f.name}</h3>
+                  <h3>
+                    <Link href={`/people/${f.id}`}>{f.name} 상점 →</Link>
+                  </h3>
                   <p className="farmer-card__quote">“{f.quote}”</p>
                   <div className="farmer-card__crops">
                     {f.crops.map((id) => (
@@ -45,11 +47,11 @@ export default function PeoplePage() {
 
           <div className="join">
             <div>
-              <h3>윤주와 함께할 농가를 찾습니다</h3>
-              <p>계약재배로 안정적인 판로를 함께 만들어 가실 충남 지역 농가의 연락을 기다립니다.</p>
+              <h3>윤주 로컬마켓에 입점할 생산자를 찾습니다</h3>
+              <p>사진 한 장, 가격 하나면 판매를 시작할 수 있어요. 천안 지역 생산자의 입점을 기다립니다.</p>
             </div>
-            <Link href="/support" className="btn btn--primary">
-              문의하기
+            <Link href="/seller" className="btn btn--primary">
+              생산자로 입점하기
             </Link>
           </div>
         </div>

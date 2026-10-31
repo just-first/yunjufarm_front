@@ -5,8 +5,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { products } from '../data/products.js'
 import { useAuth } from './auth.js'
+import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
-import { ChevronIcon, LeafMark, UserIcon } from './Icons.jsx'
+import SearchBox from './SearchBox.jsx'
+import { ChevronIcon, LeafMark } from './Icons.jsx'
+
+const UTIL_LINKS = [
+  { href: '/mypage', label: '마이페이지' },
+]
 
 export default function Header() {
   const pathname = usePathname()
@@ -14,7 +20,8 @@ export default function Header() {
   const [openedAt, setOpenedAt] = useState(null)
   const menuOpen = openedAt === pathname
   const menuRef = useRef(null)
-  const { user, modalOpen, openModal } = useAuth()
+  const { user, modalOpen, openModal, logout } = useAuth()
+  const { count } = useCart()
 
   useEffect(() => {
     if (!menuOpen) return
@@ -34,9 +41,14 @@ export default function Header() {
     <header className="header">
       <div className="header__inner">
         <nav className="nav" aria-label="주요 메뉴">
-          <Link href="/" className="logo" aria-label="윤주 홈">
-            <LeafMark className="logo__mark" />
-            윤주
+          <Link href="/" className="logo" aria-label="윤주(주)농업회사법인 홈">
+            <span className="logo__badge">
+              <LeafMark className="logo__mark" />
+            </span>
+            <span className="logo__text">
+              <strong>윤주(주)농업회사법인</strong>
+              <small>YUNJU AGRICULTURE CO., LTD.</small>
+            </span>
           </Link>
 
           <div className="nav__item" ref={menuRef}>
@@ -80,15 +92,52 @@ export default function Header() {
           </Link>
         </nav>
 
-        <button
-          type="button"
-          className={`user-btn ${user ? 'is-logged-in' : ''}`}
-          onClick={openModal}
-          aria-label={user ? `${user.name}님 계정` : '로그인'}
-        >
-          <UserIcon />
-          {user && <span className="user-btn__name">{user.name}님</span>}
-        </button>
+        <SearchBox id="header-search" className="search--header" />
+
+        <ul className="util-links">
+          {user ? (
+            <>
+              <li>
+                <button type="button" onClick={() => openModal()}>
+                  {user.name}님
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={logout}>
+                  로그아웃
+                </button>
+              </li>
+            </>
+          ) : (
+            <>
+              <li>
+                <button type="button" onClick={() => openModal('login')}>
+                  로그인
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => openModal('signup')}>
+                  회원가입
+                </button>
+              </li>
+            </>
+          )}
+          {UTIL_LINKS.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} aria-current={pathname === l.href ? 'page' : undefined}>
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link href="/cart" className="cart-link" aria-label={`장바구니, ${count}개 담김`}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.4" />
+            <circle cx="18" cy="20" r="1.4" />
+            <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6" />
+          </svg>
+          {count > 0 && <span className="cart-link__count">{count}</span>}
+        </Link>
       </div>
 
       {modalOpen && <LoginModal />}

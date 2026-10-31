@@ -53,11 +53,11 @@ export default function FloatingButtons() {
           type="button"
           className={`fab fab--chat ${chatOpen ? 'is-current' : ''}`}
           onClick={() => setChatOpen((open) => !open)}
-          aria-label={chatOpen ? '챗봇 상담 닫기' : '챗봇 상담 열기'}
+          aria-label={chatOpen ? '상추봇 닫기' : '상추봇 열기'}
           aria-expanded={chatOpen}
         >
           <LettuceIcon />
-          <span className="fab__tip">챗봇 상담</span>
+          <span className="fab__tip">상추봇</span>
         </button>
       </div>
     </>

@@ -6,7 +6,7 @@ import Placeholder, { Tbd } from '@/components/Placeholder.jsx'
 const storyOf = (farmer, product) =>
   farmer.story ?? [
     `${farmer.region}에서 ${farmer.years}년째 농사를 짓고 있습니다. ${product.name}은(는) 이 땅의 기후와 흙에 가장 잘 맞는 작물이라 해마다 같은 밭에서 정성껏 키워 왔습니다.`,
-    '윤주와 계약재배를 시작한 뒤로는 수확량보다 맛을 먼저 봅니다. 다 익었을 때만 거두고, 선별장에서 한 번 더 골라 보내드립니다.',
+    '수확량보다 맛을 먼저 봅니다. 다 익었을 때만 거두고, 한 번 더 골라 윤주 로컬마켓으로 직접 보내드립니다.',
   ]
 
 const yearOf = (product) => [

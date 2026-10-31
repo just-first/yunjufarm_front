@@ -1,3 +1,6 @@
+import { concentrates } from './concentrates.js'
+import { juices } from './juices.js'
+
 // 상세 정보(가격·산지·설명)는 화면 구성을 위한 예시 데이터입니다. 실제 판매 정보로 교체해주세요.
 export const products = [
   {
@@ -11,7 +14,7 @@ export const products = [
     options: ['3kg', '5kg', '10kg'],
     summary: '포슬포슬 분이 많은 햇감자',
     description:
-      '해풍을 맞으며 자란 당진 감자는 전분이 풍부해 찌거나 구웠을 때 포슬포슬한 식감이 살아납니다. 계약재배 농가에서 수확 후 선별해 바로 보내드립니다.',
+      '해풍을 맞으며 자란 당진 감자는 전분이 풍부해 찌거나 구웠을 때 포슬포슬한 식감이 살아납니다. 생산자가 수확 후 선별해 바로 보내드립니다.',
     storage: '빛이 들지 않는 서늘하고 통풍이 잘 되는 곳에 보관하세요. 사과와 함께 두면 싹이 덜 납니다.',
     tags: ['찜용', '조림용', '국내산'],
   },
@@ -148,6 +151,9 @@ export const products = [
   },
 ]
 
-export const getProduct = (id) => products.find((p) => p.id === id)
+// 농산물(products)과 윤주가 만드는 가공품(농축액·과일즙)을 합친 전체 판매 상품입니다.
+export const allProducts = [...products, ...concentrates, ...juices]
+
+export const getProduct = (id) => allProducts.find((p) => p.id === id)
 
 export const formatPrice = (n) => `${n.toLocaleString('ko-KR')}원`

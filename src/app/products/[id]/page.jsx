@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation'
-import { getProduct, products } from '@/data/products.js'
+import { allProducts, getProduct } from '@/data/products.js'
 import { getProductDetail } from '@/data/productDetails.js'
 import { farmers } from '@/data/farmers.js'
 import ProductDetailView from './ProductDetailView.jsx'
 
 export function generateStaticParams() {
-  return products.map((p) => ({ id: p.id }))
+  return allProducts.map((p) => ({ id: p.id }))
 }
 
 export async function generateMetadata({ params }) {

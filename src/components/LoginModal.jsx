@@ -12,9 +12,9 @@ const SOCIALS = [
 ]
 
 export default function LoginModal() {
-  const { user, login, signup, logout, closeModal } = useAuth()
+  const { user, login, signup, logout, closeModal, modalView } = useAuth()
   // login | signup | email | account
-  const [view, setView] = useState(user ? 'account' : 'login')
+  const [view, setView] = useState(user ? 'account' : modalView)
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')

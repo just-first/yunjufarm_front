@@ -14,7 +14,7 @@ const SEED_POSTS = [
     title: '윤주 새 홈페이지 오픈 안내',
     author: '윤주',
     date: '2026-10-01',
-    content: '윤주 홈페이지가 새롭게 단장했습니다. 상품 소개와 챗봇 상담, 고객센터 게시판을 이용해보세요.',
+    content: '윤주 홈페이지가 새롭게 단장했습니다. 상품 소개와 상추봇 상담, 고객센터 게시판을 이용해보세요.',
     pinned: true,
   },
   {
@@ -171,6 +171,11 @@ export default function SupportBoard() {
               <a href={`tel:${company.phone}`} className="callcenter__phone">
                 {company.phone}
               </a>
+              <p className="callcenter__hours">
+                {company.hours.weekday} <span>({company.hours.lunch})</span>
+                <br />
+                {company.hours.closed}
+              </p>
               <p className="callcenter__sub">
                 <MailIcon /> <a href={`mailto:${company.email}`}>{company.email}</a>
               </p>

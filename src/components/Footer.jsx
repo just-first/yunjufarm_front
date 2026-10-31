@@ -20,6 +20,7 @@ export default function Footer() {
           <div><dt>대표</dt><dd>{company.ceo}</dd></div>
           <div><dt>주소</dt><dd>{company.address}</dd></div>
           <div><dt>대표전화</dt><dd><a href={`tel:${company.phone}`}>{company.phone}</a></dd></div>
+          <div><dt>업무시간</dt><dd>{company.hours.weekday} ({company.hours.lunch}) · {company.hours.closed}</dd></div>
           <div><dt>사업자등록번호</dt><dd>{company.bizNumber}</dd></div>
           <div><dt>통신판매업신고</dt><dd>{company.mailOrderNumber}</dd></div>
         </dl>
