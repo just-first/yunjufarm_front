@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { num } from '../_ui/format.js'
-import { Flash, MockNotice, PageHead, StatRow, Tabs } from '../_ui/ui.jsx'
+import { Flash, PageHead, StatRow, Tabs } from '../_ui/ui.jsx'
 import CacheTab from './CacheTab.jsx'
 import KnowledgeTab from './KnowledgeTab.jsx'
 import LogsTab from './LogsTab.jsx'
@@ -25,7 +25,16 @@ export default function ChatbotManager({ initial }) {
         title="챗봇 관리"
         desc="답을 못 했거나 도움이 안 된 대화를 확인하고, 캐시 답변·공통 지식·빠른 버튼을 고칩니다."
       />
-      <MockNotice />
+      {initial.dbError ? (
+        <p className="admin-mock" role="alert">
+          <strong>대화 로그·캐시 답변을 불러오지 못했습니다.</strong> {initial.dbError}
+        </p>
+      ) : (
+        <p className="admin-mock">
+          대화 로그·캐시 답변은 실제 데이터(Supabase)입니다. 공통 지식·빠른 버튼은 아직 <strong>목데이터</strong>라
+          새로고침하면 처음 상태로 돌아갑니다.
+        </p>
+      )}
 
       <StatRow
         stats={[

@@ -65,7 +65,16 @@ const toCacheView = (c) => ({
 })
 
 export async function getChatbot() {
-  const [messages, cached] = await Promise.all([listChatMessages(), listCachedAnswers()])
+  // DB를 못 읽어도 화면은 열고, 무엇이 문제인지 dbError로 알려줍니다.
+  let messages = []
+  let cached = []
+  let dbError = null
+  try {
+    ;[messages, cached] = await Promise.all([listChatMessages(), listCachedAnswers()])
+  } catch (error) {
+    console.error('[admin] 챗봇 데이터를 읽지 못했습니다', error.message)
+    dbError = error.message.replace(/^Supabase: /, '')
+  }
   const answeredIds = new Set(cached.map((c) => c.source_message_id).filter(Boolean))
   return {
     logs: messages.map((m) => ({
@@ -80,6 +89,7 @@ export async function getChatbot() {
     cachedAnswers: cached.map(toCacheView).reverse(),
     knowledge: db.knowledge,
     quickButtons: db.quickButtons,
+    dbError,
   }
 }
 
