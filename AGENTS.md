@@ -42,8 +42,7 @@ const hits = searchVectors(queryVector, 저장된조각들, { topK: 3 })
 
 - **`OPENROUTER_API_KEY`에 `NEXT_PUBLIC_`을 붙이지 마세요.** 붙이는 순간 키가 브라우저 번들에
   그대로 들어갑니다. 브라우저에서 오는 요청은 반드시 `/api/ai` 라우트를 거칩니다.
-- **`OPENROUTER_API_KEY`를 `.env.development`에 넣지 마세요.** 그 파일은 git에 올라갑니다.
-  외부 서비스 키는 `.env.local`에만 둡니다.
+- **외부 서비스 키는 `.env.local`에만 둡니다.** git에 올라가는 env 파일에 넣으면 유출됩니다.
 - `src/lib/ai/openrouter.js`와 `embeddings.js`는 `import 'server-only'`가 걸려 있습니다.
   클라이언트 컴포넌트에서 import 하면 빌드가 실패합니다 — 이건 버그가 아니라 의도된
   안전장치입니다. 그 경우 `@/lib/ai/client.js`를 쓰세요.

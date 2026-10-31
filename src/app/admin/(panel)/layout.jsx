@@ -1,14 +1,10 @@
 import Link from 'next/link'
-import { requireAdmin } from '@/lib/admin/dal.js'
 import { LeafMark } from '@/components/Icons.jsx'
-import { logoutAction } from '../actions.js'
 import AdminNav from './AdminNav.jsx'
 
-// 레이아웃은 화면을 옮겨도 다시 그려지지 않으므로, 여기서는 이름 표시용으로만 계정을 읽습니다.
-// 권한 확인은 각 page.jsx와 actions.js에서 requireAdmin()으로 따로 합니다.
-export default async function AdminPanelLayout({ children }) {
-  const admin = await requireAdmin()
-
+// 로그인을 두지 않아 관리자 화면은 주소만 알면 누구나 열 수 있습니다.
+// 인증은 Supabase Auth로 다시 붙일 예정입니다. (docs/db-schema.md)
+export default function AdminPanelLayout({ children }) {
   return (
     <div className="admin-shell">
       <aside className="admin-side">
@@ -18,17 +14,10 @@ export default async function AdminPanelLayout({ children }) {
         </Link>
         <AdminNav />
         <div className="admin-side__foot">
-          <p className="admin-side__me">
-            <strong>{admin.name}</strong>
-            <span>{admin.loginId}</span>
-          </p>
           <div className="admin-side__actions">
             <Link href="/" className="admin-side__link">
               사이트 보기
             </Link>
-            <form action={logoutAction}>
-              <button className="admin-side__link">로그아웃</button>
-            </form>
           </div>
         </div>
       </aside>

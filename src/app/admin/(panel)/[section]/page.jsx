@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation'
-import { requireAdmin } from '@/lib/admin/dal.js'
 import { findMenu } from '../../menu.js'
 import ComingSoon from '../ComingSoon.jsx'
 
@@ -10,7 +9,6 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function AdminSectionPage({ params }) {
-  await requireAdmin()
   const { section } = await params
   const menu = findMenu(section)
   if (!menu) notFound()

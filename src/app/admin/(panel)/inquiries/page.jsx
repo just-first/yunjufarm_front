@@ -1,11 +1,9 @@
-import { requireAdmin } from '@/lib/admin/dal.js'
 import { getInquiries, getSettings, TODAY } from '@/lib/admin/repo.js'
 import InquiriesManager from './InquiriesManager.jsx'
 
 export const metadata = { title: '문의 관리' }
 
 export default async function AdminInquiriesPage({ searchParams }) {
-  await requireAdmin()
   const [{ scope }, inquiries, settings] = await Promise.all([searchParams, getInquiries(), getSettings()])
 
   return (

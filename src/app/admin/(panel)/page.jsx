@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { getAlerts } from '@/lib/admin/alerts.js'
-import { requireAdmin } from '@/lib/admin/dal.js'
 import { getSalesStats } from '@/lib/admin/repo.js'
 import DashboardStats from './DashboardStats.jsx'
 import './dashboard.css'
@@ -8,7 +7,6 @@ import './dashboard.css'
 export const metadata = { title: '대시보드' }
 
 export default async function AdminDashboardPage() {
-  const admin = await requireAdmin()
   const [alerts, stats] = await Promise.all([getAlerts(), getSalesStats()])
 
   const pending = alerts.filter((a) => a.count > 0)
@@ -18,7 +16,7 @@ export default async function AdminDashboardPage() {
   return (
     <>
       <header className="admin-head">
-        <h1>안녕하세요, {admin.name}님</h1>
+        <h1>관리자 대시보드</h1>
         <p>
           {total > 0
             ? `처리할 일이 ${total}건 있습니다.`
