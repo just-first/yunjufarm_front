@@ -13,12 +13,14 @@ import Placeholder, { Tbd } from '@/components/Placeholder.jsx'
 import FarmerStory from './FarmerStory.jsx'
 import ShippingSchedule from './ShippingSchedule.jsx'
 import ProductNotice from './ProductNotice.jsx'
+import SellerIdentity from './SellerIdentity.jsx'
 
 const SECTIONS = [
   { id: 'desc', label: '상품 설명' },
   { id: 'farm', label: '농가 이야기' },
   { id: 'shipping', label: '배송·소비기한' },
   { id: 'notice', label: '상품정보 고시' },
+  { id: 'seller', label: '판매자 정보' },
   { id: 'review', label: '후기' },
   { id: 'qna', label: '문의' },
 ]
@@ -316,6 +318,12 @@ export default function ProductDetailView({ product, detail, farmer }) {
         <section id="notice" className="detail-sec">
           <h2 className="detail-sec__title">상품정보 제공 고시</h2>
           <ProductNotice product={product} detail={detail} farmer={farmer} />
+        </section>
+
+        {/* ---------- 판매자 신원정보 (전자상거래법 제20조) ---------- */}
+        <section id="seller" className="detail-sec">
+          <h2 className="detail-sec__title">판매자 정보</h2>
+          <SellerIdentity farmer={farmer} />
         </section>
 
         {/* ---------- 후기 (연동 예정) ---------- */}
