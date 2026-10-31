@@ -2814,6 +2814,32 @@ img {
   font-size: 0.85rem;
 }
 
+.bubble__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bubble__links .bubble__link {
+  margin-top: 8px;
+}
+
+.bubble__feedback {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.bubble__feedback button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .bubble--typing {
   display: flex;
   gap: 4px;

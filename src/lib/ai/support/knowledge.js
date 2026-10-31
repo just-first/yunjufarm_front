@@ -4,7 +4,7 @@ import { farmerNo } from '@/lib/db/ids.js'
 import { getProductDetail } from '@/data/productDetails.js'
 import { allProducts, formatPrice } from '@/data/products.js'
 import { isInSeason } from '@/data/season.js'
-import { SHIPPING_RULES, formatDay, getShippingSchedule } from '@/data/shipping.js'
+import { SHIPPING_RULES, addDays, formatDay, getShippingSchedule } from '@/data/shipping.js'
 
 // 상추봇이 답변 근거로 삼는 "사이트 정보"를 글로 만듭니다.
 //
@@ -36,7 +36,15 @@ function stockLine(detail) {
   return '구매 가능'
 }
 
-function productBlock(product, month) {
+// 상세 페이지 "배송·소비기한" 카드와 같은 내용입니다. "깻잎 언제 와요?"처럼 상품을 콕 집은
+// 배송 질문에 모델이 발송일·수확 방식·소비기한을 따로 조합하지 않고 그대로 답하게 묶어 둡니다.
+function deliveryLine(detail, schedule) {
+  const { canShipToday, ship, arrive } = schedule
+  const bestBefore = addDays(arrive, detail.shelfLifeDays)
+  return `- 지금 주문하면: ${canShipToday ? '오늘' : formatDay(ship)} 발송 (${detail.harvest}) → ${formatDay(arrive)} 도착 예정 → 받은 뒤 ${detail.storageType} 보관으로 ${formatDay(bestBefore)}까지 드시기 좋아요`
+}
+
+function productBlock(product, month, schedule) {
   const d = getProductDetail(product.id)
   const farmer = farmerOf(product.id)
   const lines = [
@@ -50,6 +58,7 @@ function productBlock(product, month) {
     `- 설명: ${product.description}`,
     `- 맛: ${d.taste}`,
     `- 수확·출고: ${d.harvest}`,
+    deliveryLine(d, schedule),
     `- 재배·가공: ${d.cultivation}`,
     `- 보관: ${d.storageType}, ${d.storageTemp}. ${product.storage}`,
     `- 받은 날부터 드시기 좋은 기간: 약 ${d.shelfLifeDays}일`,
@@ -152,11 +161,12 @@ function policyBlock() {
 export function buildKnowledge(now = new Date(), sellerProducts = []) {
   const month = now.getMonth() + 1
   const today = `${now.getFullYear()}년 ${formatDay(now)} ${now.getHours()}시`
+  const schedule = getShippingSchedule(now)
   return [
     `현재 시각: ${today}`,
     '',
     '## 판매 상품',
-    ...allProducts.map((p) => productBlock(p, month)),
+    ...allProducts.map((p) => productBlock(p, month, schedule)),
     ...sellerProducts.map((p) => sellerProductBlock(p, month)),
     '',
     shippingBlock(now),
