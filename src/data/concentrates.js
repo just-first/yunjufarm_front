@@ -37,13 +37,13 @@ const base = (id, name, image, summary, taste, dishes) => ({
 })
 
 const items = [
-  base('toktok-peach', '[윤주톡톡] 복숭아베이스', '/images/toktok-peach.png', '달콤한 복숭아 향이 가득한 음료 베이스', '복숭아 과육의 진한 단맛', ['복숭아 아이스티', '복숭아 에이드', '스무디']),
-  base('toktok-grapefruit', '[윤주톡톡] 자몽베이스', '/images/toktok-grapefruit.png', '쌉싸름하고 상큼한 자몽 음료 베이스', '자몽 특유의 산뜻한 쌉쌀함', ['자몽 에이드', '자몽 허니 블랙티', '자몽 소다']),
-  base('toktok-yuza', '[윤주톡톡] 유자베이스', '/images/toktok-yuza.png', '향긋한 유자 음료 베이스', '유자 껍질의 향긋함과 새콤함', ['유자차', '유자 에이드', '유자 소다']),
-  base('toktok-lemon', '[윤주톡톡] 레몬베이스', '/images/toktok-lemon.png', '깔끔하게 상큼한 레몬 음료 베이스', '레몬의 깔끔한 산미', ['레모네이드', '레몬티', '레몬 하이볼']),
-  base('toktok-passionfruit', '[윤주톡톡] 패션후르츠베이스', '/images/toktok-passionfruit.png', '씨까지 톡톡 씹히는 패션후르츠 베이스', '열대과일의 새콤달콤함', ['패션후르츠 에이드', '요거트 스무디', '빙수 토핑']),
-  base('base-green-grape', '청포도베이스', '/images/base-green-grape.png', '청량한 청포도 음료 베이스', '청포도의 청량한 단맛', ['청포도 에이드', '청포도 스무디', '청포도 소다']),
-  base('base-strawberry', '딸기베이스', '/images/base-strawberry.png', '진한 딸기 과육 음료 베이스', '딸기 과육의 진한 단맛', ['딸기 라떼', '딸기 에이드', '딸기 스무디']),
+  base('toktok-peach', '[윤주톡톡] 복숭아베이스', '/images/toktok-peach.jpg', '달콤한 복숭아 향이 가득한 음료 베이스', '복숭아 과육의 진한 단맛', ['복숭아 아이스티', '복숭아 에이드', '스무디']),
+  base('toktok-grapefruit', '[윤주톡톡] 자몽베이스', '/images/toktok-grapefruit.jpg', '쌉싸름하고 상큼한 자몽 음료 베이스', '자몽 특유의 산뜻한 쌉쌀함', ['자몽 에이드', '자몽 허니 블랙티', '자몽 소다']),
+  base('toktok-yuza', '[윤주톡톡] 유자베이스', '/images/toktok-yuza.jpg', '향긋한 유자 음료 베이스', '유자 껍질의 향긋함과 새콤함', ['유자차', '유자 에이드', '유자 소다']),
+  base('toktok-lemon', '[윤주톡톡] 레몬베이스', '/images/toktok-lemon.jpg', '깔끔하게 상큼한 레몬 음료 베이스', '레몬의 깔끔한 산미', ['레모네이드', '레몬티', '레몬 하이볼']),
+  base('toktok-passionfruit', '[윤주톡톡] 패션후르츠베이스', '/images/toktok-passionfruit.jpg', '씨까지 톡톡 씹히는 패션후르츠 베이스', '열대과일의 새콤달콤함', ['패션후르츠 에이드', '요거트 스무디', '빙수 토핑']),
+  base('base-green-grape', '청포도베이스', '/images/base-green-grape.jpg', '청량한 청포도 음료 베이스', '청포도의 청량한 단맛', ['청포도 에이드', '청포도 스무디', '청포도 소다']),
+  base('base-strawberry', '딸기베이스', '/images/base-strawberry.jpg', '진한 딸기 과육 음료 베이스', '딸기 과육의 진한 단맛', ['딸기 라떼', '딸기 에이드', '딸기 스무디']),
 ]
 
 export const concentrates = items.map((i) => i.product)

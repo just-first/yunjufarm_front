@@ -43,24 +43,26 @@ function YunjuCard({ item, whiteBg = false }) {
 }
 
 // 큰 화면 3장: 소개 / 오늘의 추천 상품 / 오늘의 추천 레시피.
-// 추천은 이달의 제철상품 안에서 날짜마다 돌아가며 고릅니다. 레시피 재료는 가능하면 추천 상품과 다른 것으로 고릅니다.
+// 추천 상품은 이달의 제철상품 안에서 날짜마다 돌아가며 고릅니다.
+// 레시피는 완성 요리 사진이 있는 요리만 고릅니다. 제철 재료 요리를 먼저 찾고, 없으면 다른 재료 요리에서 고릅니다.
+// 사진 있는 요리가 하나도 없으면 레시피 장은 빼고 2장만 보여줍니다.
 function heroSlides(seasonal) {
   const slides = [{ kind: 'intro' }]
-  if (seasonal.length === 0) return slides
-
   const day = todayIndex()
   const sellerOf = (p) => farmerOf(p.id)?.name ?? p.origin
-  const pick = seasonal[day % seasonal.length]
-  slides.push({ kind: 'pick', product: pick, seller: sellerOf(pick), price: formatPrice(pick.price) })
 
-  const withRecipes = seasonal.filter((p) => recipesOf(p).length > 0)
-  const others = withRecipes.filter((p) => p !== pick)
-  const pool = others.length > 0 ? others : withRecipes
+  if (seasonal.length > 0) {
+    const pick = seasonal[day % seasonal.length]
+    slides.push({ kind: 'pick', product: pick, seller: sellerOf(pick), price: formatPrice(pick.price) })
+  }
+
+  const dishesWithPhoto = (list) =>
+    list.flatMap((product) => recipesOf(product).filter(dishPhotoOf).map((dish) => ({ product, dish })))
+  const inSeason = dishesWithPhoto(seasonal)
+  const pool = inSeason.length > 0 ? inSeason : dishesWithPhoto(products)
   if (pool.length > 0) {
-    const ingredient = pool[day % pool.length]
-    const dishes = recipesOf(ingredient)
-    const dish = dishes[day % dishes.length]
-    slides.push({ kind: 'recipe', product: ingredient, seller: sellerOf(ingredient), dish, photo: dishPhotoOf(dish) })
+    const { product, dish } = pool[day % pool.length]
+    slides.push({ kind: 'recipe', product, seller: sellerOf(product), dish, photo: dishPhotoOf(dish) })
   }
   return slides
 }

@@ -5,7 +5,7 @@ export const recipesOf = (product) => getProductDetail(product.id).dishes?.filte
 
 // 요리 완성 사진. 사진이 없는 요리는 재료(상품) 사진을 대신 씁니다.
 const DISH_PHOTOS = {
-  고구마라떼: '/images/dish-sweet-potato-latte.png',
+  고구마라떼: '/images/dish-sweet-potato-latte.jpg',
 }
 
 export const dishPhotoOf = (dish) => DISH_PHOTOS[dish] ?? null

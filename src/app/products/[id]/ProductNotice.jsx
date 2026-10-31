@@ -6,7 +6,7 @@ export default function ProductNotice({ product, detail, farmer }) {
   const rows = [
     { label: '품목 또는 명칭', value: product.name },
     { label: '포장 단위별 내용물의 용량(중량), 수량, 크기', value: product.options.join(' / ') },
-    { label: '생산자', value: farmer ? `${farmer.name} (${company.name} 계약재배)` : <Tbd>생산자</Tbd> },
+    { label: '생산자', value: farmer ? `${farmer.name} (판매 중개 ${company.name})` : (product.maker ? company.name : <Tbd>생산자</Tbd>) },
     { label: '원산지', value: `국내산 (${product.origin})` },
     { label: '제조연월일(포장일 또는 생산연도)', value: `${detail.harvest} · 포장일은 발송일과 같습니다` },
     { label: '소비기한 또는 품질유지기한', value: `수령 후 ${detail.storageType} ${detail.shelfLifeDays}일 이내 섭취 권장` },

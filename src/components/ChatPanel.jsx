@@ -68,12 +68,12 @@ function reply(text) {
   }
   if (/회사|윤주|소개|어떤/.test(t)) {
     return {
-      text: '윤주는 충남에서 재배된 친환경 농산물을 가공·유통·판매하는 로컬푸드 전문기업이에요. 지역 농가와 계약재배로 상생하고 있답니다.',
+      text: '윤주는 천안 지역 생산자가 직접 올린 로컬푸드를 소비자와 이어 주는 로컬마켓을 운영해요. 성환 배즙·과일 농축액 같은 가공품도 직접 만들고 있답니다.',
       link: { to: '/about', label: '기업 소개 보기' },
     }
   }
   if (/농부|농가|사람/.test(t)) {
-    return { text: '윤주와 함께하는 충남의 농부님들을 소개해 드릴게요!', link: { to: '/people', label: '함께하는 사람들' } }
+    return { text: '윤주 로컬마켓에 상품을 올리는 천안 지역 생산자들을 소개해 드릴게요!', link: { to: '/people', label: '함께하는 사람들' } }
   }
   if (/안녕|하이|hello/i.test(t)) {
     return { text: '안녕하세요! 상추봇이에요. 무엇을 도와드릴까요?' }
@@ -106,7 +106,7 @@ export default function ChatPanel({ onClose }) {
   }
 
   return (
-    <div className="chat-pop" role="dialog" aria-label="챗봇 상담">
+    <div className="chat-pop" role="dialog" aria-label="상추봇 상담">
       <div className="chat">
         <header className="chat__head">
           <span className="chat__avatar">
@@ -115,9 +115,9 @@ export default function ChatPanel({ onClose }) {
           <div>
             {/* 떠 있는 창이라 페이지 제목과 겹치지 않도록 h1 대신 일반 텍스트를 씁니다. */}
             <p className="chat__title">상추봇</p>
-            <p>윤주 챗봇 상담</p>
+            <p>윤주 상추봇 상담</p>
           </div>
-          <button type="button" className="chat__close" onClick={onClose} aria-label="챗봇 닫기">
+          <button type="button" className="chat__close" onClick={onClose} aria-label="상추봇 닫기">
             ✕
           </button>
         </header>

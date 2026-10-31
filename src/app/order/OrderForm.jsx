@@ -91,6 +91,23 @@ export default function OrderForm({ direct }) {
     )
   }
 
+  // 재고·구매 제한(최대 수량)을 넘는 상품이 있으면 주문을 받지 않습니다. (주소를 직접 바꿔 들어온 경우도 막습니다)
+  const overStock = summary.buyable.filter((l) => l.qty > l.stock)
+  if (overStock.length > 0) {
+    return (
+      <div className="mk">
+        <div className="mk-wrap mk-empty">
+          <p>
+            {overStock.map((l) => `${l.product.name}은(는) 최대 ${l.stock}개`).join(', ')}까지 주문할 수 있어요.
+          </p>
+          <Link href={direct ? `/products/${direct.productId}` : '/cart'} className="mk-btn mk-btn--green" style={{ marginTop: 16 }}>
+            {direct ? '상품으로 돌아가기' : '장바구니에서 수량 고치기'}
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   if (summary.buyable.length === 0) {
     return (
       <div className="mk">

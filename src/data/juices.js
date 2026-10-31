@@ -6,14 +6,14 @@ export const juices = [
   {
     id: 'juice-pear',
     name: '프리미엄 도라지 배즙 선물 세트',
-    image: '/images/juice-pear-glass.png',
+    image: '/images/juice-pear-glass.jpg',
     // 상세 페이지에서 5초마다 넘어가는 사진들
     gallery: [
-      { src: '/images/juice-pear-glass.png', label: '배즙 한 잔' },
-      { src: '/images/juice-pear.png', label: '도라지 배즙 파우치' },
+      { src: '/images/juice-pear-glass.jpg', label: '배즙 한 잔' },
+      { src: '/images/juice-pear.jpg', label: '도라지 배즙 파우치' },
       { src: '/images/pear.jpg', label: '성환 배' },
     ],
-    detailImage: '/images/juice-pear-detail.png',
+    detailImage: '/images/juice-pear-detail.jpg',
     category: '가공품',
     maker: '윤주(주)농업회사법인 — 성환 배로 직접 만드는 배즙',
     stamp: '윤주 직접 제조',

@@ -7,7 +7,7 @@ export const company = {
   email: 'olive7083@naver.com',
   bizNumber: '235-87-03341',
   mailOrderNumber: '2025-충남천안-2000',
-  // 고객센터 업무시간. 푸터·고객센터·챗봇이 이 값을 함께 씁니다.
+  // 고객센터 업무시간. 푸터·고객센터·상추봇이 이 값을 함께 씁니다.
   hours: {
     weekday: '평일 09:00 ~ 18:00',
     lunch: '점심 13:00 ~ 14:00',

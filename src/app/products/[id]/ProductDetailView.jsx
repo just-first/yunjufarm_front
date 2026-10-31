@@ -117,7 +117,7 @@ export default function ProductDetailView({ product, detail, farmer }) {
                 ) : (
                   <Placeholder label={`${product.name} ${EXTRA_SHOTS[shot - 1]}`} size="1200×1200" ratio="1" />
                 )}
-                <p className="detail__stamp">{product.stamp ?? '윤주 계약재배'}</p>
+                <p className="detail__stamp">{product.stamp ?? '생산자 직접 등록'}</p>
                 {soldOut && <p className="detail__soldout">품절</p>}
               </div>
               <div className="gallery__thumbs">

@@ -11,7 +11,7 @@ export const metadata = {
     default: '윤주 | 로컬푸드 전문기업',
     template: '%s | 윤주',
   },
-  description: '충남에서 자란 친환경 농산물을 정직하게 전달하는 로컬푸드 전문기업, 윤주(주)농업회사법인',
+  description: '천안 지역 생산자가 직접 올린 로컬푸드를 산지·수확 시기와 함께 만나는 마켓, 윤주(주)농업회사법인',
   icons: { icon: '/favicon.svg' },
 }
 
