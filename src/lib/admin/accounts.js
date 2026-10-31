@@ -14,12 +14,31 @@ const LOGIN_ID_RE = /^[a-z0-9][a-z0-9._@-]{2,49}$/
 // 없는 아이디로 로그인할 때도 같은 시간이 걸리도록 비교에 쓰는 가짜 해시입니다.
 const DUMMY_HASH = hashPassword('dummy-password-for-timing')
 
+// 계정 파일(data/admins.json)은 git에 올리지 않으므로, 팀원이 받아서 바로 실행하면 계정이 없습니다.
+// 그래서 개발 서버(npm run dev)에서 계정 파일이 없을 때만 기본 관리자로 로그인할 수 있게 합니다.
+// 배포 빌드(NODE_ENV=production)와 create-admin 스크립트에서는 만들어지지 않습니다.
+export const DEV_DEFAULT_ADMIN = { loginId: 'yunjufarm', password: '12345678' }
+let devSeed
+const devDefaultAdmins = async () => {
+  devSeed ??= hashPassword(DEV_DEFAULT_ADMIN.password).then((passwordHash) => ({
+    id: 'dev-default-admin',
+    loginId: DEV_DEFAULT_ADMIN.loginId,
+    name: '기본 관리자',
+    passwordHash,
+    sessionVersion: 1,
+    createdAt: '2026-10-31T00:00:00.000Z',
+    createdBy: null,
+  }))
+  // 비밀번호 변경 등으로 객체가 바뀌어도 원본이 남도록 복사본을 돌려줍니다.
+  return [{ ...(await devSeed) }]
+}
+
 const readAll = async () => {
   try {
     return JSON.parse(await readFile(FILE, 'utf8')).admins ?? []
   } catch (error) {
-    if (error.code === 'ENOENT') return []
-    throw error
+    if (error.code !== 'ENOENT') throw error
+    return process.env.NODE_ENV === 'development' ? devDefaultAdmins() : []
   }
 }
 
