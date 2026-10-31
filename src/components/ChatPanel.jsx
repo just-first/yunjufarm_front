@@ -2,12 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { allProducts } from '@/data/products.js'
+import { allProducts, formatPrice } from '@/data/products.js'
 import { farmers } from '@/data/farmers.js'
+import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data/recommend.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
 
-const QUICK = ['제철 상품 추천', '오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
+const QUICK = [RECOMMEND_START, '오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
+
+const QUIZ_STOP = '그만하기'
+
+const questionText = (step) => `(${step + 1}/${QUESTIONS.length}) ${QUESTIONS[step].text}`
 
 const GREETING = '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.'
 
@@ -58,6 +63,8 @@ export default function ChatPanel({ onClose }) {
   // typing: 첫 글자가 오기 전 "입력 중" 점 표시 / busy: 답변이 끝날 때까지 (전송 막기용)
   const [typing, setTyping] = useState(false)
   const [busy, setBusy] = useState(false)
+  // 맞춤 상품 추천 진행 중이면 { step, answers }, 아니면 null. AI 없이 버튼으로만 진행합니다.
+  const [quiz, setQuiz] = useState(null)
   const endRef = useRef(null)
   const abortRef = useRef(null)
 
@@ -71,9 +78,63 @@ export default function ChatPanel({ onClose }) {
   const updateLast = (patch) =>
     setMessages((m) => [...m.slice(0, -1), { ...m.at(-1), ...patch }])
 
+  const say = (...added) => setMessages((m) => [...m, ...added])
+
+  // 생산자 센터에서 올린 판매 중 상품도 추천에 넣습니다. 질문에 답하는 동안 받아 두고,
+  // 못 받으면(DB 설정 없음 등) 기본 상품만으로 추천합니다.
+  const sellerRef = useRef([])
+
+  const startQuiz = () => {
+    fetch('/api/products')
+      .then((res) => (res.ok ? res.json() : { products: [] }))
+      .then(({ products }) => {
+        sellerRef.current = products.map(fromSellerProduct).filter(Boolean)
+      })
+      .catch(() => {})
+    setQuiz({ step: 0, answers: {} })
+    say(
+      { from: 'me', text: RECOMMEND_START },
+      { from: 'bot', text: `${QUESTIONS.length}가지만 여쭤볼게요. 아래 버튼으로 골라 주세요!\n\n${questionText(0)}` },
+    )
+  }
+
+  const answerQuiz = (option) => {
+    const { step, answers } = quiz
+    const next = { ...answers, [QUESTIONS[step].id]: option.value }
+    if (step + 1 < QUESTIONS.length) {
+      setQuiz({ step: step + 1, answers: next })
+      say({ from: 'me', text: option.label }, { from: 'bot', text: questionText(step + 1) })
+      return
+    }
+    setQuiz(null)
+    const { products, exact } = recommend(next, { products: [...allProducts, ...sellerRef.current] })
+    say(
+      { from: 'me', text: option.label },
+      {
+        from: 'bot',
+        text: exact
+          ? '고르신 조건에 맞춰 이런 상품을 추천해요!'
+          : '조건에 딱 맞는 상품이 없어서, 가장 가까운 상품을 골랐어요.',
+        products,
+      },
+    )
+  }
+
+  const stopQuiz = () => {
+    setQuiz(null)
+    say({ from: 'me', text: QUIZ_STOP }, { from: 'bot', text: '추천을 멈췄어요. 궁금한 게 있으면 편하게 물어보세요.' })
+  }
+
   const send = async (text) => {
     const value = text.trim()
     if (!value || busy) return
+    if (value === RECOMMEND_START) {
+      setInput('')
+      startQuiz()
+      return
+    }
+    // 추천 중에 직접 입력하면 추천을 멈추고 그 질문에 답합니다.
+    setQuiz(null)
 
     // 첫 인사는 화면용이라 빼고, 이전 대화를 함께 보내 "그건 얼마예요?" 같은 질문도 알아듣게 합니다.
     const history = messages
@@ -160,16 +221,31 @@ export default function ChatPanel({ onClose }) {
               </div>
             </div>
           )}
+          {quiz && (
+            <div className="chat__choices" role="group" aria-label={QUESTIONS[quiz.step].text}>
+              {QUESTIONS[quiz.step].options.map((o) => (
+                <button key={o.value} type="button" className="chat__choice" onClick={() => answerQuiz(o)}>
+                  {o.label}
+                </button>
+              ))}
+              <button type="button" className="chat__choice chat__choice--stop" onClick={stopQuiz}>
+                {QUIZ_STOP}
+              </button>
+            </div>
+          )}
           <div ref={endRef} />
         </div>
 
-        <div className="chat__quick">
-          {QUICK.map((q) => (
-            <button key={q} type="button" className="chip" onClick={() => send(q)}>
-              {q}
-            </button>
-          ))}
-        </div>
+        {/* 추천 중에는 답 버튼을 질문 바로 아래에 보여주므로 빠른 버튼은 숨깁니다. */}
+        {!quiz && (
+          <div className="chat__quick">
+            {QUICK.map((q) => (
+              <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form
           className="chat__input"
@@ -195,6 +271,15 @@ function Bubble({ message, canRate, onUnhelpful }) {
   return (
     <div className="bubble bubble--bot">
       {body}
+      {message.products?.length > 0 && (
+        <div className="bubble__links">
+          {message.products.map((p) => (
+            <Link key={p.id} href={p.href ?? `/products/${p.id}`} className="bubble__link">
+              {p.name} · {formatPrice(p.price)} →
+            </Link>
+          ))}
+        </div>
+      )}
       {links.length > 0 && (
         <div className="bubble__links">
           {links.map((l) => (
