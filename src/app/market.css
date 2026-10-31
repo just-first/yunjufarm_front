@@ -816,6 +816,39 @@
   font-size: 0.95rem;
 }
 
+.mk-field__hint {
+  color: var(--mk-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* 판매 전 필수 정보(법정 표시 항목) 묶음.
+   본 항목과 구분되게 들여쓰고 배경을 깔아 '추가로 채우는 곳'임을 보여줍니다. */
+.mk-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--mk-line);
+  border-radius: 14px;
+  background: var(--mk-tint);
+}
+
+.mk-form__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mk-form__actions .mk-btn {
+  flex: 1 1 160px;
+}
+
+.mk-form__actions .mk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .mk-field__pair {
   display: flex;
   flex-wrap: wrap;
