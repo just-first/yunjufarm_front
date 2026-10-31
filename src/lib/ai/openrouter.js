@@ -10,8 +10,12 @@ import { resolveModel } from './models.js'
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
 // OpenRouter 순위표에 사이트 이름을 남기는 선택 헤더입니다. 없어도 동작합니다.
-const SITE_URL = process.env.OPENROUTER_SITE_URL || ''
-const SITE_NAME = process.env.OPENROUTER_SITE_NAME || '윤주농업법인'
+// HTTP 헤더 값에는 한글을 넣을 수 없습니다. 넣으면 fetch가 요청을 보내기도 전에
+// "Cannot convert argument to a ByteString" 오류로 실패해 모든 AI 호출이 막힙니다.
+// 그래서 기본값은 영문이고, 환경변수에 한글이 들어오면 기본값으로 대신합니다.
+const ascii = (value) => (value && /^[\x20-\x7e]+$/.test(value) ? value : '')
+const SITE_URL = ascii(process.env.OPENROUTER_SITE_URL)
+export const SITE_NAME = ascii(process.env.OPENROUTER_SITE_NAME) || 'Yunju Farm'
 
 function apiKey() {
   const key = process.env.OPENROUTER_API_KEY

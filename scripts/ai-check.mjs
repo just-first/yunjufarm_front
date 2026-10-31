@@ -64,7 +64,8 @@ async function call(stream) {
     headers: {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
-      'X-Title': process.env.OPENROUTER_SITE_NAME || '윤주농업법인',
+      // 헤더에는 한글을 넣을 수 없습니다 (src/lib/ai/openrouter.js 참고)
+      'X-Title': /^[\x20-\x7e]+$/.test(process.env.OPENROUTER_SITE_NAME ?? '') ? process.env.OPENROUTER_SITE_NAME : 'Yunju Farm',
     },
     body: JSON.stringify({
       model,
