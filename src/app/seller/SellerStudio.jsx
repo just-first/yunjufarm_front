@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { formatPrice } from '@/data/products.js'
 import MarketCard from '@/components/MarketCard.jsx'
+import { INHERITED_FIELDS, inheritedValues, sellerProfile } from '@/data/sellerProfile.js'
 import {
   CATEGORIES,
   UNITS,
@@ -12,7 +13,13 @@ import {
   missingLegal,
 } from './productForm.js'
 
-const MENU = ['상품 올리기', '판매 중인 상품', '주문 확인', '내 상점 꾸미기', '정산 내역']
+const MENU = [
+  { label: '상품 올리기', href: '/seller' },
+  { label: '판매자 정보', href: '/seller/settings' },
+  { label: '판매 중인 상품', href: '#' },
+  { label: '주문 확인', href: '#' },
+  { label: '정산 내역', href: '#' },
+]
 const SAMPLE_PHOTO = '/images/pear.jpg'
 
 const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
@@ -20,7 +27,6 @@ const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
 export default function SellerStudio({ farmer, initialItems }) {
   const [form, setForm] = useState(emptyValues)
   const [legal, setLegal] = useState({})
-  const [legalOpen, setLegalOpen] = useState(false)
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(null)
   // 서버 저장이 붙기 전까지 새로고침하면 처음 목록으로 돌아갑니다.
@@ -34,6 +40,7 @@ export default function SellerStudio({ farmer, initialItems }) {
   const priceError = tried && price <= 0
 
   const fields = legalFields(form.category)
+  const inherited = inheritedValues(sellerProfile, farmer)
   const missing = missingLegal(form.category, legal)
   const canPublish = !missing.length && form.name.trim() && price > 0
 
@@ -43,10 +50,7 @@ export default function SellerStudio({ farmer, initialItems }) {
     e.preventDefault()
     setTried(true)
     if (!form.name.trim() || price <= 0) return
-    if (publish && missing.length) {
-      setLegalOpen(true)
-      return
-    }
+    if (publish && missing.length) return
 
     const name = `${form.name.trim()} ${form.unit}`
     setItems([
@@ -64,7 +68,6 @@ export default function SellerStudio({ farmer, initialItems }) {
     setForm(emptyValues())
     setLegal({})
     setTried(false)
-    setLegalOpen(false)
   }
 
   const toggleSoldOut = (id) =>
@@ -94,9 +97,9 @@ export default function SellerStudio({ farmer, initialItems }) {
       <div className="mk-wrap mk-studio__layout">
         <nav className="mk-studio__menu" aria-label="생산자 메뉴">
           {MENU.map((m, i) => (
-            <a key={m} href="#" aria-current={i === 0 ? 'page' : undefined}>
-              {m}
-            </a>
+            <Link key={m.label} href={m.href} aria-current={i === 0 ? 'page' : undefined}>
+              {m.label}
+            </Link>
           ))}
         </nav>
 
@@ -131,8 +134,8 @@ export default function SellerStudio({ farmer, initialItems }) {
               <div>
                 <h1>새 상품 올리기</h1>
                 <p className="mk-form__hint">
-                  <span className="mk-req">*</span> 표시를 채우면 저장할 수 있어요.
-                  판매를 시작하려면 아래 ‘판매 전 필수 정보’까지 채워야 해요.
+                  <span className="mk-req">*</span> 표시만 채우면 바로 판매할 수 있어요.
+                  다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고 나중에 이어서 하세요.
                 </p>
               </div>
 
@@ -266,64 +269,63 @@ export default function SellerStudio({ farmer, initialItems }) {
                 </span>
               </div>
 
-              {/* 법정 표시 항목. 비어 있으면 판매를 시작할 수 없습니다. */}
-              <button
-                type="button"
-                className="mk-link-btn"
-                aria-expanded={legalOpen}
-                onClick={() => setLegalOpen(!legalOpen)}
-              >
-                {legalOpen ? '− 판매 전 필수 정보 접기' : '+ 판매 전 필수 정보'}
-                {missing.length > 0 && ` (${missing.length}개 남음)`}
-              </button>
+              {/* 법정 표시 항목을 접어 두지 않고 그대로 펼칩니다.
+                  숨겨 두면 '어디에 있는지 찾는' 단계가 하나 더 생겨서,
+                  익숙하지 않은 분들이 판매 시작을 못 하고 막힙니다. */}
+              {fields.map((f) => (
+                <div className="mk-field" key={f.key}>
+                  <label htmlFor={`legal-${f.key}`}>
+                    {f.label} {f.required && <span className="mk-req">*</span>}
+                  </label>
+                  {f.choices ? (
+                    <div className="mk-choices" role="group" aria-label={f.label}>
+                      {f.choices.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          className="mk-choice"
+                          aria-pressed={legal[f.key] === c}
+                          onClick={() => setLegal({ ...legal, [f.key]: c })}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  ) : f.textarea ? (
+                    <textarea
+                      id={`legal-${f.key}`}
+                      rows={2}
+                      value={legal[f.key] ?? ''}
+                      onChange={setLegalValue(f.key)}
+                      placeholder={f.placeholder}
+                    />
+                  ) : (
+                    <input
+                      id={`legal-${f.key}`}
+                      type="text"
+                      value={legal[f.key] ?? ''}
+                      onChange={setLegalValue(f.key)}
+                      placeholder={f.placeholder}
+                    />
+                  )}
+                  {f.hint && <span className="mk-field__hint">{f.hint}</span>}
+                </div>
+              ))}
 
-              {legalOpen && (
-                <div className="mk-legal">
-                  <p className="mk-field__hint">
-                    온라인으로 식품을 팔 때 법으로 꼭 보여줘야 하는 정보예요.
-                    {form.category === 'base' && ' 가공식품은 적어야 할 것이 조금 더 많아요.'}
-                  </p>
-                  {fields.map((f) => (
-                    <div className="mk-field" key={f.key}>
-                      <label htmlFor={`legal-${f.key}`}>
-                        {f.label} {f.required && <span className="mk-req">*</span>}
-                      </label>
-                      {f.choices ? (
-                        <div className="mk-choices" role="group" aria-label={f.label}>
-                          {f.choices.map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              className="mk-choice"
-                              aria-pressed={legal[f.key] === c}
-                              onClick={() => setLegal({ ...legal, [f.key]: c })}
-                            >
-                              {c}
-                            </button>
-                          ))}
-                        </div>
-                      ) : f.textarea ? (
-                        <textarea
-                          id={`legal-${f.key}`}
-                          rows={2}
-                          value={legal[f.key] ?? ''}
-                          onChange={setLegalValue(f.key)}
-                          placeholder={f.placeholder}
-                        />
-                      ) : (
-                        <input
-                          id={`legal-${f.key}`}
-                          type={f.date ? 'date' : 'text'}
-                          inputMode={f.numeric ? 'numeric' : undefined}
-                          value={legal[f.key] ?? ''}
-                          onChange={setLegalValue(f.key)}
-                          placeholder={f.placeholder}
-                        />
-                      )}
+              {/* 판매자 설정에서 가져온 값. 다시 묻지 않고 '이렇게 들어간다'만 보여줍니다. */}
+              <div className="mk-legal">
+                <p className="mk-field__hint">
+                  아래는 <Link href="/seller/settings">판매자 정보</Link>에서 가져왔어요. 그대로 들어갑니다.
+                </p>
+                <dl className="mk-dl">
+                  {INHERITED_FIELDS.map((f) => (
+                    <div key={f.key}>
+                      <dt>{f.label}</dt>
+                      <dd>{inherited[f.key] || <em>아직 비어 있어요</em>}</dd>
                     </div>
                   ))}
-                </div>
-              )}
+                </dl>
+              </div>
 
               {tried && missing.length > 0 && (
                 <p className="mk-field__error" role="alert">

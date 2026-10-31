@@ -59,6 +59,8 @@ create table public.seller_profiles (
   biz_number         text not null,
   mail_order_number  text,
   ceo                text,
+  -- 사업장 소재지. 가공식품의 '제조원 소재지' 표시에 쓰이므로 상품마다 받지 않고 여기서 가져온다.
+  address            text,
   contact_phone      text,
   contact_email      text,
   status             public.seller_status not null default 'pending',
