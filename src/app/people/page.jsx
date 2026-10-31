@@ -29,7 +29,9 @@ export default function PeoplePage() {
                   <p className="farmer-card__region">
                     {f.region} · 농사 {f.years}년차
                   </p>
-                  <h3>{f.name}</h3>
+                  <h3>
+                    <Link href={`/people/${f.id}`}>{f.name} 상점 →</Link>
+                  </h3>
                   <p className="farmer-card__quote">“{f.quote}”</p>
                   <div className="farmer-card__crops">
                     {f.crops.map((id) => (

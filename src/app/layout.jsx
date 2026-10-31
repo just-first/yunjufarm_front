@@ -1,4 +1,5 @@
 import { AuthProvider } from '@/components/AuthContext.jsx'
+import { CartProvider } from '@/components/CartContext.jsx'
 import Header from '@/components/Header.jsx'
 import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
@@ -32,17 +33,19 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <AuthProvider>
-          <SiteChrome
-            header={<Header />}
-            footer={
-              <>
-                <Footer />
-                <FloatingButtons />
-              </>
-            }
-          >
-            {children}
-          </SiteChrome>
+          <CartProvider>
+            <SiteChrome
+              header={<Header />}
+              footer={
+                <>
+                  <Footer />
+                  <FloatingButtons />
+                </>
+              }
+            >
+              {children}
+            </SiteChrome>
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

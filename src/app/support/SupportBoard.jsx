@@ -171,6 +171,11 @@ export default function SupportBoard() {
               <a href={`tel:${company.phone}`} className="callcenter__phone">
                 {company.phone}
               </a>
+              <p className="callcenter__hours">
+                {company.hours.weekday} <span>({company.hours.lunch})</span>
+                <br />
+                {company.hours.closed}
+              </p>
               <p className="callcenter__sub">
                 <MailIcon /> <a href={`mailto:${company.email}`}>{company.email}</a>
               </p>

@@ -1,3 +1,6 @@
+import { concentrates } from './concentrates.js'
+import { juices } from './juices.js'
+
 // 상세 정보(가격·산지·설명)는 화면 구성을 위한 예시 데이터입니다. 실제 판매 정보로 교체해주세요.
 export const products = [
   {
@@ -148,6 +151,9 @@ export const products = [
   },
 ]
 
-export const getProduct = (id) => products.find((p) => p.id === id)
+// 농산물(products)과 윤주가 만드는 가공품(농축액·과일즙)을 합친 전체 판매 상품입니다.
+export const allProducts = [...products, ...concentrates, ...juices]
+
+export const getProduct = (id) => allProducts.find((p) => p.id === id)
 
 export const formatPrice = (n) => `${n.toLocaleString('ko-KR')}원`

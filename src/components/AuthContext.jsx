@@ -26,6 +26,8 @@ const write = (key, value) => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
+  // 로그인 창을 어느 화면(login | signup)으로 열지 정합니다.
+  const [modalView, setModalView] = useState('login')
 
   // 서버에서 미리 만든 화면과 어긋나지 않도록, 저장된 세션은 화면이 뜬 뒤에 불러옵니다.
   // localStorage는 서버에 없으므로 첫 렌더에서는 읽을 수 없습니다.
@@ -68,7 +70,11 @@ export function AuthProvider({ children }) {
         login,
         logout,
         modalOpen,
-        openModal: () => setModalOpen(true),
+        modalView,
+        openModal: (view = 'login') => {
+          setModalView(view)
+          setModalOpen(true)
+        },
         closeModal: () => setModalOpen(false),
       }}
     >

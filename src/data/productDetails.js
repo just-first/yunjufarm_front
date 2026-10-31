@@ -2,6 +2,9 @@
 // 모든 값은 화면 구성을 위한 예시 데이터입니다. 실제 판매 정보로 교체해주세요.
 // 값이 null인 항목은 화면에 '입력 예정' 자리로 표시됩니다.
 
+import { concentrateDetails } from './concentrates.js'
+import { juiceDetails } from './juices.js'
+
 const DEFAULT_DETAIL = {
   priceUpdatedAt: '2026-10-27', // 판매자가 가격을 마지막으로 바꾼 날
   stock: 20, // 0이면 품절 표시 + 구매 버튼 비활성화
@@ -110,4 +113,4 @@ const details = {
   },
 }
 
-export const getProductDetail = (id) => ({ ...DEFAULT_DETAIL, ...details[id] })
+export const getProductDetail = (id) => ({ ...DEFAULT_DETAIL, ...(details[id] ?? concentrateDetails[id] ?? juiceDetails[id]) })

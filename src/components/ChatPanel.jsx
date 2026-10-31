@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { company } from '@/data/company.js'
 import { formatPrice, products } from '@/data/products.js'
+import { recipesOf } from '@/data/recipes.js'
+import { currentMonth, isInSeason } from '@/data/season.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
 
-const QUICK = ['제철 상품 추천', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
+const QUICK = ['제철 상품 추천', '오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
 
 // 서버 연동 전까지 키워드 기반으로 응답합니다.
 function reply(text) {
@@ -17,6 +19,25 @@ function reply(text) {
     const short = p.name.split(' ').pop()
     return t.includes(p.name.replace(/\s/g, '')) || (short.length > 1 && t.includes(short))
   })
+
+  if (/레시피|요리|해먹|먹는법|먹을까|반찬|메뉴/.test(t)) {
+    if (product) {
+      const dishes = recipesOf(product)
+      if (dishes.length > 0) {
+        return {
+          text: `${product.name}(으)로는 ${dishes.join(', ')}을(를) 만들어 보세요! 자세한 레시피는 상품 상세에서 곧 볼 수 있어요.`,
+          link: { to: `/products/${product.id}`, label: `${product.name} 보러 가기` },
+        }
+      }
+    }
+    const month = currentMonth()
+    const picks = products.filter((p) => isInSeason(p, month) && recipesOf(p).length > 0).slice(0, 3)
+    return {
+      text: `${month}월 제철 재료로 이런 요리는 어때요? ${picks.map((p) => `${p.name} → ${recipesOf(p).join('·')}`).join(' / ')}. 재료 이름과 함께 물어보시면 더 알려드릴게요!`,
+      link: { to: '/#season', label: '이달의 제철상품 보기' },
+    }
+  }
+
   if (product) {
     return {
       text: `${product.name}은(는) ${product.origin}에서 왔어요. ${product.summary}! ${product.unit} 기준 ${formatPrice(product.price)}입니다.`,
@@ -41,7 +62,7 @@ function reply(text) {
   }
   if (/고객센터|상담|전화|연결|사람/.test(t)) {
     return {
-      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요.`,
+      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요. 상담 시간은 ${company.hours.weekday}(${company.hours.lunch})이고, ${company.hours.closed}입니다.`,
       link: { to: '/support', label: '고객센터 게시판' },
     }
   }

@@ -1,5 +1,6 @@
 import { company } from '@/data/company.js'
 import PageHero from '@/components/PageHero.jsx'
+import ValueWheel from './ValueWheel.jsx'
 
 // 본문은 https://yunjufarm.co.kr/content/company, /content/safefood 내용을 반영했습니다.
 const STORIES = [
@@ -52,6 +53,16 @@ export default function AboutPage() {
             윤주는 충남의 땅에서 자란 농산물을 가장 가까운 식탁으로 전합니다. 좋은 먹거리는 좋은 농부에게서
             나온다는 믿음으로, 농가와 소비자가 함께 웃을 수 있는 건강한 순환을 만들어 갑니다.
           </p>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section__head" style={{ textAlign: 'center' }}>
+            <p className="eyebrow">Core Values</p>
+            <h2>윤주가 지키는 7가지 약속</h2>
+          </div>
+          <ValueWheel />
         </div>
       </section>
 
