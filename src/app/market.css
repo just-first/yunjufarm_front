@@ -816,6 +816,47 @@
   font-size: 0.95rem;
 }
 
+/* 표시사항 사진 읽기. 입력 칸보다 먼저 눈에 들어와야 '타이핑 말고 찍으면 된다'는 걸 압니다. */
+.mk-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 2px dashed var(--mk-lime);
+  border-radius: 14px;
+  background: var(--mk-tint);
+}
+
+.mk-scan__head strong {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.mk-scan__head p {
+  margin-top: 4px;
+  color: var(--mk-muted);
+  font-size: 0.96rem;
+}
+
+.mk-scan__result {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--white);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.mk-scan__warn {
+  margin-top: 6px;
+  color: var(--mk-red);
+}
+
+.mk-scan__note {
+  margin-top: 8px;
+  color: var(--mk-muted);
+  font-size: 0.9rem;
+}
+
 /* 생산자 센터는 농사짓는 어르신이 직접 쓰는 화면입니다.
    글씨를 키우고 누르는 곳을 넓혀 손가락으로도 틀리지 않게 합니다. */
 .mk-studio .mk-form {
