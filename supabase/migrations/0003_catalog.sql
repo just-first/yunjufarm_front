@@ -110,27 +110,38 @@ returns text[] language plpgsql stable set search_path = '' as $$
 declare
   cat     public.product_category;
   f       public.product_facts%rowtype;
+  p       public.products%rowtype;
+  s       public.seller_profiles%rowtype;
+  fa      public.farmers%rowtype;
   missing text[] := '{}';
 begin
-  select category into cat from public.products where id = p_product_id;
+  select * into p from public.products where id = p_product_id;
+  cat := p.category;
   select * into f from public.product_facts where product_id = p_product_id;
 
   if not found then
     return array['상품 정보 전체'];
   end if;
 
+  -- 상품마다 바뀌지 않는 항목은 판매자 설정과 농가 정보에서 가져온다.
+  -- 상품에 적어 두면 그 값이 우선하고, 비어 있으면 아래 값으로 표시된다.
+  select * into s  from public.seller_profiles where user_id = p.seller_id;
+  select * into fa from public.farmers         where id = p.farmer_id;
+
   -- 모든 카테고리 공통 (상품정보제공고시)
-  if f.origin         is null then missing := missing || '원산지'; end if;
-  if f.net_weight     is null then missing := missing || '내용량'; end if;
-  if f.producer       is null then missing := missing || '생산자/제조원'; end if;
+  if coalesce(f.origin,     fa.region)     is null then missing := missing || '원산지'; end if;
+  if coalesce(f.producer,   fa.name, s.shop_name) is null then missing := missing || '생산자/제조원'; end if;
+  if f.net_weight is null then missing := missing || '내용량'; end if;
 
   if cat = 'base' then
     -- 가공식품: 식품 등의 표시·광고에 관한 법률 + 고시 (21)
-    if f.food_type        is null then missing := missing || '식품의 유형'; end if;
-    if f.item_report_no   is null then missing := missing || '품목보고번호'; end if;
-    if f.ingredients      is null then missing := missing || '원재료명 및 함량'; end if;
-    if f.consume_by_rule  is null then missing := missing || '소비기한'; end if;
-    if f.producer_address is null then missing := missing || '제조원 소재지'; end if;
+    if f.food_type       is null then missing := missing || '식품의 유형'; end if;
+    if f.item_report_no  is null then missing := missing || '품목보고번호'; end if;
+    if f.ingredients     is null then missing := missing || '원재료명 및 함량'; end if;
+    if f.consume_by_rule is null then missing := missing || '소비기한'; end if;
+    if coalesce(f.producer_address, s.address) is null then
+      missing := missing || '제조원 소재지';
+    end if;
   else
     -- 농축수산물: 고시 (20)
     if f.storage_type is null then missing := missing || '보관방법'; end if;

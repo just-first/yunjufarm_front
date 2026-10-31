@@ -816,6 +816,41 @@
   font-size: 0.95rem;
 }
 
+/* 생산자 센터는 농사짓는 어르신이 직접 쓰는 화면입니다.
+   글씨를 키우고 누르는 곳을 넓혀 손가락으로도 틀리지 않게 합니다. */
+.mk-studio .mk-form {
+  font-size: 1.06rem;
+}
+
+.mk-studio .mk-field label,
+.mk-studio .mk-field__label {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.mk-studio .mk-field input,
+.mk-studio .mk-field textarea {
+  min-height: 54px;
+  font-size: 1.06rem;
+}
+
+.mk-studio .mk-choice {
+  min-height: 52px;
+  padding-inline: 20px;
+  font-size: 1.04rem;
+}
+
+.mk-studio .mk-btn {
+  min-height: 56px;
+  font-size: 1.08rem;
+}
+
+.mk-studio .mk-stepper button {
+  min-width: 52px;
+  min-height: 52px;
+  font-size: 1.3rem;
+}
+
 .mk-field__hint {
   color: var(--mk-muted);
   font-size: 0.92rem;
