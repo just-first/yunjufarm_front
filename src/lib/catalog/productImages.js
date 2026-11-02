@@ -1,0 +1,34 @@
+import 'server-only'
+import { randomUUID } from 'node:crypto'
+import { db, must } from '@/lib/db/supabase.js'
+
+// 상품 사진을 Supabase Storage의 product-images 버킷(공개 읽기)에 올립니다. (0012_schema_fixes.sql 8장)
+// 경로는 '판매자 uuid/임의 이름'으로, 로그인이 붙으면 Storage 정책(폴더 = auth.uid())과 그대로 맞습니다.
+// 화면은 올리기 전에 사진을 줄여 보내지만(1600px JPEG), 서버도 형식·크기를 다시 봅니다.
+
+const BUCKET = 'product-images'
+export const MAX_BYTES = 5 * 1024 * 1024 // 버킷 file_size_limit과 같은 값
+const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
+// 우리 버킷의 공개 주소만 상품 사진으로 받습니다. 아무 주소나 받으면 남의 사진·추적 픽셀을 걸 수 있습니다.
+const publicPrefix = () => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`
+export const isProductImageUrl = (url) => typeof url === 'string' && url.startsWith(publicPrefix()) && !url.includes('..')
+
+/**
+ * @param {File} file
+ * @param {string} sellerId seller_profiles.user_id
+ * @returns {Promise<{error: string} | {url: string}>}
+ */
+export async function uploadProductImage(file, sellerId) {
+  const ext = TYPES[file?.type]
+  if (!ext) return { error: 'JPG·PNG·WEBP 사진만 올릴 수 있어요.' }
+  if (file.size > MAX_BYTES) return { error: '사진이 너무 커요. 5MB 이하로 올려 주세요.' }
+
+  const path = `${sellerId}/${randomUUID()}.${ext}`
+  must(
+    await db()
+      .storage.from(BUCKET)
+      .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, cacheControl: '31536000' }),
+  )
+  return { url: db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
+}

@@ -58,7 +58,7 @@ AI에게 주면 과장이 증폭된다.
   description:    string[],  // 2~3문단
   storageTip:     string,    // 보관·취급 팁
   usageIdeas:     string[],  // 활용법 3가지
-  tags:           string[],  // 3~5개
+  tags:           string[],  // 1~4개, 상품 종류별 목록에서만 (src/data/tags.js · docs/recommend.md)
   seoDescription: string,    // 검색 결과용 80~120자
   usedFacts:      string[],  // 근거로 쓴 입력 항목 ← 검증용
 }

@@ -1,97 +1,43 @@
 import { company } from '@/data/company.js'
-import { farmers } from '@/data/farmers.js'
-import { farmerNo } from '@/lib/db/ids.js'
-import { getProductDetail } from '@/data/productDetails.js'
-import { allProducts, formatPrice } from '@/data/products.js'
-import { isInSeason } from '@/data/season.js'
-import { SHIPPING_RULES, addDays, formatDay, getShippingSchedule } from '@/data/shipping.js'
+import { formatPrice } from '@/data/products.js'
+import { SHIPPING_RULES, formatDay, getShippingSchedule } from '@/data/shipping.js'
 
 // 상추봇이 답변 근거로 삼는 "사이트 정보"를 글로 만듭니다.
 //
-// 상품이 20개 남짓이라 벡터 검색(RAG) 없이 전부 프롬프트에 넣습니다. 검색 단계가
-// 없으니 "관련 상품을 못 찾아서 지어내는" 실패가 생기지 않고, 질문 하나에 여러
-// 상품을 비교하는 것도 됩니다. 상품이 수백 개로 늘면 그때 embeddings.js로 바꾸세요.
+// 상품이 많지 않아 벡터 검색(RAG) 없이 판매 중인 상품을 전부 프롬프트에 넣습니다. 검색 단계가
+// 없으니 "관련 상품을 못 찾아서 지어내는" 실패가 생기지 않고, 질문 하나에 여러 상품을 비교하는 것도 됩니다.
+// 상품이 수백 개로 늘면 그때 embeddings.js로 바꾸세요.
 //
-// 화면과 같은 src/data를 읽으므로 가격·재고를 고치면 상추봇 답도 같이 바뀝니다.
-// 생산자 센터(/seller)에서 올린 상품은 sellerProducts로 받아 함께 넣습니다.
-// 제철·품절·발송일은 요청 시각 기준이라 호출할 때마다 새로 만듭니다.
+// 상품은 생산자 센터(/seller)에서 올린 DB 상품만 씁니다(sellerProducts). 화면과 같은 값이라
+// 가격·재고를 고치면 상추봇 답도 같이 바뀝니다. 발송일은 요청 시각 기준이라 호출할 때마다 새로 만듭니다.
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
-const farmerOf = (id) => farmers.find((f) => f.crops.includes(id))
-
-function priceLine(product, detail) {
-  // optionPrices에 없는 옵션은 가격을 모릅니다. 기준 규격 가격으로 추정하면 틀린 금액을
-  // 안내하게 되므로 상세 페이지처럼 "미정"으로 둡니다.
-  const prices = product.options.map((opt) => {
-    const price = opt === product.unit ? product.price : detail.optionPrices?.[opt]
-    return `${opt} ${price ? formatPrice(price) : '가격 미정'}`
-  })
-  return prices.join(' / ')
-}
-
-function stockLine(detail) {
-  if (detail.stock === 0) return '품절'
-  if (detail.stock <= 5) return `남은 수량 ${detail.stock}개 (품절 임박)`
+function stockLine(product) {
+  if (product.stock === 0) return '품절'
+  if (product.stock <= 5) return `남은 수량 ${product.stock}개 (품절 임박)`
   return '구매 가능'
-}
-
-// 상세 페이지 "배송·소비기한" 카드와 같은 내용입니다. "깻잎 언제 와요?"처럼 상품을 콕 집은
-// 배송 질문에 모델이 발송일·수확 방식·소비기한을 따로 조합하지 않고 그대로 답하게 묶어 둡니다.
-function deliveryLine(detail, schedule) {
-  const { canShipToday, ship, arrive } = schedule
-  const bestBefore = addDays(arrive, detail.shelfLifeDays)
-  return `- 지금 주문하면: ${canShipToday ? '오늘' : formatDay(ship)} 발송 (${detail.harvest}) → ${formatDay(arrive)} 도착 예정 → 받은 뒤 ${detail.storageType} 보관으로 ${formatDay(bestBefore)}까지 드시기 좋아요`
-}
-
-function productBlock(product, month, schedule) {
-  const d = getProductDetail(product.id)
-  const farmer = farmerOf(product.id)
-  const lines = [
-    `### ${product.name} (상세 페이지: /products/${product.id})`,
-    `- 구분: ${product.category ?? '농산물'}${product.maker ? ` · ${product.maker}` : ''}`,
-    `- 산지: ${product.origin}${farmer ? ` · 생산자: ${farmer.name} (${farmer.years}년째 재배)` : ''}`,
-    `- 가격: ${priceLine(product, d)} (가격 갱신일 ${d.priceUpdatedAt})`,
-    `- 재고: ${stockLine(d)}${d.maxQty ? ` · 한 번에 최대 ${d.maxQty}개까지 주문` : ''}`,
-    `- 제철: ${product.season} (지금 ${month}월은 ${isInSeason(product, month) ? '제철' : '제철 아님'})`,
-    `- 한 줄 소개: ${product.summary}`,
-    `- 설명: ${product.description}`,
-    `- 맛: ${d.taste}`,
-    `- 수확·출고: ${d.harvest}`,
-    deliveryLine(d, schedule),
-    `- 재배·가공: ${d.cultivation}`,
-    `- 보관: ${d.storageType}, ${d.storageTemp}. ${product.storage}`,
-    `- 받은 날부터 드시기 좋은 기간: 약 ${d.shelfLifeDays}일`,
-    `- 어울리는 요리: ${d.dishes?.join(', ') ?? '정보 없음'}`,
-    `- 포장: ${d.packaging}`,
-    `- 태그: ${product.tags.join(', ')}`,
-  ]
-  if (d.grade) lines.push(`- 등급: ${d.grade}`)
-  if (d.certification) lines.push(`- 인증: ${d.certification}`)
-  return lines.join('\n')
 }
 
 const CATEGORY_LABELS = { produce: '농산물', set: '선물세트', base: '가공식품' }
 
-// 생산자가 /seller에서 직접 올린 상품입니다. products 행에 options·facts가 붙어 옵니다.
+// 생산자가 /seller에서 올린 상품입니다. products 행에 options·facts·copy가 붙어 옵니다.
 // (src/lib/catalog/sellerProducts.js, 컬럼은 0003_catalog.sql과 같음)
 //
-// 위 productBlock과 달리 상세 페이지·맛 같은 정리된 정보가 없으므로 생산자가 적은
-// 사실(product_facts)만 보여 줍니다. 비어 있는 핵심 항목은 "정보 없음"으로 남겨 두어야
-// 모델이 빈칸을 지어내지 않습니다.
+// 생산자가 적은 사실(product_facts)과 생산자가 확인한 소개 문구(product_copy)만 보여 줍니다.
+// 비어 있는 핵심 항목은 "정보 없음"으로 남겨 두어야 모델이 빈칸을 지어내지 않습니다.
 function sellerProductBlock(product, month) {
-  const no = farmerNo(product.farmer_id)
-  const farmer = farmers.find((f) => f.id === no)
   const f = product.facts
+  const copy = product.copy
   const prices = product.options.length
     ? product.options.map((o) => `${o.label} ${formatPrice(o.price)}${o.stock === 0 ? ' (품절)' : ''}`).join(' / ')
     : `${product.unit} ${formatPrice(product.price)}`
   const stock = product.status === 'soldout' ? '품절' : stockLine(product)
 
   const lines = [
-    `### ${product.name} ${product.unit} (생산자 직접 등록 · 상세 페이지 준비 중이라 링크 대신 ${farmer ? `생산자 소개 /people/${farmer.id}` : '상품 목록 /products'} 안내)`,
+    `### ${product.name} (상세 페이지: /products/${product.slug})`,
     `- 구분: ${CATEGORY_LABELS[product.category] ?? '농산물'}`,
-    `- 산지: ${f.origin ?? farmer?.region ?? '정보 없음'} · 생산자: ${f.producer ?? farmer?.name ?? '정보 없음'}`,
+    `- 산지: ${f.origin ?? '정보 없음'} · 생산자: ${f.producer ?? '정보 없음'}`,
     `- 가격: ${prices} (가격 갱신일 ${product.price_updated_at.slice(0, 10)})`,
     `- 재고: ${stock}`,
     `- 수확·출고: ${f.harvest_note ?? '정보 없음'}`,
@@ -109,6 +55,12 @@ function sellerProductBlock(product, month) {
   if (f.ingredients) lines.push(`- 원재료명 및 함량: ${f.ingredients}`)
   if (f.consume_by_rule) lines.push(`- 소비기한: ${f.consume_by_rule}`)
   if (f.safety_notice) lines.push(`- 주의사항: ${f.safety_notice}`)
+  if (copy?.summary) lines.push(`- 한 줄 소개: ${copy.summary}`)
+  if (copy?.description?.length) lines.push(`- 설명: ${copy.description.join(' ')}`)
+  if (copy?.taste) lines.push(`- 맛: ${copy.taste}`)
+  if (copy?.storage_tip) lines.push(`- 보관 팁: ${copy.storage_tip}`)
+  if (copy?.dishes?.length) lines.push(`- 어울리는 요리: ${copy.dishes.join(', ')}`)
+  if (copy?.tags?.length) lines.push(`- 태그: ${copy.tags.join(', ')}`)
   // 생산자가 자유롭게 쓴 글입니다. 효능 문구가 섞여 있어도 답변 원칙 4번이 우선합니다.
   if (f.seller_note) lines.push(`- 생산자 소개글: ${f.seller_note}`)
   return lines.join('\n')
@@ -161,12 +113,10 @@ function policyBlock() {
 export function buildKnowledge(now = new Date(), sellerProducts = []) {
   const month = now.getMonth() + 1
   const today = `${now.getFullYear()}년 ${formatDay(now)} ${now.getHours()}시`
-  const schedule = getShippingSchedule(now)
   return [
     `현재 시각: ${today}`,
     '',
     '## 판매 상품',
-    ...allProducts.map((p) => productBlock(p, month, schedule)),
     ...sellerProducts.map((p) => sellerProductBlock(p, month)),
     '',
     shippingBlock(now),

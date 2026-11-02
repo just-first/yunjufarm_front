@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { products } from '../data/products.js'
 import { useAuth } from './auth.js'
 import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
 import SearchBox from './SearchBox.jsx'
 import { ChevronIcon, LeafMark } from './Icons.jsx'
+
+// '상품' 메뉴에 보여 줄 상품 수. 처음 메뉴를 열 때 /api/products(판매 중 상품, DB)에서 받아 옵니다.
+const MENU_PRODUCTS = 8
 
 const UTIL_LINKS = [
   { href: '/mypage', label: '마이페이지' },
@@ -22,6 +24,25 @@ export default function Header() {
   const menuRef = useRef(null)
   const { user, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
+  const [menuProducts, setMenuProducts] = useState(null)
+
+  const toggleMenu = () => {
+    setOpenedAt(menuOpen ? null : pathname)
+    if (menuProducts) return
+    fetch('/api/products?status=active')
+      .then((res) => (res.ok ? res.json() : { products: [] }))
+      .then(({ products }) =>
+        setMenuProducts(
+          products.slice(0, MENU_PRODUCTS).map((p) => ({
+            id: p.slug,
+            name: p.name,
+            image: p.images?.[0]?.url ?? null,
+            origin: p.facts?.origin ?? '',
+          })),
+        ),
+      )
+      .catch(() => setMenuProducts([]))
+  }
 
   useEffect(() => {
     if (!menuOpen) return
@@ -57,7 +78,7 @@ export default function Header() {
               className={`nav__link ${pathname.startsWith('/products') ? 'is-active' : ''}`}
               aria-expanded={menuOpen}
               aria-haspopup="true"
-              onClick={() => setOpenedAt(menuOpen ? null : pathname)}
+              onClick={toggleMenu}
             >
               상품
               <ChevronIcon className={`nav__chevron ${menuOpen ? 'is-open' : ''}`} />
@@ -65,12 +86,13 @@ export default function Header() {
 
             {menuOpen && (
               <div className="mega" role="menu">
-                <p className="mega__title">많이 찾는 농산물</p>
+                <p className="mega__title">판매 중인 상품</p>
+                {menuProducts?.length === 0 && <p className="mega__empty">아직 판매 중인 상품이 없어요.</p>}
                 <ul className="mega__grid">
-                  {products.map((p) => (
+                  {(menuProducts ?? []).map((p) => (
                     <li key={p.id}>
                       <Link href={`/products/${p.id}`} className="mega__card" role="menuitem">
-                        <img className="mega__img" src={p.image} alt="" loading="lazy" />
+                        {p.image ? <img className="mega__img" src={p.image} alt="" loading="lazy" /> : <span className="mega__img" />}
                         <span className="mega__name">{p.name}</span>
                         <span className="mega__origin">{p.origin}</span>
                       </Link>

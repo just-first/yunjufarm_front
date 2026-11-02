@@ -86,22 +86,23 @@ export async function fetchRetailPrices(date, { countryCode, categories = KAMIS_
 
 /**
  * KAMIS 행들에서 MARKET_ITEMS의 원물마다 대표 가격 하나를 고릅니다.
- * '상품' 등급 > 선호 품종 순서 > 응답 순서. 가격이 없는 행은 뺍니다.
+ * '상품' 등급 > 선호 품종 순서 > 응답 순서. 가격이 없는 행은 뺍니다. item.strict면 kinds의 품종만 고릅니다.
  *
  * @returns {Array<{produce: string, itemCode: string, kindName: string, grade: string, unit: string, price: number, weekAgo: number|null, monthAgo: number|null, yearAgo: number|null}>}
  */
 export function pickMarketPrices(rows, items = MARKET_ITEMS) {
   const picked = []
   for (const item of items) {
-    const candidates = rows.filter(
-      (r) => r.price !== null && (r.itemName === item.itemName || r.kindName.includes(item.itemName)),
-    )
-    if (!candidates.length) continue
+    // 품목명이 정확히 같은 행만. (품종 이름으로 찾으면 '배'에 '얼갈이배추'가 섞입니다)
+    const candidates = rows.filter((r) => r.price !== null && r.itemName === item.itemName)
     const kindRank = (r) => {
       const i = item.kinds.findIndex((k) => r.kindName.includes(k))
       return i === -1 ? item.kinds.length : i
     }
-    const [best] = [...candidates].sort(
+    // strict면 kinds에 있는 품종만 (예: 땅콩은 국산만 — 국산이 없는 날 수입산 값으로 비교하지 않게)
+    const pool = item.strict ? candidates.filter((r) => kindRank(r) < item.kinds.length) : candidates
+    if (!pool.length) continue
+    const [best] = [...pool].sort(
       (a, b) => Number(b.rank === '상품') - Number(a.rank === '상품') || kindRank(a) - kindRank(b),
     )
     picked.push({

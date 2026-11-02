@@ -1,31 +1,35 @@
 import { notFound } from 'next/navigation'
-import { allProducts, getProduct } from '@/data/products.js'
-import { getProductDetail } from '@/data/productDetails.js'
-import { farmers } from '@/data/farmers.js'
+import { connection } from 'next/server'
+import { getProductPage } from '@/lib/catalog/productPage.js'
 import ProductDetailView from './ProductDetailView.jsx'
 
-export function generateStaticParams() {
-  return allProducts.map((p) => ({ id: p.id }))
+// 상품 상세 (/products/{slug}). 생산자가 저장한 DB 값만 보여 줍니다. 비운 칸은 화면에서 빠집니다.
+// 재고·가격이 바뀌므로 요청 때마다 읽고, 제목(generateMetadata)과 본문은 cache()로 DB를 한 번만 읽습니다.
+
+async function load(id) {
+  await connection()
+  return getProductPage(id)
 }
 
 export async function generateMetadata({ params }) {
   const { id } = await params
-  const product = getProduct(id)
-  if (!product) return { title: '상품을 찾을 수 없습니다' }
+  const page = await load(id)
+  if (!page) return { title: '상품을 찾을 수 없습니다' }
+  const { product } = page
   return {
     title: product.name,
-    description: `${product.origin} · ${product.summary}`,
+    // 검색 결과에 보일 설명: 생산자가 확인한 검색용 문구가 있으면 그것을, 없으면 산지·한 줄 소개
+    // ('확인 중'은 생산자가 아직 확인하지 못한 값이라 검색 설명에서는 뺍니다)
+    description:
+      product.seoDescription ?? [product.origin, product.summary].filter((v) => v && v !== '확인 중').join(' · '),
   }
 }
 
 export default async function ProductDetailPage({ params }) {
   const { id } = await params
-  const product = getProduct(id)
-  if (!product) notFound()
-
-  const detail = getProductDetail(product.id)
-  const farmer = farmers.find((f) => f.crops.includes(product.id)) ?? null
+  const page = await load(id)
+  if (!page) notFound()
 
   // 상품이 바뀌면 옵션·수량을 초기화하기 위해 key로 다시 마운트합니다.
-  return <ProductDetailView key={product.id} product={product} detail={detail} farmer={farmer} />
+  return <ProductDetailView key={page.product.id} {...page} />
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { after } from 'next/server'
 import { company } from '@/data/company.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
+import { takeQuota } from '@/lib/api/quota.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
 import { UNANSWERED_MARK, buildSupportPrompt } from '@/lib/ai/support/prompt.js'
@@ -154,6 +155,9 @@ export async function POST(request) {
   if (rateLimited(request)) {
     return Response.json({ error: '질문이 너무 잦아요. 잠시 후 다시 시도해 주세요.' }, { status: 429 })
   }
+  // 위 제한은 서버 한 대 안에서만 셉니다. 여러 대·하루 전체 상한은 DB에서 셉니다. (src/lib/api/quota.js)
+  const blocked = await takeQuota(request, 'chat')
+  if (blocked) return Response.json({ error: blocked }, { status: 429 })
 
   let body
   try {
