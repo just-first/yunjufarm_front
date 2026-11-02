@@ -33,7 +33,7 @@ export const ALERT_SOURCES = [
   },
   {
     key: 'price-crawl-failures',
-    label: '가격 수집 실패',
+    label: '시세 없는 상품',
     href: '/admin/products?tab=price',
     count: alertCounts.priceCrawlFailures,
   },

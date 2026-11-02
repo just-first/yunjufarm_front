@@ -357,6 +357,10 @@ export async function listSellerProducts({ status, farmerId, sellerId, limit } =
   return must(await query).map(shape)
 }
 
+// 관리자가 숨긴 상품(0019 hidden_reason)을 생산자가 판매로 돌리려 할 때 보여 줄 말
+const adminHiddenMessage = (product) =>
+  `관리자가 숨긴 상품이라 판매로 바꿀 수 없어요. (사유: ${product.hidden_reason}) 관리자에게 문의해 주세요.`
+
 // DB 트리거(products_publishable)가 거절한 이유를 고객용 문장 그대로 꺼냅니다.
 const triggerMessage = (error) =>
   /표시 의무 항목/.test(error.message) ? error.message.replace(/^Supabase: /, '') : null
@@ -434,6 +438,7 @@ export async function editSellerProduct(id, body) {
   if (recipes?.error) return recipes
 
   const { seller_id: _seller, farmer_id: _farmer, slug: _slug, stock, status, ...fields } = rows.product
+  if (current.hidden_reason && PUBLIC_STATUS.includes(status)) return { error: adminHiddenMessage(current) }
   const priceChanged = current.options.some((o) => !rows.options.some((r) => r.id === o.id && r.price === o.price))
   const patch = { ...fields, ...(priceChanged && { price_updated_at: fields.updated_at }) }
   let retired = 0
@@ -517,9 +522,12 @@ async function saveOptions(productId, options) {
  * 기준 규격(product_options)도 같은 값으로 맞춥니다. 판매 상태로 바꿀 때의 표시 항목 검사는
  * DB 트리거가 하고, 앱도 같은 기준으로 먼저 검사해 쉬운 말로 알려줍니다.
  *
+ * 관리자가 숨긴 상품(hidden_reason이 있음)은 생산자가 판매로 되돌릴 수 없습니다. 관리자 화면은 admin: true로 부릅니다.
+ *
+ * @param {{admin?: boolean}} [options]
  * @returns {Promise<{error: string, status?: number} | {product: object}>}
  */
-export async function updateSellerProduct(id, body) {
+export async function updateSellerProduct(id, body, { admin = false } = {}) {
   const patch = {}
   if (body?.stock !== undefined) {
     const stock = toInt(body.stock)
@@ -549,6 +557,7 @@ export async function updateSellerProduct(id, body) {
   }
 
   const status = next.status ?? current.status
+  if (!admin && current.hidden_reason && PUBLIC_STATUS.includes(status)) return { error: adminHiddenMessage(current) }
   if (PUBLIC_STATUS.includes(status) && !PUBLIC_STATUS.includes(current.status)) {
     const missing = missingRequiredFacts({ ...current, ...next }, current.facts)
     if (missing.length) return { error: `판매를 시작하려면 표시 의무 항목을 채워야 합니다: ${missing.join(', ')}` }
