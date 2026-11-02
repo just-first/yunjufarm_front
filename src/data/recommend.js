@@ -1,4 +1,3 @@
-import { farmerNo } from '@/lib/db/ids.js'
 import { allProducts } from './products.js'
 import { currentMonth, isInSeason } from './season.js'
 
@@ -60,7 +59,7 @@ export const QUESTIONS = [
   },
 ]
 
-const USE_TAGS = {
+export const USE_TAGS = {
   cook: ['찜용', '조림용', '요리용', '무침', '냉국', '장아찌'],
   fresh: ['쌈채소', '샐러드'],
   snack: ['간식', '디저트', '군고구마', '제철과일'],
@@ -80,17 +79,18 @@ const has = (product, tag) => product.tags?.includes(tag) ?? false
 const FRUIT_NAME = /배(?!추)|사과|딸기|복숭아|포도|귤|감(?!자)|자두|수박|참외|블루베리|키위|체리|메론|멜론|살구|매실/
 
 /**
- * /api/products가 돌려주는 생산자 상품(products 행 + facts)을 추천용 모양으로 바꿉니다.
- * 상세 페이지가 아직 없어 링크(href)는 생산자 소개로 보냅니다. 품절이면 null입니다.
+ * /api/products가 돌려주는 생산자 상품(products 행 + facts + copy)을 추천용 모양으로 바꿉니다.
+ * 링크는 상품 상세(/products/{slug})입니다. 품절이면 null입니다.
  * facts.season은 생산자가 '9월 ~ 11월'처럼 적었을 때만 제철로 셉니다.
  */
 export function fromSellerProduct(row) {
   if (row.status !== 'active') return null
-  const no = farmerNo(row.farmer_id)
   const tags = []
   if (row.category === 'set') tags.push('선물세트')
   if (row.category !== 'base' && FRUIT_NAME.test(row.name)) tags.push('제철과일')
   if (row.unit === '1.9kg') tags.push('대용량')
+  // 생산자 센터에서 AI가 붙이고 생산자가 확인한 태그(product_copy.tags)
+  tags.push(...(row.copy?.tags ?? []).filter((t) => !tags.includes(t)))
   return {
     id: `seller-${row.id}`,
     name: row.name,
@@ -99,7 +99,7 @@ export function fromSellerProduct(row) {
     season: row.facts?.season ?? '',
     category: row.category === 'base' ? '가공품' : undefined,
     tags,
-    href: no ? `/people/${no}` : '/products',
+    href: `/products/${row.slug}`,
   }
 }
 

@@ -1212,6 +1212,10 @@ img {
   transition: transform 0.4s;
 }
 
+.product-card__media--empty {
+  aspect-ratio: 1;
+}
+
 .product-card:hover .product-card__media img {
   transform: scale(1.04);
 }
@@ -1285,6 +1289,17 @@ img {
   grid-template-columns: 1fr 1fr;
   gap: 56px;
   align-items: start;
+}
+
+/* 사진 없는 상품: 구매 정보만 가운데 정렬된 한 단 */
+.detail__grid--solo {
+  grid-template-columns: minmax(0, 720px);
+}
+
+.detail__stamp--inline {
+  position: static;
+  display: inline-block;
+  margin-bottom: 12px;
 }
 
 .detail__media {
@@ -1764,6 +1779,106 @@ img {
   background: var(--white);
   border: 1px solid var(--line);
   font-weight: 500;
+}
+
+/* 요리를 누르면 레시피 창이 열립니다 (DB 상품) */
+.dishes li:has(.dishes__btn) {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.dishes__btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--forest);
+  background: var(--white);
+  color: var(--forest);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dishes__btn:hover {
+  background: var(--leaf-faint);
+}
+
+/* 레시피 창 */
+.modal--wide {
+  width: min(560px, 100%);
+  text-align: left;
+}
+
+.recipe h2 {
+  font-size: 1.5rem;
+  padding-right: 36px;
+}
+
+.recipe h3 {
+  margin: 22px 0 10px;
+  font-size: 1.05rem;
+}
+
+.recipe__summary {
+  margin-top: 8px;
+}
+
+.recipe__meta,
+.recipe__source {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.recipe__source {
+  margin-top: 20px;
+}
+
+.recipe__loading {
+  margin-top: 16px;
+  color: var(--forest);
+  font-weight: 600;
+}
+
+.recipe__error {
+  margin-top: 16px;
+  color: #b42318;
+}
+
+.recipe__image {
+  width: 100%;
+  margin-top: 14px;
+  border-radius: var(--radius);
+}
+
+.recipe__ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 20px;
+}
+
+.recipe__ingredients li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.recipe__ingredients li span:last-child {
+  color: var(--muted);
+}
+
+.recipe__steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.6;
 }
 
 /* 농가 이야기 */

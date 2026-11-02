@@ -34,7 +34,7 @@ export function toMessages(input, system) {
   return list
 }
 
-async function request({ input, system, model, temperature, maxTokens, stream, signal }) {
+async function request({ input, system, model, temperature, maxTokens, responseFormat, stream, signal }) {
   // models 배열을 함께 보내면 앞 모델이 과부하·오류일 때 OpenRouter가
   // 다음 모델로 알아서 넘깁니다. 무료 모델의 잦은 429를 이걸로 흡수합니다.
   const { model: primary, models } = resolveModel(model || process.env.OPENROUTER_MODEL)
@@ -54,6 +54,8 @@ async function request({ input, system, model, temperature, maxTokens, stream, s
       messages: toMessages(input, system),
       ...(temperature !== undefined && { temperature }),
       ...(maxTokens !== undefined && { max_tokens: maxTokens }),
+      // 구조화 출력(JSON Schema)을 지원하는 제공자로만 보내야 형식이 지켜집니다.
+      ...(responseFormat && { response_format: responseFormat, provider: { require_parameters: true } }),
       ...(stream && { stream: true }),
     }),
   })
@@ -74,6 +76,8 @@ async function request({ input, system, model, temperature, maxTokens, stream, s
  * @param {string} [options.model] 모델 별칭('fast','smart'…) 또는 OpenRouter 모델 ID
  * @param {number} [options.temperature]
  * @param {number} [options.maxTokens]
+ * @param {object} [options.responseFormat] 구조화 출력. 예: { type: 'json_schema', json_schema: { name, strict: true, schema } }
+ *   답은 여전히 문자열이라 JSON.parse는 호출하는 쪽에서 합니다.
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<string>} 답변 텍스트
  */

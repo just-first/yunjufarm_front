@@ -5,10 +5,14 @@
 // 비우면 DB의 products_publishable 트리거가 판매 시작을 막습니다.
 //
 // 설계 기준은 "농사짓는 어르신이 혼자 올릴 수 있는가"입니다. 그래서
-//   1) 상품마다 안 바뀌는 항목은 판매자 설정에서 가져옵니다 (src/data/sellerProfile.js)
+//   1) 상품마다 안 바뀌는 항목은 판매자 정보(DB seller_profiles·farmers)에서 가져옵니다
 //   2) 이미 받은 값으로 채울 수 있으면 다시 묻지 않습니다 (내용량 = 한 상자 무게)
 //   3) 법률 용어 대신 쉬운 말로 묻고, 어디를 보면 되는지 hint로 알려줍니다
-//   4) 자유 입력보다 버튼 선택을 씁니다
+//   4) 자주 쓰는 값은 버튼으로, 그 밖의 값은 직접 입력으로 받습니다
+//
+// 상품 상세 페이지(/products/[id])는 여기서 저장한 값만 보여 줍니다. 비운 칸은 상세에서 빠집니다.
+
+import { USE_TAGS } from '@/data/recommend.js'
 
 export const CATEGORIES = [
   { value: 'produce', label: '농산물', hint: '배·사과처럼 밭에서 거둔 그대로 파는 것' },
@@ -16,11 +20,88 @@ export const CATEGORIES = [
   { value: 'base', label: '가공식품', hint: '배즙·농축액처럼 만들어서 파는 것' },
 ]
 
-export const UNITS = ['1kg', '3kg', '5kg', '7.5kg', '10kg', '1.9kg', '10개']
+// 판매 단위(product_options). 한 상품을 3kg·5kg·10kg처럼 여러 단위로, 단위마다 가격·수량을 따로 팝니다.
+// 상품마다 기준은 하나(무게·개수·용량)만 고릅니다. 그래야 kg당·개당 가격을 비교할 수 있습니다.
+// 섞어 팔려면 상품을 따로 올립니다.
+export const UNIT_BASES = [
+  { value: 'weight', label: '무게로 팔기', units: ['kg', 'g'], quick: ['3kg', '5kg', '10kg'] },
+  { value: 'count', label: '개수로 팔기', units: ['개', '과', '봉', '팩', '단', '병', '포', '박스'], quick: ['10개', '20개', '30개'] },
+  { value: 'volume', label: '용량으로 팔기', units: ['ml', 'L'], quick: ['500ml', '1L'], baseOnly: true },
+]
+export const unitBases = (category) => UNIT_BASES.filter((b) => !b.baseOnly || category === 'base')
+export const baseOfUnit = (unit) => UNIT_BASES.find((b) => b.units.includes(unit))?.value ?? null
+export const MAX_OPTIONS = 10
+export const MAX_AMOUNT = 100_000
+export const NOTE_MAX = 30
+
+/** '7.5', 'kg' → '7.5kg' (화면·주문 기록에 남는 이름) */
+export const optionLabel = ({ amount, unit }) => `${Number(amount)}${unit}`
+/** '5kg' → { amount: '5', unit: 'kg' } */
+export const parseLabel = (label) => {
+  const m = String(label ?? '').match(/^\s*(\d+(?:\.\d+)?)\s*([^\d\s(]+)/)
+  return m ? { amount: m[1], unit: m[2] } : { amount: '', unit: '' }
+}
+export const emptyOption = (base = 'weight', amount = '') => ({
+  id: null,
+  amount,
+  unit: UNIT_BASES.find((b) => b.value === base).units[0],
+  note: '',
+  price: '',
+  stock: 10,
+})
+
+// 화면 검사용. 서버(sellerProducts.toOptions)도 같은 기준으로 다시 봅니다.
+export const amountError = (o) =>
+  !/^\d+(\.\d{1,3})?$/.test(String(o.amount).trim()) || !(Number(o.amount) > 0) ? '양을 숫자로 적어 주세요' : ''
+export const priceError = (o) => (!(Number(String(o.price).replace(/[^0-9]/g, '')) > 0) ? '가격을 적어 주세요' : '')
+export const optionsValid = (options) => options.length > 0 && options.every((o) => !amountError(o) && !priceError(o))
+
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`
+/**
+ * 기준 단위당 가격. 무게는 kg당, 용량은 100ml당, 개수는 개(과·봉…)당.
+ * 이미 기준 단위(1kg, 1개)면 가격과 같아 null을 돌려줍니다.
+ */
+export function perUnitPrice({ amount, unit, price }) {
+  const a = Number(amount)
+  const p = Number(price)
+  if (!(a > 0 && p > 0)) return null
+  const base = baseOfUnit(unit)
+  if (base === 'weight') {
+    const kg = unit === 'g' ? a / 1000 : a
+    return kg === 1 ? null : `kg당 ${won(p / kg)}`
+  }
+  if (base === 'volume') {
+    const ml = unit === 'L' ? a * 1000 : a
+    return ml === 100 ? null : `100ml당 ${won((p / ml) * 100)}`
+  }
+  if (base === 'count') return a === 1 ? null : `${unit}당 ${won(p / a)}`
+  return null
+}
 
 export const STORAGE_TYPES = ['실온', '냉장', '냉동']
 
-// 농산물·선물세트 — 어르신이 직접 올리는 경로입니다. 추가로 묻는 건 보관법 하나뿐입니다.
+// 상세 페이지 사진 자리. 판매하려면 어느 칸이든 1장은 있어야 하고, 넣은 사진만 이 순서로 갤러리에 나옵니다.
+// slot은 DB enum image_slot 값입니다.
+export const PHOTO_SLOTS = [
+  { slot: 'hero', label: '대표 사진' },
+  { slot: 'texture', label: '단면·속살' },
+  { slot: 'contents', label: '상자 구성' },
+  { slot: 'farm', label: '농장·밭' },
+  { slot: 'usage', label: '먹는 모습' },
+]
+export const PHOTO_LABELS = Object.fromEntries(PHOTO_SLOTS.map((p) => [p.slot, p.label]))
+
+// AI가 붙이는 태그는 이 목록에서만 고릅니다. 상추봇 추천(src/data/recommend.js)이 같은 이름으로 상품을 찾습니다.
+export const COPY_TAGS = [...new Set(['선물세트', '제철과일', '대용량', ...Object.values(USE_TAGS).flat()])]
+// '대용량'·'카페용'은 추천에서 선물·가정용 점수를 깎습니다. 업소용 가공식품에만 열어 둡니다.
+const BULK_TAGS = ['대용량', '카페용', '과일 농축액', '에이드']
+export const tagsFor = (category) =>
+  category === 'base'
+    ? COPY_TAGS.filter((t) => t !== '선물세트')
+    : COPY_TAGS.filter((t) => !BULK_TAGS.includes(t) && (category === 'set' || t !== '선물세트'))
+
+// 농산물·선물세트 — 어르신이 직접 올리는 경로입니다. 법으로 더 묻는 건 보관법 하나뿐입니다.
+// '알려줄 점'은 상품 메모와 겹쳐 메모 한 칸으로 합쳤습니다.
 const PRODUCE_LEGAL = [
   {
     key: 'storage_type',
@@ -28,13 +109,6 @@ const PRODUCE_LEGAL = [
     required: true,
     choices: STORAGE_TYPES,
     hint: '손님에게 보관법을 알려줘야 해요.',
-  },
-  {
-    key: 'safety_notice',
-    label: '알려줄 점',
-    required: false,
-    textarea: true,
-    placeholder: '예) 받으시면 바로 냉장고에 넣어 주세요',
   },
 ]
 
@@ -89,11 +163,13 @@ const BASE_LEGAL = [
     choices: STORAGE_TYPES,
   },
   {
+    // 가공식품의 알레르기 표시는 법정 표시라 메모와 따로 받습니다. 포장에 적힌 그대로 옮깁니다.
     key: 'safety_notice',
-    label: '알려줄 점',
+    label: '알레르기·주의 표시',
     required: false,
     textarea: true,
-    placeholder: '예) 대두 들어감 / 딴 뒤에는 냉장 보관',
+    placeholder: '예) 대두 함유 / 개봉 후 냉장 보관',
+    hint: '포장에 적힌 그대로 옮겨 주세요.',
   },
 ]
 
@@ -106,21 +182,50 @@ export const missingLegal = (category, values) =>
     .filter((f) => f.required && !String(values[f.key] ?? '').trim())
     .map((f) => f.label)
 
+// 상세 페이지에 보이는 선택 항목. 비워도 판매할 수 있고, 비운 칸은 상세에서 빠집니다.
+// 키가 곧 product_facts 컬럼 이름입니다.
+export const DETAIL_FIELDS = [
+  {
+    key: 'cultivation',
+    label: '어떻게 키웠나요?',
+    choices: ['노지 재배', '시설 재배', '수경 재배'],
+    placeholder: '직접 적기 예) 노지 재배 · 해풍',
+    produceOnly: true,
+  },
+  {
+    key: 'shelf_life_days',
+    label: '받고 며칠 안에 드시면 좋나요?',
+    choices: ['3', '7', '14', '30'],
+    suffix: '일',
+    numeric: true,
+    placeholder: '직접 적기 (숫자만)',
+    produceOnly: true,
+  },
+  {
+    key: 'storage_temp',
+    label: '보관 온도·방법',
+    placeholder: '예) 0~4℃, 하나씩 신문지에 싸서',
+  },
+  {
+    key: 'grade',
+    label: '등급',
+    choices: ['특', '상', '보통'],
+    placeholder: '직접 적기',
+    produceOnly: true,
+  },
+  {
+    key: 'certification',
+    label: '인증',
+    placeholder: '예) GAP 인증 제12345호 / 무농약 인증',
+    hint: '인증서가 있을 때만 적어 주세요. 소개 문구에 유기농·무농약 같은 말은 여기 적은 인증이 있어야 쓸 수 있어요.',
+  },
+]
+export const detailFields = (category) => DETAIL_FIELDS.filter((f) => !(f.produceOnly && category === 'base'))
+
 export const emptyValues = () => ({
   name: '',
-  price: '',
-  unit: '5kg',
-  stock: 10,
   category: 'produce',
+  options: [emptyOption('weight', '5')],
   harvest_note: '',
   seller_note: '',
-})
-
-// 법정 항목인 '내용량'은 이미 받은 '한 상자 무게'와 같은 값이라 따로 묻지 않습니다.
-export const toFacts = (form, legal, inherited) => ({
-  ...inherited,
-  ...legal,
-  net_weight: form.unit,
-  harvest_note: form.harvest_note,
-  seller_note: form.seller_note,
 })

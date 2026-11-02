@@ -21,7 +21,8 @@ export default function ShippingSchedule({ detail }) {
   }, [])
 
   const { cutoffHour, shipWeekdays, fee, freeOver } = SHIPPING_RULES
-  const bestBefore = schedule && addDays(schedule.arrive, detail.shelfLifeDays)
+  const bestBefore = schedule && detail.shelfLifeDays && addDays(schedule.arrive, detail.shelfLifeDays)
+  const hasShelf = detail.shelfLifeDays || detail.consumeBy || detail.storageType || detail.storageTemp
 
   return (
     <div className="ship">
@@ -75,29 +76,39 @@ export default function ShippingSchedule({ detail }) {
         <ul className="bullet ship__notes">
           <li>평일 오후 {cutoffHour - 12}시 이전 주문은 당일, 이후 주문은 다음 발송일에 보내드립니다.</li>
           <li>신선도를 위해 금·토·일에는 발송하지 않습니다. 공휴일은 일정이 하루 이상 늦어질 수 있습니다.</li>
-          <li>배송비 {formatPrice(fee)} · {formatPrice(freeOver)} 이상 무료 · 제주·도서산간 <span className="tbd">추가 배송비</span></li>
-          <li>택배사: <span className="tbd">택배사 이름</span> · 발송 후 문자로 송장번호를 보내드립니다.</li>
+          <li>배송비 {formatPrice(fee)} · {formatPrice(freeOver)} 이상 무료 · 제주·도서산간은 추가 배송비가 있어요.</li>
+          <li>발송 후 문자로 송장번호를 보내드립니다.</li>
         </ul>
       </div>
 
+      {hasShelf && (
       <div className="ship__card ship__card--shelf">
         <h3>소비기한 · 보관</h3>
-        <p className="ship__shelf">
-          수령 후 <strong>{detail.storageType} {detail.shelfLifeDays}일</strong> 이내 섭취 권장
-        </p>
+        {detail.shelfLifeDays ? (
+          <p className="ship__shelf">
+            수령 후 <strong>{detail.storageType} {detail.shelfLifeDays}일</strong> 이내 섭취 권장
+          </p>
+        ) : (
+          detail.consumeBy && (
+            <p className="ship__shelf">
+              소비기한 <strong>{detail.consumeBy}</strong>
+            </p>
+          )
+        )}
         {bestBefore && (
           <p className="ship__date">
             {formatDay(schedule.arrive)} 도착 기준 <strong>{formatDay(bestBefore)}</strong>까지
           </p>
         )}
         <dl className="ship__storage">
-          <div><dt>보관 방식</dt><dd>{detail.storageType}</dd></div>
-          <div><dt>적정 온도</dt><dd>{detail.storageTemp}</dd></div>
+          {detail.storageType && <div><dt>보관 방식</dt><dd>{detail.storageType}</dd></div>}
+          {detail.storageTemp && <div><dt>적정 온도·방법</dt><dd>{detail.storageTemp}</dd></div>}
         </dl>
         <p className="ship__caution">
           농산물은 수확일·보관 상태에 따라 신선도가 달라집니다. 받으신 날 상태를 확인하고 바로 보관해주세요.
         </p>
       </div>
+      )}
     </div>
   )
 }

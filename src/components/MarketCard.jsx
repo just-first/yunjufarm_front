@@ -11,7 +11,7 @@ export default function MarketCard({ product, farmer, badge, soldOut = false, hr
   return (
     <article className="mk-card">
       <Media href={href} className="mk-card__media" tabIndex={href ? -1 : undefined} aria-hidden={href ? true : undefined}>
-        <img src={product.image} alt="" loading="lazy" />
+        {product.image && <img src={product.image} alt="" loading="lazy" />}
         {badge && <span className="mk-pill">{badge}</span>}
         {soldOut && <span className="mk-card__soldout">품절</span>}
       </Media>

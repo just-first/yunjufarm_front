@@ -89,7 +89,7 @@ function sellerProductBlock(product, month) {
   const stock = product.status === 'soldout' ? '품절' : stockLine(product)
 
   const lines = [
-    `### ${product.name} ${product.unit} (생산자 직접 등록 · 상세 페이지 준비 중이라 링크 대신 ${farmer ? `생산자 소개 /people/${farmer.id}` : '상품 목록 /products'} 안내)`,
+    `### ${product.name} ${product.unit} (생산자 직접 등록 · 상세 /products/${product.slug})`,
     `- 구분: ${CATEGORY_LABELS[product.category] ?? '농산물'}`,
     `- 산지: ${f.origin ?? farmer?.region ?? '정보 없음'} · 생산자: ${f.producer ?? farmer?.name ?? '정보 없음'}`,
     `- 가격: ${prices} (가격 갱신일 ${product.price_updated_at.slice(0, 10)})`,

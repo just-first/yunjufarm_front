@@ -9,17 +9,20 @@ import { sellerProfile } from '@/data/sellerProfile.js'
 //
 // 같은 법 제20조 제1항은 중개자가 '거래 당사자가 아니라는 사실'을 미리 알리도록 합니다.
 // 고지하지 않으면 제20조의2에 따라 판매자와 연대배상 책임을 질 수 있습니다.
+//
+// seller: DB 상품은 그 상품 판매자의 seller_profiles 값. 없으면(src/data 예시 상품) 예시 판매자 정보를 씁니다.
 
-export default function SellerIdentity({ farmer }) {
+export default function SellerIdentity({ farmer, seller }) {
+  const s = seller ?? sellerProfile
   const rows = [
-    { label: '상호', value: farmer?.name ?? sellerProfile.shopName },
-    { label: '대표자', value: sellerProfile.ceo },
-    { label: '사업자등록번호', value: sellerProfile.bizNumber },
-    { label: '통신판매업 신고번호', value: sellerProfile.mailOrderNumber },
-    { label: '사업장 소재지', value: sellerProfile.address },
-    { label: '연락처', value: sellerProfile.contactPhone },
-    { label: '이메일', value: sellerProfile.contactEmail },
-  ]
+    { label: '상호', value: s.shopName || farmer?.name },
+    { label: '대표자', value: s.ceo },
+    { label: '사업자등록번호', value: s.bizNumber },
+    { label: '통신판매업 신고번호', value: s.mailOrderNumber },
+    { label: '사업장 소재지', value: s.address },
+    { label: '연락처', value: s.contactPhone },
+    { label: '이메일', value: s.contactEmail },
+  ].filter((r) => r.value)
 
   return (
     <>

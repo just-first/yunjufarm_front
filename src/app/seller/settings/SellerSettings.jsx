@@ -6,6 +6,7 @@ import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
 
 // 상품마다 바뀌지 않는 정보를 한 번만 적는 화면입니다.
 // 여기 적어두면 상품을 올릴 때마다 같은 내용을 다시 쓰지 않아도 됩니다.
+// DB seller_profiles에 저장되고(PATCH /api/seller/profile), 상품 페이지의 '판매자 정보'에도 그대로 나갑니다.
 
 const FIELDS = [
   { key: 'shopName',    label: '상호',            required: true,  placeholder: '예) 성환 배 농가' },
@@ -21,6 +22,8 @@ export default function SellerSettings({ initial, farmer }) {
   const [form, setForm] = useState(initial)
   const [tried, setTried] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const set = (key) => (e) => {
     setForm({ ...form, [key]: e.target.value })
@@ -29,10 +32,25 @@ export default function SellerSettings({ initial, farmer }) {
 
   const missing = FIELDS.filter((f) => f.required && !String(form[f.key] ?? '').trim())
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     setTried(true)
+    setError('')
     if (missing.length) return
+
+    setSaving(true)
+    const res = await fetch('/api/seller/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, farmerId: farmer.id }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    setSaving(false)
+    if (!res?.ok || !data?.profile) {
+      setError(data?.error ?? '저장하지 못했어요. 잠시 후 다시 눌러 주세요.')
+      return
+    }
+    setForm(data.profile)
     setSaved(true)
   }
 
@@ -49,10 +67,6 @@ export default function SellerSettings({ initial, farmer }) {
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">
-          <p className="mk-mock">
-            미리보기 화면입니다. 아직 서버에 저장되지 않아 새로고침하면 처음 상태로 돌아가요.
-          </p>
-
           {saved && (
             <div className="mk-done" role="status">
               <span className="mk-done__check" aria-hidden="true">
@@ -112,8 +126,13 @@ export default function SellerSettings({ initial, farmer }) {
               </dl>
             </div>
 
-            <button type="submit" className="mk-btn mk-btn--green mk-submit">
-              저장하기
+            {error && (
+              <p className="mk-field__error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={saving}>
+              {saving ? '저장하는 중…' : '저장하기'}
             </button>
           </form>
         </div>
