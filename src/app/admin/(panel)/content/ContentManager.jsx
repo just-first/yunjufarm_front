@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Flash, MockNotice, PageHead, Tabs } from '../_ui/ui.jsx'
+import { Flash, PageHead, Tabs } from '../_ui/ui.jsx'
 import BannersTab from './BannersTab.jsx'
 import FaqsTab from './FaqsTab.jsx'
 import NoticesTab from './NoticesTab.jsx'
@@ -18,16 +18,41 @@ export default function ContentManager({ initial }) {
   const [policies, setPolicies] = useState(initial.policies)
   const [surveys, setSurveys] = useState(initial.surveys)
   const [flash, setFlash] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const changeTab = (next) => {
     setTab(next)
     setFlash('')
+    setError('')
   }
+
+  // 저장 요청을 보내고 결과 문구를 띄웁니다. fn은 성공 문구를 돌려줍니다. 성공하면 true
+  const act = async (fn) => {
+    setBusy(true)
+    setFlash('')
+    setError('')
+    try {
+      setFlash(await fn())
+      return true
+    } catch (e) {
+      setError(e.message)
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const tabProps = { act, busy, error }
 
   return (
     <>
       <PageHead title="콘텐츠 관리" desc="쇼핑몰 메인 화면, 공지·FAQ, 정책 문서, 설문을 고칩니다." />
-      <MockNotice />
+      {initial.dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>콘텐츠를 불러오지 못했습니다.</strong> {initial.dbError}
+        </p>
+      )}
 
       <div className="admin-toolbar">
         <Tabs
@@ -46,13 +71,18 @@ export default function ContentManager({ initial }) {
       </div>
 
       <Flash message={flash} />
+      {error && (
+        <p className="admin-mock" role="alert">
+          {error}
+        </p>
+      )}
 
-      {tab === 'banners' && <BannersTab banners={banners} setBanners={setBanners} setFlash={setFlash} />}
-      {tab === 'sections' && <SectionsTab sections={sections} setSections={setSections} setFlash={setFlash} />}
-      {tab === 'notices' && <NoticesTab notices={notices} setNotices={setNotices} setFlash={setFlash} />}
-      {tab === 'faqs' && <FaqsTab faqs={faqs} setFaqs={setFaqs} setFlash={setFlash} />}
+      {tab === 'banners' && <BannersTab banners={banners} setBanners={setBanners} {...tabProps} />}
+      {tab === 'sections' && <SectionsTab sections={sections} setSections={setSections} {...tabProps} />}
+      {tab === 'notices' && <NoticesTab notices={notices} setNotices={setNotices} {...tabProps} />}
+      {tab === 'faqs' && <FaqsTab faqs={faqs} setFaqs={setFaqs} {...tabProps} />}
       {tab === 'policies' && <PoliciesTab policies={policies} setPolicies={setPolicies} setFlash={setFlash} dbError={initial.policiesError} />}
-      {tab === 'surveys' && <SurveysTab surveys={surveys} setSurveys={setSurveys} setFlash={setFlash} />}
+      {tab === 'surveys' && <SurveysTab surveys={surveys} setSurveys={setSurveys} {...tabProps} />}
     </>
   )
 }
