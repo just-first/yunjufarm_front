@@ -1,40 +1,160 @@
-import { MODEL_NAMES } from '@/lib/ai/models.js'
+import { randomUUID } from 'node:crypto'
+import { after } from 'next/server'
+import { company } from '@/data/company.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
+import { logChat } from '@/lib/ai/support/chatLog.js'
+import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
+import { UNANSWERED_MARK, buildSupportPrompt } from '@/lib/ai/support/prompt.js'
 
-// 브라우저에서 OpenRouter를 직접 부르면 API 키가 노출되므로,
-// 클라이언트는 반드시 이 라우트를 거칩니다. 키는 서버에만 남습니다.
+// 상추봇(고객 상담) 전용 엔드포인트입니다.
+//
+// 브라우저에서 OpenRouter를 직접 부르면 API 키가 노출되므로 이 라우트를 거칩니다.
+// 누구나 부를 수 있는 공개 엔드포인트라서, 시스템 프롬프트·모델·토큰 수는 전부 서버가
+// 정합니다. 클라이언트가 system을 보낼 수 있으면 상추봇 규칙을 지우고 우리 크레딧으로
+// 아무 일이나 시키는 범용 AI 프록시가 되기 때문입니다.
+// (서버 코드에서 다른 용도로 AI를 쓰려면 이 라우트 대신 chat()을 직접 부르세요)
+//
+// 상담은 전부 chat_messages에 기록합니다. 근거가 없어 답하지 못한 질문은 failed로 남고,
+// 관리자가 챗봇 관리 화면에서 답변을 달면(chatbot_cache) 같은 질문엔 AI 없이 그 답을 바로 보내고,
+// 비슷한 질문엔 AI가 그 답을 근거로 답합니다.
+//
+// 요청:  { input, stream?, sessionId? }  sessionId는 첫 응답에서 받은 값을 계속 보내면 대화가 묶입니다.
+// 응답:  한 번에 받기 → { text, messageId, sessionId }
+//        스트리밍     → 본문은 답변 글자, 헤더 X-Chat-Message-Id · X-Chat-Session-Id
+// messageId는 고객이 "도움 안 됨"을 누를 때 /api/ai/feedback에 보냅니다.
 
-// 누구나 부를 수 있는 공개 엔드포인트라 입력 크기를 제한합니다.
-// 긴 글을 통째로 밀어 넣어 토큰을 소모시키는 걸 막기 위함입니다.
-const MAX_MESSAGES = 30
-const MAX_CHARS = 8000
+// 상담은 짧게 자주 주고받으므로 빠르고 싼 모델을 씁니다.
+const MODEL = 'fast'
+// 낮을수록 사이트 정보에 붙어 답하고 덜 지어냅니다.
+const TEMPERATURE = 0.3
+// 채팅창 답변은 2~4문장이면 충분합니다. 길게 뽑아 크레딧을 태우는 걸 막습니다.
+const MAX_TOKENS = 600
 
-function validate(body) {
-  const { input, model } = body
+// 질문 하나의 최대 길이. 긴 글을 통째로 밀어 넣는 걸 막습니다.
+const MAX_QUESTION_CHARS = 1000
+// 이전 대화는 이만큼만 모델에 보냅니다. 넘치면 오래된 것부터 버립니다.
+// 대화가 길다고 거절하면 고객은 상담 도중 막히므로, 거절 대신 잘라냅니다.
+const MAX_HISTORY = 20
+const MAX_HISTORY_CHARS = 6000
 
-  // 모델 ID를 그대로 받으면 누가 비싼 모델을 지정해 크레딧을 태울 수 있습니다.
-  // 그래서 브라우저에서는 models.js에 등록된 별칭만 쓸 수 있게 막습니다.
-  // (서버 코드에서 chat()을 직접 부를 때는 어떤 모델 ID든 쓸 수 있습니다)
-  if (model !== undefined && !MODEL_NAMES.includes(model)) {
-    return `모델은 다음 중 하나여야 합니다: ${MODEL_NAMES.join(', ')}`
+const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 문의해 주세요.`
+
+// ── 요청 횟수 제한 ──────────────────────────────────────────
+// 한 사람이 같은 요청을 계속 보내 크레딧을 태우는 걸 막습니다.
+// 메모리에 두므로 서버를 재시작하면 초기화되고, 서버가 여러 대면 대마다 따로 셉니다.
+// 배포 환경이 여러 인스턴스라면 Supabase 테이블 등 공용 저장소로 옮기세요.
+const RATE_WINDOW_MS = 60_000
+const RATE_LIMIT = 15
+const hits = new Map()
+
+function rateLimited(request) {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local'
+  const now = Date.now()
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS)
+  recent.push(now)
+  hits.set(ip, recent)
+  // 오래된 IP가 쌓여 메모리가 늘지 않게 가끔 비웁니다.
+  if (hits.size > 5000) {
+    for (const [key, times] of hits) if (now - times.at(-1) > RATE_WINDOW_MS) hits.delete(key)
   }
-
-  if (typeof input === 'string') {
-    if (!input.trim()) return '질문이 비어 있습니다.'
-    if (input.length > MAX_CHARS) return `질문이 너무 깁니다. (최대 ${MAX_CHARS}자)`
-    return null
-  }
-  if (!Array.isArray(input) || input.length === 0) return 'input은 문자열이나 메시지 배열이어야 합니다.'
-  if (input.length > MAX_MESSAGES) return `대화가 너무 깁니다. (최대 ${MAX_MESSAGES}개)`
-  const total = input.reduce((sum, m) => sum + (m?.content?.length ?? 0), 0)
-  if (total > MAX_CHARS) return `대화가 너무 깁니다. (최대 ${MAX_CHARS}자)`
-  if (input.some((m) => !m || typeof m.content !== 'string' || !m.role)) {
-    return '메시지는 role과 content를 가져야 합니다.'
-  }
-  return null
+  return recent.length > RATE_LIMIT
 }
 
+// 발송 마감(14시)·제철은 한국 시각 기준입니다. 배포 서버는 보통 UTC라서
+// new Date()를 그대로 쓰면 9시간 어긋난 발송일을 안내하게 됩니다.
+const koreaNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Seoul' }))
+
+const STREAM_HEADERS = {
+  'Content-Type': 'text/plain; charset=utf-8',
+  'Cache-Control': 'no-store',
+  // 프록시가 응답을 모아뒀다가 한 번에 보내면 스트리밍 효과가 사라집니다.
+  'X-Accel-Buffering': 'no',
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// ── 답변 못 함 표시 떼기 ────────────────────────────────────
+// 모델은 근거가 없으면 답변 맨 앞에 UNANSWERED_MARK를 붙입니다(prompt.js 원칙 11).
+// 고객에게는 보이지 않게 떼고, 붙어 있었는지만 기록에 남깁니다.
+
+function splitMark(text) {
+  const t = text.trimStart()
+  if (!t.startsWith(UNANSWERED_MARK)) return { text, unanswered: false }
+  return { text: t.slice(UNANSWERED_MARK.length).trimStart(), unanswered: true }
+}
+
+// 스트리밍에서는 표시가 여러 조각으로 쪼개져 올 수 있어, 표시인지 판단될 때까지 앞부분을 모읍니다.
+async function* stripMark(pieces, state) {
+  let head = ''
+  // 표시 바로 뒤 공백이 다음 조각에 실려 오면 답변이 공백으로 시작하므로 떼어 냅니다.
+  let trimNext = false
+  for await (const piece of pieces) {
+    if (state.decided) {
+      const out = trimNext ? piece.trimStart() : piece
+      if (!out) continue
+      trimNext = false
+      yield out
+      continue
+    }
+    head += piece
+    const t = head.trimStart()
+    if (t.length < UNANSWERED_MARK.length && UNANSWERED_MARK.startsWith(t)) continue
+    state.decided = true
+    const split = splitMark(head)
+    state.unanswered = split.unanswered
+    if (split.text) yield split.text
+    else trimNext = split.unanswered
+  }
+  // 표시의 앞부분처럼 생긴 글자만 오고 끝났으면 그대로 내보냅니다.
+  if (!state.decided && head.trim()) yield head
+}
+
+// ── 입력 검사 ──────────────────────────────────────────────
+
+function toConversation(input) {
+  if (typeof input === 'string') return [{ role: 'user', content: input }]
+  if (!Array.isArray(input)) return null
+  return input
+}
+
+/** @returns {{error: string} | {messages: Array<{role: string, content: string}>}} */
+function validate(body) {
+  if (body?.system !== undefined) {
+    return { error: '시스템 프롬프트는 서버가 정합니다. system 없이 보내주세요.' }
+  }
+
+  const list = toConversation(body?.input)
+  if (!list || list.length === 0) return { error: 'input은 문자열이나 메시지 배열이어야 합니다.' }
+
+  // 'system' 역할을 허용하면 대화 중간에 상추봇 규칙을 덮어쓸 수 있습니다.
+  if (list.some((m) => !m || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string')) {
+    return { error: '메시지는 role(user 또는 assistant)과 content(문자열)를 가져야 합니다.' }
+  }
+
+  const question = list.at(-1)
+  if (question.role !== 'user') return { error: '마지막 메시지는 고객의 질문(user)이어야 합니다.' }
+  if (!question.content.trim()) return { error: '질문이 비어 있습니다.' }
+  if (question.content.length > MAX_QUESTION_CHARS) {
+    return { error: `질문이 너무 깁니다. (최대 ${MAX_QUESTION_CHARS}자)` }
+  }
+
+  // 최근 대화만 남깁니다. 앞쪽이 assistant로 시작하면 맥락이 어색하므로 user부터 시작하게 맞춥니다.
+  let messages = list.slice(-MAX_HISTORY)
+  const size = (arr) => arr.reduce((sum, m) => sum + m.content.length, 0)
+  while (messages.length > 1 && (size(messages) > MAX_HISTORY_CHARS || messages[0].role !== 'user')) {
+    messages = messages.slice(1)
+  }
+
+  return { messages }
+}
+
+// ── 라우트 ────────────────────────────────────────────────
+
 export async function POST(request) {
+  if (rateLimited(request)) {
+    return Response.json({ error: '질문이 너무 잦아요. 잠시 후 다시 시도해 주세요.' }, { status: 429 })
+  }
+
   let body
   try {
     body = await request.json()
@@ -42,46 +162,100 @@ export async function POST(request) {
     return Response.json({ error: '잘못된 요청 형식입니다.' }, { status: 400 })
   }
 
-  const invalid = validate(body)
-  if (invalid) return Response.json({ error: invalid }, { status: 400 })
+  const checked = validate(body)
+  if (checked.error) return Response.json({ error: checked.error }, { status: 400 })
 
-  const { input, system, model, temperature, maxTokens, stream } = body
-  const options = { system, model, temperature, maxTokens }
+  const question = checked.messages.at(-1).content
+  const sessionId = UUID.test(body.sessionId ?? '') ? body.sessionId : randomUUID()
+  const messageId = randomUUID()
+  const meta = { messageId, sessionId }
+  const metaHeaders = { 'X-Chat-Message-Id': messageId, 'X-Chat-Session-Id': sessionId }
+  // 응답을 다 보낸 뒤에 기록합니다. 기록이 느려도 고객 답변이 늦어지지 않습니다.
+  const record = (answer, result, source) =>
+    after(() => logChat({ id: messageId, session_id: sessionId, question, answer, result, source }))
+
+  // 관리자가 답변을 달아 둔 질문이면 AI를 부르지 않고 그 답변을 그대로 보냅니다.
+  const cached = await findCachedAnswer(question).catch((error) => {
+    console.error('[api/ai] 캐시 답변 조회 실패, AI로 답합니다', error.message)
+    return null
+  })
+  if (cached) {
+    after(() => bumpHits(cached))
+    record(cached.answer, 'ok', 'cache')
+    if (!body.stream) return Response.json({ text: cached.answer, ...meta })
+    return new Response(cached.answer, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
+  }
+
+  // 상품·재고·발송일이 요청 시각 기준이라 매번 새로 만듭니다.
+  const options = {
+    system: await buildSupportPrompt(koreaNow()),
+    model: MODEL,
+    temperature: TEMPERATURE,
+    maxTokens: MAX_TOKENS,
+    signal: request.signal, // 고객이 창을 닫으면 OpenRouter 호출도 끊어 크레딧을 아낍니다.
+  }
 
   try {
-    if (!stream) {
-      const text = await chat(input, options)
-      return Response.json({ text })
+    if (!body.stream) {
+      const { text, unanswered } = splitMark(await chat(checked.messages, options))
+      const answer = text.trim() || FALLBACK
+      record(answer, unanswered || answer === FALLBACK ? 'failed' : 'ok', 'ai')
+      return Response.json({ text: answer, ...meta })
     }
 
-    // 스트리밍은 SSE 대신 평문 조각을 그대로 흘려보냅니다.
-    // 클라이언트가 받은 조각을 이어 붙이기만 하면 되어 더 단순합니다.
+    // 첫 조각을 응답 전에 미리 받아 둡니다. OpenRouter 호출 자체가 실패하면
+    // 200으로 빈 답을 보내는 대신 아래 catch에서 502를 돌려주기 위해서입니다.
+    const state = { decided: false, unanswered: false }
+    const pieces = stripMark(chatStream(checked.messages, options), state)
+    const first = await pieces.next()
+
+    let full = first.done ? FALLBACK : first.value
+    let cutOff = false
+    // after는 응답(스트림)이 다 나간 뒤 실행되므로, 그때 모인 전체 답변을 기록합니다.
+    after(() =>
+      logChat({
+        id: messageId,
+        session_id: sessionId,
+        question,
+        answer: full,
+        result: state.unanswered || first.done || cutOff ? 'failed' : 'ok',
+        source: 'ai',
+      }),
+    )
+
     const encoder = new TextEncoder()
-    const body = new ReadableStream({
+    const stream = new ReadableStream({
       async start(controller) {
         try {
-          for await (const piece of chatStream(input, options)) {
+          controller.enqueue(encoder.encode(full))
+          for await (const piece of pieces) {
+            full += piece
             controller.enqueue(encoder.encode(piece))
           }
         } catch (error) {
+          if (request.signal.aborted) return
           console.error('[api/ai] 스트리밍 중 오류', error)
+          cutOff = true
+          // 답이 중간에 끊기면 고객이 끝까지 읽은 줄 오해할 수 있어 끊겼다고 알립니다.
+          controller.enqueue(encoder.encode(`\n\n(답변이 중간에 끊겼어요. ${FALLBACK})`))
         } finally {
-          controller.close()
+          try {
+            controller.close()
+          } catch {
+            // 고객이 먼저 연결을 끊었으면 이미 닫혀 있습니다.
+          }
         }
+      },
+      cancel() {
+        pieces.return?.()
       },
     })
 
-    return new Response(body, {
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-store',
-        // 프록시가 응답을 모아뒀다가 한 번에 보내면 스트리밍 효과가 사라집니다.
-        'X-Accel-Buffering': 'no',
-      },
-    })
+    return new Response(stream, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
   } catch (error) {
     console.error('[api/ai] 호출 실패', error)
     // 내부 오류 메시지에 키나 모델 정보가 섞일 수 있어 그대로 돌려주지 않습니다.
-    return Response.json({ error: 'AI 응답을 가져오지 못했습니다.' }, { status: 502 })
+    // 고객이 막히지 않도록 고객센터 연락처를 함께 보냅니다.
+    return Response.json({ error: FALLBACK }, { status: 502 })
   }
 }

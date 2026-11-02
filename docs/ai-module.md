@@ -61,18 +61,21 @@ const text = await askAI('배는 어떻게 보관해요?', {
 - `piece` — 이번에 새로 도착한 조각
 - `sofar` — 지금까지 이어 붙인 전체 문자열 (보통 이걸 그대로 state에 넣으면 됩니다)
 
-### 대화 이어가기 · 시스템 프롬프트
+### 대화 이어가기
+
+`/api/ai`는 **상추봇(고객 상담) 전용**입니다. 시스템 프롬프트·모델·답변 길이는 서버가
+정하므로 `system`을 보내면 400이 납니다. 클라이언트는 대화만 보내면 됩니다.
 
 ```js
-const text = await askAI(
-  [
-    { role: 'user', content: '배 추천해 주세요' },
-    { role: 'assistant', content: '나주 신고배가 좋아요.' },
-    { role: 'user', content: '그건 얼마예요?' },
-  ],
-  { system: '너는 윤주농업법인의 친절한 상담원이야. 모르면 지어내지 말고 고객센터를 안내해.' },
-)
+const text = await askAI([
+  { role: 'user', content: '배 추천해 주세요' },
+  { role: 'assistant', content: '성환 배가 지금 제철이에요. /products/pear' },
+  { role: 'user', content: '그건 얼마예요?' },
+])
 ```
+
+상추봇이 무엇을 근거로 답하는지는 아래 "상추봇 (고객 상담)" 절을 보세요.
+상담이 아닌 다른 AI 기능(상품 문구 생성 등)은 서버 코드에서 `chat()`을 직접 부르세요.
 
 ### 모델 고르기
 
@@ -202,21 +205,38 @@ const answer = await chat(
 | `signal` | `AbortSignal`로 취소 |
 | `onToken` | **클라이언트 전용.** 넘기면 스트리밍 |
 
-## /api/ai 엔드포인트
-
-모듈을 안 쓰고 직접 부를 수도 있습니다.
+## /api/ai 엔드포인트 (상추봇)
 
 ```
 POST /api/ai
-{ "input": "질문" | [{role, content}], "system": "...", "model": "fast", "stream": false }
+{ "input": "질문" | [{role: "user"|"assistant", content}], "stream": false }
 ```
 
 - `stream: false` (기본) → `{ "text": "답변" }`
 - `stream: true` → 평문 조각이 그대로 흘러나옴 (`text/plain`)
-- `model`은 **별칭만** 허용 (모델 ID를 넣으면 400)
+- 실패하면 `{ "error": "..." }` — 502일 때 메시지에 고객센터 번호가 들어 있어 그대로 보여주면 됩니다
+- 답변에는 `/products/pear` 같은 사이트 경로가 들어갑니다. 화면에서 링크로 바꿔 보여주세요
 
-공개 엔드포인트라 **메시지 30개 / 전체 8000자** 제한이 걸려 있습니다.
-모자라면 라우트 파일의 상수를 조정하세요.
+공개 엔드포인트라 서버가 막는 것들:
+
+| 항목 | 값 | 이유 |
+|---|---|---|
+| `system`, `system` 역할 메시지 | 거절 (400) | 상추봇 규칙을 덮어써 범용 AI로 쓰는 것 방지 |
+| `model`·`temperature`·`maxTokens` | 무시 (서버 고정: `fast`, 0.3, 600) | 비싼 설정으로 크레딧 소모 방지 |
+| 질문 길이 | 1000자 | 긴 글 밀어 넣기 방지 |
+| 이전 대화 | 최근 20개 · 6000자만 사용 | 넘치면 오래된 것부터 잘라냄 (거절하지 않음) |
+| 요청 횟수 | IP당 1분에 15회 (429) | 반복 호출 방지. 메모리 기반이라 서버가 여러 대면 공용 저장소로 옮길 것 |
+
+## 상추봇 (고객 상담)
+
+모델을 따로 학습시키지 않고, **사이트 데이터를 매 요청 시스템 프롬프트에 넣어** 답하게 합니다.
+상품이 20개 남짓이라 벡터 검색(RAG) 없이 전부 넣는 쪽이 정확하고 단순합니다.
+
+| 파일 | 역할 |
+|---|---|
+| [src/lib/ai/support/knowledge.js](../src/lib/ai/support/knowledge.js) | `src/data`의 상품·재고·제철·배송·정책을 글로 만듦. 데이터만 고치면 답도 바뀜 |
+| [src/lib/ai/support/faq.js](../src/lib/ai/support/faq.js) | 예상 질문과 답변 방법. **실제 문의가 쌓이면 여기에 추가** |
+| [src/lib/ai/support/prompt.js](../src/lib/ai/support/prompt.js) | 상담 원칙(지어내지 않기, 효능 언급 금지, 약속 금지 등)과 말투 |
 
 ## 파일
 
@@ -227,7 +247,7 @@ POST /api/ai
 | [src/lib/ai/client.js](../src/lib/ai/client.js) | 클라이언트용. `askAI()` |
 | [src/lib/ai/embeddings.js](../src/lib/ai/embeddings.js) | 서버 전용. `embed()`, `embedQuery()`, `embedDocuments()` |
 | [src/lib/ai/vector.js](../src/lib/ai/vector.js) | 벡터 계산. `searchVectors()`, `cosineSimilarity()`, `chunkText()` |
-| [src/app/api/ai/route.js](../src/app/api/ai/route.js) | 키를 숨기는 중계 라우트 |
+| [src/app/api/ai/route.js](../src/app/api/ai/route.js) | 상추봇 상담 라우트 (키를 숨기고 입력을 제한) |
 | [scripts/ai-check.mjs](../scripts/ai-check.mjs) | `npm run ai:check` 점검 스크립트 |
 
 ## 주의

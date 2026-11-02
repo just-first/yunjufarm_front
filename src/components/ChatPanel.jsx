@@ -2,107 +2,119 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { company } from '@/data/company.js'
-import { formatPrice, products } from '@/data/products.js'
-import { recipesOf } from '@/data/recipes.js'
-import { currentMonth, isInSeason } from '@/data/season.js'
+import { allProducts } from '@/data/products.js'
+import { farmers } from '@/data/farmers.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
+import { askAI, sendFeedback } from '@/lib/ai/client.js'
 
 const QUICK = ['제철 상품 추천', '오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
 
-// 서버 연동 전까지 키워드 기반으로 응답합니다.
-function reply(text) {
-  const t = text.replace(/\s/g, '')
+const GREETING = '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.'
 
-  // '배'처럼 한 글자 이름은 '배송' 등과 겹치므로 두 글자 이상일 때만 짧은 이름으로 찾습니다.
-  const product = products.find((p) => {
-    const short = p.name.split(' ').pop()
-    return t.includes(p.name.replace(/\s/g, '')) || (short.length > 1 && t.includes(short))
-  })
+// 상추봇은 답변 끝에 /products/perilla 같은 사이트 경로를 붙입니다(src/lib/ai/support/prompt.js 원칙 2).
+// 글 속 경로는 누를 수 없으니 본문에서 떼어 내고, 이름을 붙인 링크 버튼으로 보여줍니다.
+const PATH = /\/(?:products|people|support|mypage|cart|about|orders)(?:\/[\w-]+)?/g
 
-  if (/레시피|요리|해먹|먹는법|먹을까|반찬|메뉴/.test(t)) {
-    if (product) {
-      const dishes = recipesOf(product)
-      if (dishes.length > 0) {
-        return {
-          text: `${product.name}(으)로는 ${dishes.join(', ')}을(를) 만들어 보세요! 자세한 레시피는 상품 상세에서 곧 볼 수 있어요.`,
-          link: { to: `/products/${product.id}`, label: `${product.name} 보러 가기` },
-        }
-      }
-    }
-    const month = currentMonth()
-    const picks = products.filter((p) => isInSeason(p, month) && recipesOf(p).length > 0).slice(0, 3)
-    return {
-      text: `${month}월 제철 재료로 이런 요리는 어때요? ${picks.map((p) => `${p.name} → ${recipesOf(p).join('·')}`).join(' / ')}. 재료 이름과 함께 물어보시면 더 알려드릴게요!`,
-      link: { to: '/#season', label: '이달의 제철상품 보기' },
-    }
-  }
+const PAGE_LABELS = {
+  '/products': '전체 상품 보기',
+  '/people': '함께하는 사람들',
+  '/support': '1:1 문의 남기기',
+  '/mypage': '마이페이지',
+  '/cart': '장바구니',
+  '/about': '기업 소개 보기',
+  '/orders': '주문 내역',
+}
 
-  if (product) {
-    return {
-      text: `${product.name}은(는) ${product.origin}에서 왔어요. ${product.summary}! ${product.unit} 기준 ${formatPrice(product.price)}입니다.`,
-      link: { to: `/products/${product.id}`, label: `${product.name} 상세 보기` },
-    }
+function labelOf(path) {
+  const [, section, id] = path.split('/')
+  if (section === 'products' && id) {
+    const product = allProducts.find((p) => p.id === id)
+    return product ? `${product.name} 보러 가기` : '상품 보러 가기'
   }
-  if (/추천|제철|뭐|인기/.test(t)) {
-    const picks = products.slice(4, 7)
-    return {
-      text: `요즘은 ${picks.map((p) => p.name).join(', ')}이(가) 인기가 많아요. 궁금한 상품 이름을 말씀해 주세요!`,
-      link: { to: '/products', label: '전체 상품 보기' },
-    }
+  if (section === 'people' && id) {
+    const farmer = farmers.find((f) => String(f.id) === id)
+    return farmer ? `${farmer.name} 보러 가기` : '생산자 보러 가기'
   }
-  if (/배송|언제|도착/.test(t)) {
-    return { text: '산지에서 수확·선별 후 바로 발송해요. 보통 결제 완료 후 2~3일 이내 받아보실 수 있습니다.' }
-  }
-  if (/교환|환불|반품|불량|상했/.test(t)) {
-    return {
-      text: '상품 수령 후 24시간 이내에 사진과 함께 문의를 남겨주시면 확인 후 교환·환불을 도와드려요.',
-      link: { to: '/support', label: '1:1 문의 남기기' },
-    }
-  }
-  if (/고객센터|상담|전화|연결|사람/.test(t)) {
-    return {
-      text: `상담원과 이야기하고 싶으시면 고객센터 ${company.phone}로 연락 주세요. 상담 시간은 ${company.hours.weekday}(${company.hours.lunch})이고, ${company.hours.closed}입니다.`,
-      link: { to: '/support', label: '고객센터 게시판' },
-    }
-  }
-  if (/회사|윤주|소개|어떤/.test(t)) {
-    return {
-      text: '윤주는 천안 지역 생산자가 직접 올린 로컬푸드를 소비자와 이어 주는 로컬마켓을 운영해요. 성환 배즙·과일 농축액 같은 가공품도 직접 만들고 있답니다.',
-      link: { to: '/about', label: '기업 소개 보기' },
-    }
-  }
-  if (/농부|농가|사람/.test(t)) {
-    return { text: '윤주 로컬마켓에 상품을 올리는 천안 지역 생산자들을 소개해 드릴게요!', link: { to: '/people', label: '함께하는 사람들' } }
-  }
-  if (/안녕|하이|hello/i.test(t)) {
-    return { text: '안녕하세요! 상추봇이에요. 무엇을 도와드릴까요?' }
-  }
-  return { text: '죄송해요, 아직 배우는 중이라 잘 모르겠어요. 아래 버튼을 눌러보시거나 고객센터에 문의해 주세요.' }
+  return PAGE_LABELS[path] ?? '바로 가기'
+}
+
+function splitLinks(text) {
+  const paths = [...new Set(text.match(PATH) ?? [])]
+  const body = text
+    .replace(PATH, '')
+    // 경로를 떼고 남은 괄호·쉼표·빈 줄을 정리합니다.
+    .replace(/\(\s*\)|（\s*）/g, '')
+    .replace(/[ \t]+([.,])/g, '$1')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return { body, links: paths.map((to) => ({ to, label: labelOf(to) })) }
 }
 
 export default function ChatPanel({ onClose }) {
-  const [messages, setMessages] = useState([
-    { from: 'bot', text: '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.' },
-  ])
+  // 봇 메시지: { from: 'bot', text, messageId?, feedback?: 'sent' }
+  const [messages, setMessages] = useState([{ from: 'bot', text: GREETING }])
   const [input, setInput] = useState('')
+  // typing: 첫 글자가 오기 전 "입력 중" 점 표시 / busy: 답변이 끝날 때까지 (전송 막기용)
   const [typing, setTyping] = useState(false)
+  const [busy, setBusy] = useState(false)
   const endRef = useRef(null)
+  const abortRef = useRef(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, typing])
 
-  const send = (text) => {
+  // 창을 닫으면 답변 받던 것을 끊어 크레딧을 아낍니다.
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  const updateLast = (patch) =>
+    setMessages((m) => [...m.slice(0, -1), { ...m.at(-1), ...patch }])
+
+  const send = async (text) => {
     const value = text.trim()
-    if (!value || typing) return
+    if (!value || busy) return
+
+    // 첫 인사는 화면용이라 빼고, 이전 대화를 함께 보내 "그건 얼마예요?" 같은 질문도 알아듣게 합니다.
+    const history = messages
+      .slice(1)
+      .filter((m) => m.text)
+      .map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
+
     setMessages((m) => [...m, { from: 'me', text: value }])
     setInput('')
     setTyping(true)
-    setTimeout(() => {
-      setMessages((m) => [...m, { from: 'bot', ...reply(value) }])
+    setBusy(true)
+
+    const controller = new AbortController()
+    abortRef.current = controller
+    let started = false
+    try {
+      await askAI([...history, { role: 'user', content: value }], {
+        signal: controller.signal,
+        onMeta: ({ messageId }) => {
+          started = true
+          setTyping(false)
+          setMessages((m) => [...m, { from: 'bot', text: '', messageId }])
+        },
+        onToken: (_piece, sofar) => updateLast({ text: sofar }),
+      })
+    } catch (error) {
+      if (controller.signal.aborted) return
+      // 서버가 보내는 오류 문구에는 고객센터 번호가 들어 있어 그대로 보여줍니다.
+      const text = error.message || '죄송해요, 지금 답변을 드리기 어려워요.'
+      if (started) updateLast({ text })
+      else setMessages((m) => [...m, { from: 'bot', text }])
+    } finally {
       setTyping(false)
-    }, 600)
+      setBusy(false)
+    }
+  }
+
+  const unhelpful = async (index) => {
+    const message = messages[index]
+    setMessages((m) => m.map((x, i) => (i === index ? { ...x, feedback: 'sent' } : x)))
+    await sendFeedback(message.messageId).catch(() => {})
   }
 
   return (
@@ -130,14 +142,12 @@ export default function ChatPanel({ onClose }) {
                   <LettuceIcon />
                 </span>
               )}
-              <div className={`bubble bubble--${m.from}`}>
-                {m.text}
-                {m.link && (
-                  <Link href={m.link.to} className="bubble__link">
-                    {m.link.label} →
-                  </Link>
-                )}
-              </div>
+              <Bubble
+                message={m}
+                // 답변이 다 들어온 뒤에만 "도움 안 됨"을 보여줍니다.
+                canRate={Boolean(m.messageId) && !(busy && i === messages.length - 1)}
+                onUnhelpful={() => unhelpful(i)}
+              />
             </div>
           ))}
           {typing && (
@@ -169,11 +179,42 @@ export default function ChatPanel({ onClose }) {
           }}
         >
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="메시지를 입력하세요 (예: 감자 가격)" aria-label="메시지" />
-          <button type="submit" className="btn btn--primary" disabled={!input.trim() || typing}>
+          <button type="submit" className="btn btn--primary" disabled={!input.trim() || busy}>
             전송
           </button>
         </form>
       </div>
+    </div>
+  )
+}
+
+function Bubble({ message, canRate, onUnhelpful }) {
+  if (message.from === 'me') return <div className="bubble bubble--me">{message.text}</div>
+
+  const { body, links } = splitLinks(message.text)
+  return (
+    <div className="bubble bubble--bot">
+      {body}
+      {links.length > 0 && (
+        <div className="bubble__links">
+          {links.map((l) => (
+            <Link key={l.to} href={l.to} className="bubble__link">
+              {l.label} →
+            </Link>
+          ))}
+        </div>
+      )}
+      {canRate && (
+        <div className="bubble__feedback">
+          {message.feedback === 'sent' ? (
+            <span>알려 주셔서 고마워요. 담당자가 확인해서 답변을 보완할게요.</span>
+          ) : (
+            <button type="button" onClick={onUnhelpful}>
+              도움이 안 됐어요
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

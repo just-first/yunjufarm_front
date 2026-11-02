@@ -30,7 +30,7 @@ export default function SellerStudio({ farmer, initialItems }) {
   const [legal, setLegal] = useState({})
   const [tried, setTried] = useState(false)
   const [done, setDone] = useState(null)
-  // 서버 저장이 붙기 전까지 새로고침하면 처음 목록으로 돌아갑니다.
+  const [saveError, setSaveError] = useState('')
   const [items, setItems] = useState(initialItems)
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
@@ -59,22 +59,29 @@ export default function SellerStudio({ farmer, initialItems }) {
 
   // 저장(작성 중)과 판매 시작을 나눕니다.
   // 법정 표시 항목을 한 번에 다 적기는 어려우므로, 먼저 저장해 두고 나중에 채웁니다.
-  const save = (publish) => (e) => {
+  // 서버(/api/products)에 저장해야 상추봇이 이 상품을 알고 답할 수 있습니다.
+  const save = (publish) => async (e) => {
     e.preventDefault()
     setTried(true)
+    setSaveError('')
     if (!form.name.trim() || price <= 0) return
     if (publish && missing.length) return
 
-    const name = `${form.name.trim()} ${form.unit}`
+    const res = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, price, legal, publish, farmerId: farmer.id }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (!res?.ok || !data?.product) {
+      setSaveError(data?.error ?? '저장하지 못했어요. 잠시 후 다시 눌러 주세요.')
+      return
+    }
+
+    const saved = data.product
+    const name = `${saved.name} ${saved.unit}`
     setItems([
-      {
-        id: `new-${Date.now()}`,
-        name,
-        price,
-        image: SAMPLE_PHOTO,
-        stock: publish ? form.stock : 0,
-        status: publish ? 'active' : 'draft',
-      },
+      { id: saved.id, name, price: saved.price, image: SAMPLE_PHOTO, stock: saved.stock, status: saved.status, stored: true },
       ...items,
     ])
     setDone({ name, published: publish })
@@ -83,8 +90,19 @@ export default function SellerStudio({ farmer, initialItems }) {
     setTried(false)
   }
 
-  const toggleSoldOut = (id) =>
-    setItems(items.map((it) => (it.id === id ? { ...it, stock: it.stock === 0 ? 10 : 0 } : it)))
+  const toggleSoldOut = (id) => {
+    const item = items.find((it) => it.id === id)
+    const stock = item?.stock === 0 ? 10 : 0
+    setItems(items.map((it) => (it.id === id ? { ...it, stock } : it)))
+    // 서버에 저장된 상품만 품절 상태를 서버에 반영합니다. 예시 상품은 화면에서만 바뀝니다.
+    if (item?.stored) {
+      fetch(`/api/products/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stock }),
+      }).catch(() => {})
+    }
+  }
 
   const category = CATEGORIES.find((c) => c.value === form.category)
   const preview = {
@@ -118,7 +136,7 @@ export default function SellerStudio({ farmer, initialItems }) {
 
         <div className="mk-studio__main">
           <p className="mk-mock">
-            미리보기 화면입니다. 아직 서버에 저장되지 않아 새로고침하면 처음 상태로 돌아가요.
+            새로 올린 상품은 서버에 저장되고, 판매를 시작하면 상추봇이 바로 안내할 수 있어요.
           </p>
 
           {done && (
@@ -346,6 +364,11 @@ export default function SellerStudio({ farmer, initialItems }) {
               {tried && missing.length > 0 && (
                 <p className="mk-field__error" role="alert">
                   판매를 시작하려면 이 항목이 필요해요: {missing.join(', ')}
+                </p>
+              )}
+              {saveError && (
+                <p className="mk-field__error" role="alert">
+                  {saveError}
                 </p>
               )}
 

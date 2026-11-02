@@ -1,5 +1,6 @@
 import 'server-only'
 import { resolveEmbeddingModel } from './models.js'
+import { SITE_NAME } from './openrouter.js'
 import { normalize } from './vector.js'
 
 // 문장을 벡터로 바꾸는 서버 전용 모듈입니다. RAG 상담의 '검색' 단계에 씁니다.
@@ -30,7 +31,7 @@ async function requestBatch(texts, { model, dimensions, inputType, signal }) {
     headers: {
       Authorization: `Bearer ${apiKey()}`,
       'Content-Type': 'application/json',
-      'X-Title': process.env.OPENROUTER_SITE_NAME || '윤주농업법인',
+      'X-Title': SITE_NAME,
     },
     body: JSON.stringify({
       model,
