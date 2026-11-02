@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 import { addSellerProduct, listSellerProducts } from '@/lib/catalog/sellerProducts.js'
 
@@ -33,6 +35,7 @@ export const POST = handle(async (request) => {
   try {
     const result = await addSellerProduct(body)
     if (result.error) return Response.json({ error: result.error }, { status: 400 })
+    after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
     return Response.json({ product: result.product }, { status: 201 })
   } catch (error) {
     console.error('[api/products] 저장 실패', error)

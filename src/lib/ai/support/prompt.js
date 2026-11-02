@@ -1,10 +1,18 @@
 import 'server-only'
+import { getShippingSchedule } from '@/data/shipping.js'
 import { listSellerProducts } from '@/lib/catalog/sellerProducts.js'
+import { productIndex } from './documents.js'
 import { formatFaq } from './faq.js'
 import { listCachedAnswers } from './faqStore.js'
-import { buildKnowledge } from './knowledge.js'
+import { buildKnowledge, companyBlock, nowLine } from './knowledge.js'
+import { retrieve, syncKnowledge } from './retrieval.js'
 
 // 상추봇(고객 상담) 시스템 프롬프트입니다. /api/ai 라우트가 매 요청마다 만들어 씁니다.
+//
+// 사이트 정보 전체(약 1만 5천 자)를 매번 넣으면 질문마다 토큰이 많이 들어서, 평소에는
+// 질문과 관련된 상품·정책·FAQ·관리자 답변만 검색해 넣습니다(RAG, retrieval.js).
+// 상품 전체를 고르는 질문도 답할 수 있게 상품 한 줄 목록과 고객센터 정보는 항상 넣습니다.
+// 검색을 못 쓰면(DB·임베딩 키 없음, 색인 전) 예전처럼 전체를 넣어 답이 끊기지 않게 합니다.
 //
 // 규칙의 축은 docs/ai-product-copy.md와 같습니다: 말투보다 "지어내지 않기"가 먼저입니다.
 // 상담에서 틀린 가격·배송일·환불 약속은 그대로 고객 불만과 분쟁이 되고,
@@ -35,38 +43,96 @@ const RULES = `너는 윤주(주)농업회사법인 로컬마켓의 고객 상�
 - 이모지는 쓰지 않는다. 마크다운 굵게·제목 문법도 쓰지 않는다.
 - 첫 인사는 이미 화면에 나와 있으므로 매번 "안녕하세요"로 시작하지 않는다.`
 
-/**
- * 상추봇 시스템 프롬프트 전체를 만듭니다.
- *
- * 생산자가 올린 상품과 운영자가 추가한 예상 질문을 매번 새로 읽으므로,
- * 등록하는 즉시 다음 질문부터 반영됩니다.
- *
- * @param {Date} [now] 기준 시각
- * @returns {Promise<string>}
- */
-export async function buildSupportPrompt(now = new Date()) {
-  // DB가 안 될 때도 상담은 계속돼야 하므로, 못 읽으면 기본 상품 정보만으로 답합니다.
-  const orEmpty = (promise, what) =>
-    promise.catch((error) => {
-      console.error(`[상추봇] ${what}을 읽지 못해 빼고 답합니다`, error.message)
-      return []
-    })
-  const [sellerProducts, cached] = await Promise.all([
-    orEmpty(listSellerProducts({ status: 'public' }), '생산자 등록 상품'),
-    orEmpty(listCachedAnswers(), '관리자 답변'),
-  ])
-  const verified = cached.length
-    ? cached.map((c) => `- Q. ${c.question}\n  A. ${c.answer}`).join('\n')
-    : '(아직 없음)'
+// DB가 안 될 때도 상담은 계속돼야 하므로, 못 읽으면 기본 상품 정보만으로 답합니다.
+const orEmpty = (promise, what) =>
+  promise.catch((error) => {
+    console.error(`[상추봇] ${what}을 읽지 못해 빼고 답합니다`, error.message)
+    return []
+  })
 
+const verifiedText = (cached) =>
+  cached.length ? cached.map((c) => `- Q. ${c.question}\n  A. ${c.answer}`).join('\n') : '(아직 없음)'
+
+const FAQ_HEADING = '[자주 묻는 질문 — 이런 질문은 이 방법대로 답한다]'
+const VERIFIED_HEADING =
+  '[관리자가 확인한 답변 — 표현이 달라도 같은 뜻의 질문이면 이 답변 내용대로 답한다. 단, 가격·재고·배송일은 매번 새로 계산한 [사이트 정보]를 따른다]'
+
+/** 검색을 못 쓸 때: 사이트 정보 전체를 넣습니다. */
+function fullPrompt(now, { sellerProducts, cached }) {
   return `${RULES}
 
 [사이트 정보]
 ${buildKnowledge(now, sellerProducts)}
 
-[자주 묻는 질문 — 이런 질문은 이 방법대로 답한다]
+${FAQ_HEADING}
 ${formatFaq()}
 
-[관리자가 확인한 답변 — 표현이 달라도 같은 뜻의 질문이면 이 답변 내용대로 답한다. 단, 가격·재고·배송일은 매번 새로 계산한 [사이트 정보]를 따른다]
-${verified}`
+${VERIFIED_HEADING}
+${verifiedText(cached)}`
+}
+
+/** 검색에 걸린 문서(found)만 넣습니다. */
+function ragPrompt(now, { sellerProducts }, found) {
+  const ctx = { now, month: now.getMonth() + 1, schedule: getShippingSchedule(now) }
+  const pick = (...types) => found.filter((d) => types.includes(d.sourceType) && d.key !== 'policy:company')
+  const render = (docs, empty) => (docs.length ? docs.map((d) => d.render(ctx)).join('\n') : empty)
+
+  return `${RULES}
+
+[사이트 정보 — 질문과 관련된 내용만 골라 넣었다. 여기 없는 내용은 모르는 것으로 보고 원칙 1·11대로 답한다]
+${nowLine(now)}
+
+## 전체 상품 목록 (이름·기본 규격 가격·제철·재고만. 자세한 내용은 아래 "관련 상품"에 있는 상품만 안다)
+${productIndex(ctx.month, sellerProducts)}
+
+## 관련 상품·안내
+${render(pick('product', 'policy'), '(질문과 관련된 상품·안내를 찾지 못함)')}
+
+${companyBlock()}
+
+${FAQ_HEADING}
+${render(pick('faq'), '(관련 항목 없음)')}
+
+${VERIFIED_HEADING}
+${render(pick('cache'), '(관련 항목 없음)')}`
+}
+
+async function loadSources() {
+  const [sellerProducts, cached] = await Promise.all([
+    listSellerProducts({ status: 'public' }),
+    listCachedAnswers(),
+  ])
+  return { sellerProducts, cached }
+}
+
+/**
+ * 상추봇 시스템 프롬프트를 만듭니다.
+ *
+ * 생산자가 올린 상품과 관리자 답변을 매번 새로 읽으므로 등록하는 즉시 프롬프트에 반영됩니다.
+ * (검색 색인은 refreshKnowledge()가 1분 간격으로 따라갑니다. 그 전까지는 상품 한 줄 목록에만 보입니다)
+ *
+ * @param {Date} [now] 기준 시각
+ * @param {object} [options]
+ * @param {string} [options.query] 검색할 질문. 없으면 전체를 넣습니다
+ * @param {AbortSignal} [options.signal]
+ * @returns {Promise<{system: string, mode: 'rag' | 'full', found: number}>}
+ */
+export async function buildSupportPrompt(now = new Date(), { query, signal } = {}) {
+  const [sellerProducts, cached] = await Promise.all([
+    orEmpty(listSellerProducts({ status: 'public' }), '생산자 등록 상품'),
+    orEmpty(listCachedAnswers(), '관리자 답변'),
+  ])
+  const sources = { sellerProducts, cached }
+
+  const found = query ? await retrieve(query, sources, { signal }) : null
+  if (!found) return { system: fullPrompt(now, sources), mode: 'full', found: 0 }
+  return { system: ragPrompt(now, sources, found), mode: 'rag', found: found.length }
+}
+
+/**
+ * 검색 색인(knowledge_chunks)을 최신으로 맞춥니다. 바뀐 문서만 임베딩합니다.
+ * 상담 라우트가 응답 뒤(after)에 부르고, 상품·관리자 답변을 바꾼 뒤에는 force로 부릅니다.
+ */
+export function refreshKnowledge(options) {
+  return syncKnowledge(loadSources, options)
 }

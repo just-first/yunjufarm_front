@@ -4,7 +4,7 @@ import { company } from '@/data/company.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
-import { UNANSWERED_MARK, buildSupportPrompt } from '@/lib/ai/support/prompt.js'
+import { UNANSWERED_MARK, buildSupportPrompt, refreshKnowledge } from '@/lib/ai/support/prompt.js'
 
 // 상추봇(고객 상담) 전용 엔드포인트입니다.
 //
@@ -186,9 +186,21 @@ export async function POST(request) {
     return new Response(cached.answer, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
   }
 
+  // 검색 색인은 응답을 다 보낸 뒤에 맞춥니다. 1분 안에 이미 맞췄으면 건너뜁니다.
+  after(() => refreshKnowledge())
+
+  // "그건 얼마예요?"처럼 앞 질문을 가리키는 말도 찾을 수 있게 바로 앞 질문까지 함께 검색합니다.
+  const query = checked.messages
+    .filter((m) => m.role === 'user')
+    .slice(-2)
+    .map((m) => m.content)
+    .join('\n')
+
   // 상품·재고·발송일이 요청 시각 기준이라 매번 새로 만듭니다.
+  const prompt = await buildSupportPrompt(koreaNow(), { query, signal: request.signal })
+  if (prompt.mode === 'full') console.warn('[api/ai] 검색을 못 써서 사이트 정보 전체로 답합니다')
   const options = {
-    system: await buildSupportPrompt(koreaNow()),
+    system: prompt.system,
     model: MODEL,
     temperature: TEMPERATURE,
     maxTokens: MAX_TOKENS,

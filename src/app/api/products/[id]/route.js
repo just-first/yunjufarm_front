@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 import { removeSellerProduct, updateSellerProduct } from '@/lib/catalog/sellerProducts.js'
 
@@ -15,6 +17,7 @@ export const PATCH = handle(async (request, { params }) => {
 
   const result = await updateSellerProduct(id, body)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
   return Response.json({ product: result.product })
 })
 
@@ -23,5 +26,6 @@ export const DELETE = handle(async (_request, { params }) => {
   if (!(await removeSellerProduct(id))) {
     return Response.json({ error: '상품을 찾을 수 없습니다.' }, { status: 404 })
   }
+  after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
   return new Response(null, { status: 204 })
 })
