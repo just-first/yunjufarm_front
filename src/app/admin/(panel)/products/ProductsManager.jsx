@@ -8,7 +8,6 @@ import {
   Drawer,
   Empty,
   Flash,
-  MockNotice,
   PageHead,
   SearchInput,
   StatRow,
@@ -17,13 +16,17 @@ import {
   Toolbar,
 } from '../_ui/ui.jsx'
 
+// 상품·신고는 DB에 바로 저장합니다. (PATCH /api/admin/products/:id · /api/admin/reports/:id)
+// 시세는 KAMIS 소매가를 하루 한 번 모은 값(market_prices)이라 이 화면에서 다시 모으지 않습니다.
+
 const VIEWS = ['products', 'reports', 'price']
 
 const PRODUCT_TABS = [
   ['all', '전체'],
-  ['selling', '판매 중'],
+  ['active', '판매 중'],
   ['soldout', '품절'],
   ['hidden', '숨김'],
+  ['draft', '작성 중'],
 ]
 
 const REPORT_TABS = [
@@ -36,44 +39,65 @@ const REPORT_TABS = [
 const TARGET_LABEL = { product: '상품', review: '리뷰' }
 
 const CRAWL = {
-  ok: ['정상', 'green'],
-  failed: ['실패', 'red'],
-  none: ['수집 안 함', 'gray'],
+  ok: ['시세 있음', 'green'],
+  failed: ['시세 없음', 'red'],
+  none: ['비교 안 함', 'gray'],
 }
 
 const CRAWL_TABS = [
   ['all', '전체'],
-  ['failed', '실패'],
-  ['ok', '정상'],
-  ['none', '수집 안 함'],
+  ['failed', '시세 없음'],
+  ['ok', '시세 있음'],
+  ['none', '비교 안 함'],
 ]
 
 const CRAWL_ORDER = { failed: 0, ok: 1, none: 2 }
 
-// 판매가가 시장가보다 얼마나 높은지(+)·낮은지(−) 소수 첫째 자리까지
-const diffPct = (price, market) => Math.round(((price - market) / market) * 1000) / 10
-
 const countBy = (list, key, value) => (value === 'all' ? list.length : list.filter((i) => i[key] === value).length)
 
-export default function ProductsManager({ initialProducts, initialReports, initialView }) {
+// 실패하면 서버가 보낸 이유를 담아 throw 합니다.
+async function patch(url, body) {
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `저장하지 못했습니다. (${res.status})`)
+  return data.item
+}
+
+// 서버가 돌려준 products 행 일부 → 화면 값
+const productPatch = (item) => ({
+  status: item.status,
+  stock: item.stock,
+  ...(item.price !== undefined && { price: item.price }),
+  hiddenReason: item.hidden_reason ?? undefined,
+})
+
+export default function ProductsManager({ initialProducts, initialReports, initialView, dbError }) {
   const [products, setProducts] = useState(initialProducts)
   const [reports, setReports] = useState(initialReports)
   const [view, setView] = useState(VIEWS.includes(initialView) ? initialView : 'products')
   const [flash, setFlash] = useState('')
 
-  const updateProduct = (id, patch) => setProducts((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+  const updateProduct = (id, next) => setProducts((list) => list.map((p) => (p.id === id ? { ...p, ...next } : p)))
 
   const pendingReports = reports.filter((r) => r.status === 'pending').length
   const failedCrawls = products.filter((p) => p.priceCrawl.status === 'failed').length
 
   return (
     <>
-      <PageHead title="상품 관리" desc="전체 상품을 조회해 숨기거나 강제 수정하고, 신고된 상품·리뷰와 가격 수집 실패를 처리합니다." />
-      <MockNotice />
+      <PageHead title="상품 관리" desc="전체 상품을 조회해 숨기거나 강제 수정하고, 신고된 상품·리뷰와 시세 비교를 확인합니다." />
+      {dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>상품 데이터를 불러오지 못했습니다.</strong> {dbError}
+        </p>
+      )}
 
       <StatRow
         stats={[
-          { label: '판매 중', value: `${products.filter((p) => p.status === 'selling').length}개` },
+          { label: '판매 중', value: `${products.filter((p) => p.status === 'active').length}개` },
           { label: '숨김', value: `${products.filter((p) => p.status === 'hidden').length}개` },
           {
             label: '처리 대기 신고',
@@ -81,7 +105,7 @@ export default function ProductsManager({ initialProducts, initialReports, initi
             tone: pendingReports ? 'orange' : undefined,
           },
           {
-            label: '가격 수집 실패',
+            label: '시세 없는 상품',
             value: `${failedCrawls}건`,
             tone: failedCrawls ? 'red' : undefined,
           },
@@ -98,7 +122,7 @@ export default function ProductsManager({ initialProducts, initialReports, initi
         tabs={[
           { value: 'products', label: '상품 목록', count: products.length },
           { value: 'reports', label: '신고 처리', count: pendingReports },
-          { value: 'price', label: '가격 수집', count: failedCrawls },
+          { value: 'price', label: '시세 비교', count: failedCrawls },
         ]}
       />
 
@@ -109,14 +133,14 @@ export default function ProductsManager({ initialProducts, initialReports, initi
         <ReportList
           reports={reports}
           products={products}
-          onResolve={(id, patch, message) => {
-            setReports((list) => list.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+          onResolve={(id, next, message) => {
+            setReports((list) => list.map((r) => (r.id === id ? { ...r, ...next } : r)))
             setFlash(message)
           }}
           onUpdateProduct={updateProduct}
         />
       )}
-      {view === 'price' && <PriceCrawlList products={products} onUpdate={updateProduct} onFlash={setFlash} />}
+      {view === 'price' && <PriceCrawlList products={products} />}
     </>
   )
 }
@@ -128,6 +152,8 @@ function ProductList({ products, onUpdate, onFlash }) {
   const [reason, setReason] = useState('')
   const [price, setPrice] = useState('')
   const [stock, setStock] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const open = products.find((p) => p.id === openId)
   const visible = products
@@ -139,13 +165,23 @@ function ProductList({ products, onUpdate, onFlash }) {
     setReason('')
     setPrice(String(p.price))
     setStock(String(p.stock))
+    setError('')
   }
   const close = () => setOpenId(null)
 
-  const done = (id, patch, message) => {
-    onUpdate(id, patch)
-    onFlash(message)
-    close()
+  const run = async (body, message) => {
+    setSaving(true)
+    setError('')
+    try {
+      const item = await patch(`/api/admin/products/${open.id}`, body)
+      onUpdate(open.id, productPatch(item))
+      onFlash(message(item))
+      close()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const priceNum = Number(price)
@@ -153,13 +189,6 @@ function ProductList({ products, onUpdate, onFlash }) {
   const editValid =
     price.trim() !== '' && stock.trim() !== '' && Number.isInteger(priceNum) && priceNum > 0 && Number.isInteger(stockNum) && stockNum >= 0
   const editChanged = open && (priceNum !== open.price || stockNum !== open.stock)
-
-  const saveEdit = () => {
-    const patch = { price: priceNum, stock: stockNum }
-    // 숨김 상품은 그대로 두고, 판매 중·품절은 재고에 맞춰 상태를 바꿉니다.
-    if (open.status !== 'hidden') patch.status = stockNum > 0 ? 'selling' : 'soldout'
-    done(open.id, patch, `${open.name} 가격·재고를 강제 수정했습니다. (${won(priceNum)} · 재고 ${num(stockNum)})`)
-  }
 
   return (
     <section className="admin-panel">
@@ -222,13 +251,8 @@ function ProductList({ products, onUpdate, onFlash }) {
             <button
               type="button"
               className="admin-btn admin-btn--primary"
-              onClick={() =>
-                done(
-                  open.id,
-                  { status: open.stock > 0 ? 'selling' : 'soldout', hiddenReason: undefined },
-                  `${open.name} 숨김을 해제했습니다.`,
-                )
-              }
+              disabled={saving}
+              onClick={() => run({ action: 'unhide' }, () => `${open.name} 숨김을 해제했습니다.`)}
             >
               숨김 해제
             </button>
@@ -236,9 +260,9 @@ function ProductList({ products, onUpdate, onFlash }) {
             <button
               type="button"
               className="admin-btn admin-btn--danger"
-              disabled={!reason.trim()}
+              disabled={saving || !reason.trim()}
               title={!reason.trim() ? '숨김 사유를 입력하세요.' : undefined}
-              onClick={() => done(open.id, { status: 'hidden', hiddenReason: reason.trim() }, `${open.name} 상품을 숨겼습니다.`)}
+              onClick={() => run({ action: 'hide', reason: reason.trim() }, () => `${open.name} 상품을 숨겼습니다.`)}
             >
               상품 숨김
             </button>
@@ -253,13 +277,25 @@ function ProductList({ products, onUpdate, onFlash }) {
             <DetailList
               rows={[
                 ['판매자', open.sellerName],
+                ['농가', open.farmerName],
                 ['카테고리', open.category],
                 ['가격', `${won(open.price)} / ${open.unit}`],
                 ['재고', num(open.stock)],
-                ['30일 판매', `${num(open.sold30d)}건`],
+                ['30일 판매', `${num(open.sold30d)}개`],
                 ['숨김 사유', open.hiddenReason],
-              ].filter(([, v]) => v != null)}
+                [
+                  '상품 페이지',
+                  open.slug && (
+                    <a key="link" href={`/products/${open.slug}`} target="_blank" rel="noreferrer">
+                      /products/{open.slug}
+                    </a>
+                  ),
+                ],
+              ].filter(([, v]) => v != null && v !== false)}
             />
+            {open.status === 'hidden' && !open.hiddenReason && (
+              <p className="admin-panel__note">생산자가 직접 숨긴 상품입니다. 숨김을 풀면 다시 판매됩니다.</p>
+            )}
 
             <h3>강제 수정</h3>
             <div className="admin-form-grid">
@@ -289,13 +325,19 @@ function ProductList({ products, onUpdate, onFlash }) {
               <button
                 type="button"
                 className="admin-btn"
-                disabled={!editValid || !editChanged}
+                disabled={saving || !editValid || !editChanged}
                 title={!editValid ? '가격은 1원 이상, 재고는 0 이상의 정수로 입력하세요.' : undefined}
-                onClick={saveEdit}
+                onClick={() =>
+                  run(
+                    { action: 'edit', price: priceNum, stock: stockNum },
+                    (item) => `${open.name} 가격·재고를 강제 수정했습니다. (${won(item.price)} · 재고 ${num(item.stock)})`,
+                  )
+                }
               >
                 저장
               </button>
             </div>
+            <p className="admin-panel__note">가격은 대표 판매 단위에, 재고는 판매 중인 모든 단위에 들어갑니다. 재고를 0으로 두면 품절이 됩니다.</p>
 
             {open.status !== 'hidden' && (
               <label className="admin-field">
@@ -303,10 +345,16 @@ function ProductList({ products, onUpdate, onFlash }) {
                 <textarea
                   className="admin-input"
                   value={reason}
+                  maxLength={300}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="상품을 숨길 때 입력하세요. 판매자에게 함께 안내됩니다."
+                  placeholder="상품을 숨길 때 입력하세요. 숨긴 동안 생산자는 판매로 되돌릴 수 없고, 이 사유를 보게 됩니다."
                 />
               </label>
+            )}
+            {error && (
+              <p className="admin-panel__note" role="alert">
+                {error}
+              </p>
             )}
           </>
         )}
@@ -319,6 +367,8 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
   const [status, setStatus] = useState('all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const open = reports.find((r) => r.id === openId)
   const target = open?.target === 'product' ? products.find((p) => p.id === open.targetId) : null
@@ -328,9 +378,24 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
     .filter((r) => matches(r, query, ['targetLabel', 'reason', 'reporter']))
     .toSorted((a, b) => (b.status === 'pending') - (a.status === 'pending') || b.createdAt.localeCompare(a.createdAt))
 
-  const resolve = (patch, message) => {
-    onResolve(open.id, patch, message)
-    setOpenId(null)
+  const openReport = (id) => {
+    setOpenId(id)
+    setError('')
+  }
+
+  const resolve = async (action, message) => {
+    setSaving(true)
+    setError('')
+    try {
+      const item = await patch(`/api/admin/reports/${open.id}`, { action })
+      if (action === 'hide_product') onUpdateProduct(open.targetId, { status: 'hidden', hiddenReason: `신고 처리: ${open.reason}` })
+      onResolve(open.id, { status: item.status, resolution: item.resolution, ...(action === 'hide_review' && { reviewHidden: true }) }, message)
+      setOpenId(null)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -361,7 +426,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
             </thead>
             <tbody>
               {visible.map((r) => (
-                <tr key={r.id} className="is-clickable" onClick={() => setOpenId(r.id)}>
+                <tr key={r.id} className="is-clickable" onClick={() => openReport(r.id)}>
                   <td className="admin-table__wrap-cell">
                     <Badge tone={r.target === 'product' ? 'blue' : 'gray'}>{TARGET_LABEL[r.target]}</Badge>{' '}
                     <strong>{r.targetLabel}</strong>
@@ -389,7 +454,8 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
               <button
                 type="button"
                 className="admin-btn"
-                onClick={() => resolve({ status: 'dismissed', resolution: '기각' }, `${open.targetLabel} 신고를 기각했습니다.`)}
+                disabled={saving}
+                onClick={() => resolve('dismiss', `${open.targetLabel} 신고를 기각했습니다.`)}
               >
                 기각
               </button>
@@ -397,10 +463,8 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                 <button
                   type="button"
                   className="admin-btn admin-btn--danger"
-                  onClick={() => {
-                    onUpdateProduct(open.targetId, { status: 'hidden', hiddenReason: `신고 처리: ${open.reason}` })
-                    resolve({ status: 'resolved', resolution: '상품 숨김' }, `${open.targetLabel} 상품을 숨기고 신고를 처리했습니다.`)
-                  }}
+                  disabled={saving}
+                  onClick={() => resolve('hide_product', `${open.targetLabel} 상품을 숨기고 신고를 처리했습니다.`)}
                 >
                   상품 숨김
                 </button>
@@ -408,9 +472,10 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                 <button
                   type="button"
                   className="admin-btn admin-btn--danger"
-                  onClick={() => resolve({ status: 'resolved', resolution: '리뷰 삭제' }, `${open.targetLabel} 리뷰를 삭제했습니다.`)}
+                  disabled={saving}
+                  onClick={() => resolve('hide_review', `${open.targetLabel} 리뷰를 숨겼습니다.`)}
                 >
-                  리뷰 삭제
+                  리뷰 숨김
                 </button>
               )}
             </>
@@ -429,10 +494,11 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                 ['신고자', open.reporter],
                 ['신고일', open.createdAt],
                 ['처리 결과', open.resolution],
+                ['리뷰 상태', open.target === 'review' ? (open.reviewHidden ? '숨김' : '보이는 중') : undefined],
               ].filter(([, v]) => v != null)}
             />
             <h3>신고 내용</h3>
-            <p className="admin-quote">{open.detail}</p>
+            <p className="admin-quote">{open.detail || '(내용 없음)'}</p>
             {target && (
               <>
                 <h3>신고된 상품</h3>
@@ -445,6 +511,14 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                 />
               </>
             )}
+            {open.target === 'review' && open.status === 'pending' && (
+              <p className="admin-panel__note">리뷰는 지우지 않고 숨깁니다. 손님 화면에서만 빠지고 기록은 남습니다.</p>
+            )}
+            {error && (
+              <p className="admin-panel__note" role="alert">
+                {error}
+              </p>
+            )}
           </>
         )}
       </Drawer>
@@ -452,7 +526,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
   )
 }
 
-function PriceCrawlList({ products, onUpdate, onFlash }) {
+function PriceCrawlList({ products }) {
   const [status, setStatus] = useState('all')
   const [query, setQuery] = useState('')
 
@@ -461,19 +535,11 @@ function PriceCrawlList({ products, onUpdate, onFlash }) {
     .filter((p) => matches(p, query, ['name', 'sellerName']))
     .toSorted((a, b) => CRAWL_ORDER[a.priceCrawl.status] - CRAWL_ORDER[b.priceCrawl.status])
 
-  // 목데이터라 실제 수집 대신 판매가 근처의 시장가를 채워 성공한 것처럼 보여줍니다.
-  const retry = (p) => {
-    onUpdate(p.id, {
-      priceCrawl: { status: 'ok', marketPrice: Math.round((p.price * 1.05) / 100) * 100, checkedAt: '2026-10-24 12:00' },
-    })
-    onFlash(`${p.name} 시장가를 다시 수집했습니다. (목데이터: 실제 수집은 하지 않았습니다)`)
-  }
-
   return (
     <section className="admin-panel">
       <Toolbar>
         <Tabs
-          label="수집 상태"
+          label="시세 상태"
           value={status}
           onChange={setStatus}
           tabs={CRAWL_TABS.map(([value, label]) => ({
@@ -493,20 +559,18 @@ function PriceCrawlList({ products, onUpdate, onFlash }) {
             <thead>
               <tr>
                 <th>상품</th>
-                <th>수집 상태</th>
+                <th>시세</th>
                 <th className="admin-table__num">판매가</th>
-                <th className="admin-table__num">시장가</th>
-                <th className="admin-table__num">차이</th>
-                <th>확인 시각</th>
-                <th>오류</th>
-                <th />
+                <th className="admin-table__num">KAMIS 소매가</th>
+                <th className="admin-table__num">차이(kg당)</th>
+                <th>조사일</th>
+                <th>비고</th>
               </tr>
             </thead>
             <tbody>
               {visible.map((p) => {
                 const c = p.priceCrawl
                 const [label, tone] = CRAWL[c.status]
-                const diff = c.marketPrice ? diffPct(p.price, c.marketPrice) : null
                 return (
                   <tr key={p.id}>
                     <td>
@@ -519,19 +583,21 @@ function PriceCrawlList({ products, onUpdate, onFlash }) {
                       <Badge tone={tone}>{label}</Badge>
                     </td>
                     <td className="admin-table__num">{won(p.price)}</td>
-                    <td className="admin-table__num">{c.status === 'ok' ? won(c.marketPrice) : '-'}</td>
                     <td className="admin-table__num">
-                      {diff == null || c.status !== 'ok' ? '-' : `${diff > 0 ? '+' : ''}${diff}%`}
+                      {c.status === 'ok' ? (
+                        <>
+                          {won(c.marketPrice)}
+                          <span className="admin-table__sub">{c.marketUnit}</span>
+                        </>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <td className="admin-table__num">
+                      {c.diffPct == null ? '-' : `${c.diffPct > 0 ? '+' : ''}${c.diffPct}%`}
                     </td>
                     <td>{c.checkedAt ?? '-'}</td>
                     <td className="admin-table__wrap-cell">{c.error ? <Badge tone="orange">{c.error}</Badge> : '-'}</td>
-                    <td>
-                      {c.status === 'failed' && (
-                        <button type="button" className="admin-btn" onClick={() => retry(p)}>
-                          다시 수집
-                        </button>
-                      )}
-                    </td>
                   </tr>
                 )
               })}
@@ -539,7 +605,10 @@ function PriceCrawlList({ products, onUpdate, onFlash }) {
           </table>
         </div>
       )}
-      <p className="admin-panel__note">차이는 판매가가 시장가보다 비싸면 +, 싸면 −로 표시합니다.</p>
+      <p className="admin-panel__note">
+        시세는 KAMIS 소매가를 하루 한 번 모은 값입니다. 차이는 판매가와 시세가 둘 다 무게 단위일 때만 kg당 가격으로
+        계산하고, 판매가가 비싸면 +, 싸면 −로 표시합니다. 원물을 정하지 않은 상품(가공식품 등)은 비교하지 않습니다.
+      </p>
     </section>
   )
 }

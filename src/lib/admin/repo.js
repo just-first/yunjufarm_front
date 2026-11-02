@@ -4,6 +4,7 @@ import { listCachedAnswers } from '@/lib/ai/support/faqStore.js'
 import { listLatestPolicies } from '@/lib/content/policies.js'
 import { POLICY_DOCS } from '@/data/policies.js'
 import * as db from './mock/data.js'
+import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
 // 지금은 목데이터(mock/data.js)를 돌려주고, DB를 붙이면 각 함수 안쪽만 실제 조회로 바꿉니다.
@@ -19,13 +20,19 @@ export async function getSellers() {
   return db.sellers
 }
 
-export async function getProducts() {
-  return db.products.map((p) => ({ ...p, sellerName: sellerName(p.sellerId) }))
+// 상품 관리: 상품·신고·시세 비교는 DB(products · reports · market_prices)를 읽습니다. (products.js)
+export async function getProductAdmin() {
+  try {
+    const [products, reports] = await Promise.all([listAdminProducts(), listReports()])
+    return { products, reports, dbError: null }
+  } catch (error) {
+    console.error('[admin] 상품 데이터를 읽지 못했습니다', error.message)
+    return { products: [], reports: [], dbError: error.message.replace(/^Supabase: /, '') }
+  }
 }
 
-export async function getReports() {
-  return db.reports
-}
+// 매출 통계는 아직 목데이터라 목데이터 상품을 씁니다.
+const mockProducts = () => db.products.map((p) => ({ ...p, sellerName: sellerName(p.sellerId) }))
 
 export async function getOrders() {
   return db.orders.map((o) => ({
@@ -156,7 +163,7 @@ export async function getAiUsage() {
 }
 
 export async function getSalesStats() {
-  const products = await getProducts()
+  const products = mockProducts()
   const settlements = await getSettlements()
   const bySeller = db.sellers
     .filter((s) => s.status === 'active' || s.status === 'suspended')
@@ -174,7 +181,7 @@ const hoursSince = (at) => (new Date(`${db.TODAY}T12:00:00`) - new Date(at.repla
 export const alertCounts = {
   sellerApplications: async () => db.sellers.filter((s) => s.status === 'pending').length,
   refundDisputes: async () => db.orders.filter((o) => o.status === 'disputed' || o.status === 'refund_requested').length,
-  reports: async () => db.reports.filter((r) => r.status === 'pending').length,
+  reports: countPendingReports,
   sellerDelays: async () => {
     const lateReplies = db.inquiries.filter(
       (q) => q.scope === 'seller' && q.status === 'waiting' && hoursSince(q.createdAt) > db.SELLER_REPLY_LIMIT_HOURS,
@@ -182,7 +189,7 @@ export const alertCounts = {
     const unshipped = db.orders.filter((o) => (o.delayDays ?? 0) >= db.settings.schedule.unshippedAlertDays).length
     return lateReplies + unshipped
   },
-  priceCrawlFailures: async () => db.products.filter((p) => p.priceCrawl.status === 'failed').length,
+  priceCrawlFailures: countMissingMarketPrices,
   aiUsage: async () => {
     const u = await getAiUsage()
     return u.projectedCost >= u.monthlyBudget * u.warnAt ? 1 : 0

@@ -23,9 +23,10 @@ export const STATUS = {
     rejected: ['반려', 'gray'],
   },
   product: {
-    selling: ['판매 중', 'green'],
+    active: ['판매 중', 'green'],
     soldout: ['품절', 'orange'],
     hidden: ['숨김', 'gray'],
+    draft: ['작성 중', 'gray'],
   },
   report: {
     pending: ['처리 대기', 'orange'],
