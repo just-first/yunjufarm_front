@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { company } from '@/data/company.js'
 import { formatPrice } from '@/data/products.js'
 import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data/recommend.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
@@ -14,6 +15,8 @@ const QUIZ_STOP = '그만하기'
 const questionText = (step) => `(${step + 1}/${QUESTIONS.length}) ${QUESTIONS[step].text}`
 
 const GREETING = '안녕하세요! 윤주 상추봇이에요.\n상품, 배송, 교환·환불 등 궁금한 것을 물어보세요.'
+
+const CONTACT_FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 고객센터(${company.phone})로 전화 주시거나 1:1 문의 게시판(/support)에 남겨 주세요.`
 
 // 상추봇은 답변 끝에 /products/perilla 같은 사이트 경로를 붙입니다(src/lib/ai/support/prompt.js 원칙 2).
 // 글 속 경로는 누를 수 없으니 본문에서 떼어 내고, 이름을 붙인 링크 버튼으로 보여줍니다.
@@ -166,8 +169,9 @@ export default function ChatPanel({ onClose }) {
       })
     } catch (error) {
       if (controller.signal.aborted) return
-      // 서버가 보내는 오류 문구에는 고객센터 번호가 들어 있어 그대로 보여줍니다.
-      const text = error.message || '죄송해요, 지금 답변을 드리기 어려워요.'
+      // 서버가 보내는 오류 문구에는 고객센터 번호와 문의 게시판이 들어 있어 그대로 보여줍니다.
+      // 서버에 닿지도 못했을 때(네트워크 끊김 등)도 문의할 곳은 알려 줍니다.
+      const text = error.message || CONTACT_FALLBACK
       if (started) updateLast({ text })
       else setMessages((m) => [...m, { from: 'bot', text }])
     } finally {

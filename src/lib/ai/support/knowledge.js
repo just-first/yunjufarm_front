@@ -4,9 +4,8 @@ import { SHIPPING_RULES, formatDay, getShippingSchedule } from '@/data/shipping.
 
 // 상추봇이 답변 근거로 삼는 "사이트 정보"를 글로 만듭니다.
 //
-// 상품이 많지 않아 벡터 검색(RAG) 없이 판매 중인 상품을 전부 프롬프트에 넣습니다. 검색 단계가
-// 없으니 "관련 상품을 못 찾아서 지어내는" 실패가 생기지 않고, 질문 하나에 여러 상품을 비교하는 것도 됩니다.
-// 상품이 수백 개로 늘면 그때 embeddings.js로 바꾸세요.
+// 평소에는 retrieval.js가 질문과 관련된 블록만 골라 프롬프트에 넣습니다(RAG).
+// 검색을 못 쓸 때(DB 오류·검색 결과 없음)는 buildKnowledge()로 전부 넣습니다.
 //
 // 상품은 생산자 센터(/seller)에서 올린 DB 상품만 씁니다(sellerProducts). 화면과 같은 값이라
 // 가격·재고를 고치면 상추봇 답도 같이 바뀝니다. 발송일은 요청 시각 기준이라 호출할 때마다 새로 만듭니다.
@@ -26,7 +25,7 @@ const CATEGORY_LABELS = { produce: '농산물', set: '선물세트', base: '가�
 //
 // 생산자가 적은 사실(product_facts)과 생산자가 확인한 소개 문구(product_copy)만 보여 줍니다.
 // 비어 있는 핵심 항목은 "정보 없음"으로 남겨 두어야 모델이 빈칸을 지어내지 않습니다.
-function sellerProductBlock(product, month) {
+export function sellerProductBlock(product, month) {
   const f = product.facts
   const copy = product.copy
   const prices = product.options.length
@@ -66,7 +65,7 @@ function sellerProductBlock(product, month) {
   return lines.join('\n')
 }
 
-function shippingBlock(now) {
+export function shippingBlock(now) {
   const { cutoffHour, shipWeekdays, transitDays, fee, freeOver } = SHIPPING_RULES
   const { canShipToday, ship, arrive } = getShippingSchedule(now)
   return [
@@ -80,18 +79,26 @@ function shippingBlock(now) {
   ].join('\n')
 }
 
-function policyBlock() {
-  const { hours } = company
+export function orderBlock() {
   return [
     '## 주문·결제',
     '- 결제 방법: 무통장입금만 가능합니다 (주문 후 안내되는 계좌로 입금). 카드 결제는 준비 중입니다.',
     '- 주문 확인·배송 조회: 마이페이지(/mypage)의 주문 내역',
     '- 주문 취소·반품 신청: 마이페이지(/mypage)의 취소/반품 탭. 이미 발송된 주문은 고객센터로 문의',
-    '',
+  ].join('\n')
+}
+
+export function refundBlock() {
+  return [
     '## 교환·환불',
     '- 상품 수령 후 24시간 이내에 상품 사진과 함께 1:1 문의(/support)를 남기거나 고객센터로 전화하면 확인 후 교환·환불해 드립니다.',
     '- 신선식품 특성상 단순 변심 반품 가능 여부는 정해지지 않았습니다 → 고객센터 문의',
-    '',
+  ].join('\n')
+}
+
+export function companyBlock() {
+  const { hours } = company
+  return [
     '## 회사·고객센터',
     `- 회사: ${company.name} (대표 ${company.ceo})`,
     '- 하는 일: 천안 지역 생산자가 직접 올린 농산물을 소비자와 이어 주는 로컬마켓 운영. 성환 배즙·과일 농축액 같은 가공품은 윤주가 직접 만듭니다.',
@@ -103,6 +110,8 @@ function policyBlock() {
   ].join('\n')
 }
 
+export const nowLine = (now) => `현재 시각: ${now.getFullYear()}년 ${formatDay(now)} ${now.getHours()}시`
+
 /**
  * 상추봇 시스템 프롬프트에 넣을 사이트 정보 전체를 만듭니다.
  *
@@ -112,15 +121,18 @@ function policyBlock() {
  */
 export function buildKnowledge(now = new Date(), sellerProducts = []) {
   const month = now.getMonth() + 1
-  const today = `${now.getFullYear()}년 ${formatDay(now)} ${now.getHours()}시`
   return [
-    `현재 시각: ${today}`,
+    nowLine(now),
     '',
     '## 판매 상품',
     ...sellerProducts.map((p) => sellerProductBlock(p, month)),
     '',
     shippingBlock(now),
     '',
-    policyBlock(),
+    orderBlock(),
+    '',
+    refundBlock(),
+    '',
+    companyBlock(),
   ].join('\n')
 }

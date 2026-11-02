@@ -1,3 +1,5 @@
+import { after } from 'next/server'
+import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 import {
   editSellerProduct,
@@ -35,6 +37,7 @@ export const PUT = handle(async (request, { params }) => {
 
   const result = await editSellerProduct(id, body)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  after(() => refreshKnowledge({ force: true }))
   // retired: 진행 중 주문이 있어 지우지 않고 판매중단으로 둔 단위 수
   return Response.json({ product: result.product, retired: result.retired })
 })
@@ -46,6 +49,7 @@ export const PATCH = handle(async (request, { params }) => {
 
   const result = await updateSellerProduct(id, body)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
   return Response.json({ product: result.product })
 })
 
@@ -54,6 +58,7 @@ export const DELETE = handle(async (_request, { params }) => {
   const { id } = await params
   const result = await removeSellerProduct(id)
   if (!result) return Response.json({ error: '상품을 찾을 수 없습니다.' }, { status: 404 })
+  after(() => refreshKnowledge({ force: true }))
   if (result === 'hidden') return Response.json({ hidden: true })
   return new Response(null, { status: 204 })
 })

@@ -1,6 +1,8 @@
+import { after } from 'next/server'
 import { requireAdmin } from '@/lib/admin/apiGuard.js'
 import { getChatMessage } from '@/lib/ai/support/chatLog.js'
 import { addCachedAnswer } from '@/lib/ai/support/faqStore.js'
+import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 
 // 상추봇이 답하지 못한 상담에 관리자가 답변을 답니다. (관리자 전용)
@@ -33,5 +35,6 @@ export const POST = handle(async (request, { params }) => {
     source_message_id: message.id,
   })
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
   return Response.json({ item: result.item }, { status: 201 })
 })

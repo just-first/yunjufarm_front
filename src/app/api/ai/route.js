@@ -5,7 +5,8 @@ import { chat, chatStream } from '@/lib/ai/openrouter.js'
 import { takeQuota } from '@/lib/api/quota.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
-import { UNANSWERED_MARK, buildSupportPrompt } from '@/lib/ai/support/prompt.js'
+import { fixedAnswer } from '@/lib/ai/support/fixedAnswers.js'
+import { UNANSWERED_MARK, buildSupportPrompt, refreshKnowledge } from '@/lib/ai/support/prompt.js'
 
 // 상추봇(고객 상담) 전용 엔드포인트입니다.
 //
@@ -38,7 +39,9 @@ const MAX_QUESTION_CHARS = 1000
 const MAX_HISTORY = 20
 const MAX_HISTORY_CHARS = 6000
 
-const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 문의해 주세요.`
+// 전화가 안 되는 시간에도 문의를 남길 수 있게 1:1 문의 게시판도 함께 알립니다.
+// 채팅창이 /support를 "1:1 문의 남기기" 버튼으로 바꿔 보여 줍니다.
+const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 전화 주시거나 1:1 문의 게시판(/support)에 남겨 주세요.`
 
 // ── 요청 횟수 제한 ──────────────────────────────────────────
 // 한 사람이 같은 요청을 계속 보내 크레딧을 태우는 걸 막습니다.
@@ -178,6 +181,14 @@ export async function POST(request) {
   const record = (answer, result, source) =>
     after(() => logChat({ id: messageId, session_id: sessionId, question, answer, result, source }))
 
+  // 교환·환불처럼 꼭 정해진 안내(1:1 문의 게시판 + 고객센터)로 답해야 하는 질문은 AI 없이 바로 보냅니다.
+  const fixed = fixedAnswer(question)
+  if (fixed) {
+    record(fixed, 'ok', 'knowledge')
+    if (!body.stream) return Response.json({ text: fixed, ...meta })
+    return new Response(fixed, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
+  }
+
   // 관리자가 답변을 달아 둔 질문이면 AI를 부르지 않고 그 답변을 그대로 보냅니다.
   const cached = await findCachedAnswer(question).catch((error) => {
     console.error('[api/ai] 캐시 답변 조회 실패, AI로 답합니다', error.message)
@@ -190,9 +201,21 @@ export async function POST(request) {
     return new Response(cached.answer, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
   }
 
+  // 검색 색인은 응답을 다 보낸 뒤에 맞춥니다. 1분 안에 이미 맞췄으면 건너뜁니다.
+  after(() => refreshKnowledge())
+
+  // "그건 얼마예요?"처럼 앞 질문을 가리키는 말도 찾을 수 있게 바로 앞 질문까지 함께 검색합니다.
+  const query = checked.messages
+    .filter((m) => m.role === 'user')
+    .slice(-2)
+    .map((m) => m.content)
+    .join('\n')
+
   // 상품·재고·발송일이 요청 시각 기준이라 매번 새로 만듭니다.
+  const prompt = await buildSupportPrompt(koreaNow(), { query, signal: request.signal })
+  if (prompt.mode === 'full') console.warn('[api/ai] 검색을 못 써서 사이트 정보 전체로 답합니다')
   const options = {
-    system: await buildSupportPrompt(koreaNow()),
+    system: prompt.system,
     model: MODEL,
     temperature: TEMPERATURE,
     maxTokens: MAX_TOKENS,
