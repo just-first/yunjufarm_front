@@ -51,7 +51,7 @@ export default function ContentManager({ initial }) {
       {tab === 'sections' && <SectionsTab sections={sections} setSections={setSections} setFlash={setFlash} />}
       {tab === 'notices' && <NoticesTab notices={notices} setNotices={setNotices} setFlash={setFlash} />}
       {tab === 'faqs' && <FaqsTab faqs={faqs} setFaqs={setFaqs} setFlash={setFlash} />}
-      {tab === 'policies' && <PoliciesTab policies={policies} setPolicies={setPolicies} setFlash={setFlash} />}
+      {tab === 'policies' && <PoliciesTab policies={policies} setPolicies={setPolicies} setFlash={setFlash} dbError={initial.policiesError} />}
       {tab === 'surveys' && <SurveysTab surveys={surveys} setSurveys={setSurveys} setFlash={setFlash} />}
     </>
   )
