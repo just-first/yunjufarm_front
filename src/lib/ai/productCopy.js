@@ -1,7 +1,8 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { CATEGORIES, tagsFor } from '@/app/seller/productForm.js'
+import { CATEGORIES } from '@/app/seller/productForm.js'
 import { MARKET_ITEMS } from '@/data/marketItems.js'
+import { TAG_GUIDE, fitTags, tagsFor } from '@/data/tags.js'
 import { findBannedWords } from '@/lib/catalog/bannedWords.js'
 import { resolveModel } from './models.js'
 import { chat } from './openrouter.js'
@@ -14,7 +15,7 @@ import { chat } from './openrouter.js'
 //
 // 가격은 문구에 넣지 않습니다. 가격이 바뀔 때마다 문구가 틀려지기 때문입니다.
 
-export const PROMPT_VERSION = 'v1'
+export const PROMPT_VERSION = 'v2' // v2: 태그를 과일·채소·선물세트·가공식품별 목록에서 고름
 const MODEL = 'smart' // Claude Sonnet 5.5
 export const MODEL_ID = resolveModel(MODEL).model
 
@@ -53,6 +54,8 @@ const FIELD_LABELS = {
 
 const LIMITS = { summary: 40, paragraph: 300, taste: 80, storage_tip: 120, dish: 30, seo_description: 120, season: 20 }
 const PRODUCE_ITEMS = MARKET_ITEMS.map((m) => m.produce)
+// AI는 4개까지만 붙입니다. 생산자는 화면에서 5개까지 고를 수 있습니다.
+const MAX_AI_TAGS = 4
 
 const SYSTEM = `당신은 농산물 직거래 쇼핑몰의 상품 문구 작성자입니다. 생산자가 적은 사실을 손님이 읽기 좋은 문장으로 바꿉니다.
 
@@ -76,7 +79,8 @@ const SYSTEM = `당신은 농산물 직거래 쇼핑몰의 상품 문구 작성�
 - taste: 맛·식감 한 문장, ${LIMITS.taste}자 이내
 - storage_tip: 받은 뒤 보관·손질 팁 한두 문장, ${LIMITS.storage_tip}자 이내
 - dishes: 먹는 방법·활용법 3개, 각각 ${LIMITS.dish}자 이내의 짧은 이름 (예: 배숙, 생과로)
-- tags: 주어진 목록에서 상품에 맞는 것 2~5개
+- tags: 주어진 태그 목록에서 1~${MAX_AI_TAGS}개. 태그마다 적힌 기준에 맞고, 그 근거가 입력(이름·원물·메모·구성)이나 품목의 흔한 쓰임에 있을 때만 고릅니다.
+  손님이 보고 "이 상품에 왜?" 싶은 태그는 빼고, 확실한 것이 하나뿐이면 하나만 고릅니다. 개수를 채우려고 고르지 않습니다.
 - seo_description: 검색 결과에 보일 설명, ${LIMITS.seo_description}자 이내
 - season: 이 품목의 일반적인 제철을 '9월 ~ 11월'처럼. 가공식품이거나 모르면 빈 문자열
 - produce_item: 주어진 원물 목록 중 이 상품의 원물. 해당 없거나 가공식품이면 빈 문자열
@@ -101,7 +105,7 @@ export function copySource(product, facts) {
 const hashOf = (source) =>
   createHash('sha256').update(`${PROMPT_VERSION}\n${JSON.stringify(source)}`).digest('hex').slice(0, 32)
 
-function schemaFor(source, category) {
+function schemaFor(source, category, name) {
   const str = { type: 'string' }
   const strings = { type: 'array', items: str }
   const properties = {
@@ -110,7 +114,7 @@ function schemaFor(source, category) {
     taste: str,
     storage_tip: str,
     dishes: strings,
-    tags: { type: 'array', items: { type: 'string', enum: tagsFor(category) } },
+    tags: { type: 'array', items: { type: 'string', enum: tagsFor(category, { name }) } },
     seo_description: str,
     season: str,
     produce_item: { type: 'string', enum: [...PRODUCE_ITEMS, ''] },
@@ -126,13 +130,16 @@ function schemaFor(source, category) {
   }
 }
 
-function userPrompt(source, category) {
+function userPrompt(source, category, name) {
   const lines = Object.entries(source).map(([key, value]) => `- ${key} (${SOURCE_FIELDS[key]}): ${value}`)
   return [
     '## 생산자가 적은 사실',
     ...lines,
     '',
-    `## 고를 수 있는 태그\n${tagsFor(category).join(', ')}`,
+    // 태그마다 뜻·기준을 붙여야 '배에 찜용'처럼 이름만 보고 고르는 일이 줄어듭니다.
+    `## 고를 수 있는 태그 (태그: 붙이는 기준)\n${tagsFor(category, { name })
+      .map((t) => `- ${t}: ${TAG_GUIDE[t]}`)
+      .join('\n')}`,
     `## 고를 수 있는 원물\n${PRODUCE_ITEMS.join(', ')}`,
     '',
     '위 사실로 상품 문구를 JSON으로 써 주세요.',
@@ -168,19 +175,22 @@ const list = (value) =>
  *
  * @param {object} raw
  * @param {string} category products.category
+ * @param {string} [name] 상품 이름. 원물이 없을 때 과일·채소 태그를 가르는 데 씁니다.
  */
-export function cleanCopy(raw, category) {
+export function cleanCopy(raw, category, name = '') {
   const base = category === 'base'
+  const produce = !base && PRODUCE_ITEMS.includes(raw?.produce_item) ? raw.produce_item : null
   return {
     summary: text(raw?.summary, LIMITS.summary),
     description: list(raw?.description).slice(0, 3).map((p) => p.slice(0, LIMITS.paragraph)),
     taste: text(raw?.taste, LIMITS.taste),
     storage_tip: text(raw?.storage_tip, LIMITS.storage_tip),
     dishes: list(raw?.dishes).slice(0, 3).map((d) => d.slice(0, LIMITS.dish)),
-    tags: [...new Set(list(raw?.tags).filter((t) => tagsFor(category).includes(t)))].slice(0, 5),
+    // 등록 화면 태그 버튼과 같은 목록으로 거릅니다. (원물이 있으면 원물, 없으면 이름으로 과일·채소를 가림)
+    tags: fitTags(list(raw?.tags), category, { produce, name }).slice(0, 5),
     seo_description: text(raw?.seo_description, LIMITS.seo_description),
     season: base ? '' : text(raw?.season, LIMITS.season),
-    produce_item: !base && PRODUCE_ITEMS.includes(raw?.produce_item) ? raw.produce_item : null,
+    produce_item: produce,
   }
 }
 
@@ -243,7 +253,7 @@ export async function generateProductCopy({ product, facts }) {
   const sourceHash = hashOf(source)
   if (memo.has(sourceHash)) return memo.get(sourceHash)
 
-  const messages = [{ role: 'user', content: userPrompt(source, product.category) }]
+  const messages = [{ role: 'user', content: userPrompt(source, product.category, product.name) }]
   let raw = null
   let problems = []
 
@@ -253,7 +263,7 @@ export async function generateProductCopy({ product, facts }) {
       system: SYSTEM,
       model: MODEL,
       maxTokens: 4000, // Sonnet 5.5는 생각(thinking)에도 토큰을 쓰므로 넉넉히 둡니다
-      responseFormat: schemaFor(source, product.category),
+      responseFormat: schemaFor(source, product.category, product.name),
       signal: AbortSignal.timeout(60_000),
     })
     const parsed = parseJson(answer)
@@ -270,9 +280,10 @@ export async function generateProductCopy({ product, facts }) {
     messages.push({ role: 'assistant', content: answer }, { role: 'user', content: `다음을 고쳐서 같은 형식으로 다시 써 주세요.\n${problems.map(describe).join('\n')}` })
   }
   if (!raw) throw new Error('AI 응답을 JSON으로 읽지 못했습니다.')
+  const copy = cleanCopy(raw, product.category, product.name)
 
   const result = {
-    copy: cleanCopy(raw, product.category),
+    copy: { ...copy, tags: copy.tags.slice(0, MAX_AI_TAGS) },
     usedFacts: list(raw.used_facts).filter((key) => key in source),
     warnings: problems.filter((p) => p.type !== 'length').map((p) => ({ ...p, message: warningMessage(p) })),
     sourceHash,

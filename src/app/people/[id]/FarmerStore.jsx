@@ -13,9 +13,7 @@ export default function FarmerStore({ farmer, items }) {
 
   return (
     <div className="mk">
-      <div className="mk-store__cover">
-        <img src={farmer.image} alt="" />
-      </div>
+      <div className="mk-store__cover">{farmer.image && <img src={farmer.image} alt="" />}</div>
 
       <div className="mk-wrap">
         <section className="mk-store__profile">
@@ -28,9 +26,9 @@ export default function FarmerStore({ farmer, items }) {
               <span className="mk-pill mk-pill--tint">윤주 확인 생산자</span>
             </div>
             <p className="mk-store__meta">
-              {farmer.region} · {farmer.years}년째 농사 · 상품 {items.length}개
+              {[farmer.region, farmer.years && `${farmer.years}년째 농사`, `상품 ${items.length}개`].filter(Boolean).join(' · ')}
             </p>
-            <p className="mk-store__quote">“{farmer.quote}”</p>
+            {farmer.quote && <p className="mk-store__quote">“{farmer.quote}”</p>}
           </div>
           <div className="mk-store__actions">
             <button
@@ -78,13 +76,15 @@ export default function FarmerStore({ farmer, items }) {
 
           {tab === '농장 이야기' && (
             <div className="mk-story">
-              <img src={farmer.image} alt={`${farmer.name}의 농장`} />
+              {farmer.image && <img src={farmer.image} alt={`${farmer.name}의 농장`} />}
               <div>
                 <h2>농부가 직접 쓴 이야기</h2>
-                <p>{farmer.quote}</p>
-                <p className="mk-mock" style={{ marginTop: 16 }}>
-                  생산자가 생산자 센터에서 농장 소개 글을 쓰면 이 자리에 보입니다.
-                </p>
+                {farmer.quote && <p>{farmer.quote}</p>}
+                {/* 생산자 센터 > 판매자 정보 > 농가 소개에서 쓴 글 */}
+                {farmer.story?.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+                {!farmer.quote && !farmer.story?.length && <p>아직 농장 이야기를 쓰지 않았어요.</p>}
               </div>
             </div>
           )}

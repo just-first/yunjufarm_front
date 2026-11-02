@@ -28,7 +28,8 @@ export default async function SellerPage() {
     )
   }
 
-  const items = await listSellerProducts({ farmerId: account.farmer.uuid }).catch((error) => {
+  // 한 판매자가 농가를 여럿 둘 수 있어(예: 윤주 = 성환 배 농가 + 윤주 가공품) 판매자의 상품을 모두 보여 줍니다.
+  const items = await listSellerProducts({ sellerId: account.farmer.sellerId }).catch((error) => {
     console.error('[seller] 저장된 상품을 읽지 못했습니다', error.message)
     return []
   })

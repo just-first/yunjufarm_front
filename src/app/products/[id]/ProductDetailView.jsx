@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { formatPrice, products } from '@/data/products.js'
+import { formatPrice } from '@/data/products.js'
 import { useCart } from '@/components/cart.js'
 import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
@@ -16,21 +16,47 @@ import RecipeDialog from './RecipeDialog.jsx'
 import SellerIdentity from './SellerIdentity.jsx'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
-// DB 상품(product.fromDb)은 page.jsx가 src/lib/catalog/productPage.js로 만든 값을 넘깁니다.
+// 값은 page.jsx가 src/lib/catalog/productPage.js로 DB에서 만들어 넘깁니다.
+// preview: 생산자 센터의 '상품 페이지 미리보기'(seller/ProductPreview.jsx). 저장 전 폼 값으로 같은 화면을 그리되,
+// 담기·구매·찜·문의는 눌리지 않고 링크는 다른 화면으로 가지 않습니다. 레시피는 불러오지 않고 previewRecipes를 보여 줍니다.
 
 const has = (value) => (Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== '')
+// '확인 중'은 생산자가 아직 확인하지 못했다는 표시입니다. 고시 표에만 그대로 두고, 위쪽 요약에서는 빈 값처럼 뺍니다.
+const known = (value) => has(value) && value !== '확인 중'
+
+// 상세 이미지가 이 비율(세로/가로)보다 길면 접어 두고 '펼쳐 보기'로 엽니다.
+const TALL_RATIO = 2
 
 // 농가 이야기는 이름·지역 말고 보여 줄 값이 있을 때만 엽니다.
 const hasStory = (farmer) => Boolean(farmer && (farmer.image || farmer.quote || farmer.story?.length || farmer.years))
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
 
-export default function ProductDetailView({ product, detail, farmer, seller, reviews = [], related }) {
+export default function ProductDetailView({
+  product,
+  detail,
+  farmer,
+  seller,
+  market,
+  reviews = [],
+  related = [],
+  preview = false,
+  previewRecipes = [],
+}) {
   const [option, setOption] = useState(product.options.includes(product.unit) ? product.unit : product.options[0])
   const [qty, setQty] = useState(1)
   const [shot, setShot] = useState(0)
   const [toast, setToast] = useState('')
   const [recipe, setRecipe] = useState(null) // 열려 있는 레시피의 요리 이름
+  // 긴 상세 이미지: tall이면 접어 두고, open이면 펼침
+  const [detailImg, setDetailImg] = useState({ tall: false, open: false })
+  const measureDetailImg = (img) => {
+    if (!img?.naturalWidth) return
+    const tall = img.naturalHeight / img.naturalWidth > TALL_RATIO
+    // 같은 값이면 상태를 그대로 둬서 다시 그리지 않습니다(ref 콜백이 그릴 때마다 불리므로).
+    setDetailImg((d) => (d.tall === tall ? d : { ...d, tall }))
+  }
+  const base = product.category === 'base'
 
   // 사진: DB 상품은 생산자가 올린 사진(gallery), 예시 상품은 대표 사진 한 장 또는 준비된 gallery
   const gallery = product.gallery?.length ? product.gallery : product.image ? [{ src: product.image, label: product.name }] : []
@@ -48,7 +74,6 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
   // 한 번에 살 수 있는 최대 수량 (재고와 상품별 구매 제한 중 작은 값)
   const maxQty = Math.min(stock, detail.maxQty ?? Infinity)
   const unitPrice = detail.optionPrices[option] ?? (option === product.unit ? product.price : undefined)
-  const relatedProducts = related ?? products.filter((p) => p.id !== product.id).slice(0, 4)
   const description = [product.description].flat().filter(Boolean)
   // 장바구니·주문은 아직 src/data 예시 상품만 압니다. DB 상품은 결제 연결 때 함께 엽니다.
   const purchasable = !product.fromDb
@@ -60,7 +85,17 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
   ].filter((p) => has(p.value))
 
   const sections = [
-    { id: 'desc', label: '상품 설명', show: description.length || points.length || has(detail.dishes) || has(product.storage) },
+    {
+      id: 'desc',
+      label: '상품 설명',
+      show:
+        description.length ||
+        points.length ||
+        has(detail.dishes) ||
+        has(product.storage) ||
+        has(product.sellerNote) ||
+        has(product.detailImage),
+    },
     { id: 'farm', label: '농가 이야기', show: hasStory(farmer) },
     { id: 'shipping', label: '배송·소비기한', show: true },
     { id: 'notice', label: '상품정보 고시', show: true },
@@ -107,7 +142,8 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
   // PRD: 모든 상품에 같은 자리, 같은 순서로 보여주는 고정 항목. 값이 없는 줄은 뺍니다.
   const storage = [detail.storageType, detail.storageTemp].filter(Boolean).join(' · ')
   const specs = [
-    { label: '산지', value: product.origin },
+    // 가공식품은 만든 곳이 아니라 원재료의 원산지입니다.
+    { label: base ? '원산지' : '산지', value: product.origin },
     { label: '제철', value: product.season },
     { label: '단위별 구성', value: detail.quantity },
     { label: '수확', value: detail.harvest },
@@ -116,11 +152,12 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
     { label: '재배 방식', value: detail.cultivation },
     { label: '등급', value: detail.grade },
     { label: '인증', value: detail.certification },
-    {
-      label: '생산자',
-      value: farmer ? [farmer.name, farmer.quote].filter(Boolean).join(' — ') : product.maker,
-    },
-  ].filter((s) => has(s.value))
+    // 가공식품은 제조원(고시의 생산자), 농산물은 농가 이름. 농가 한마디는 '농가 이야기'에 있습니다.
+    base ? { label: '제조원', value: detail.producer } : { label: '생산자', value: farmer?.name ?? product.maker },
+  ].filter((s) => known(s.value))
+
+  // 가공식품은 산지 대신 식품 유형(음료베이스 등)을 제목 위에 둡니다. 원산지는 아래 요약 표에 있습니다.
+  const eyebrow = base ? detail.foodType : product.origin
 
   const shelf = detail.shelfLifeDays
     ? (
@@ -128,7 +165,7 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
           수령 후 {detail.storageType} <strong>{detail.shelfLifeDays}일</strong> 이내
         </>
       )
-    : detail.consumeBy
+    : known(detail.consumeBy)
       ? (
           <>
             소비기한 <strong>{detail.consumeBy}</strong>
@@ -138,7 +175,7 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
 
   const average = reviews.length ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1) : null
 
-  return (
+  const page = (
     <>
       <section className="section detail">
         <div className="container">
@@ -184,11 +221,9 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
             {/* ---------- 구매 ---------- */}
             <div className="detail__info">
               {!gallery.length && product.stamp && <p className="detail__stamp detail__stamp--inline">{product.stamp}</p>}
-              {product.origin && <p className="eyebrow">{product.origin}</p>}
-              <h1>
-                {product.name}
-                {product.fromDb && <small className="detail__unit"> {product.unit}</small>}
-              </h1>
+              {known(eyebrow) && <p className="eyebrow">{eyebrow}</p>}
+              {/* 단위는 바로 아래 가격(… / 1.9kg)에 있으므로 제목에는 이름만 둡니다. */}
+              <h1>{product.name}</h1>
               {product.summary && <p className="detail__summary">{product.summary}</p>}
               {product.tags.length > 0 && (
                 <ul className="tags">
@@ -198,11 +233,22 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
                 </ul>
               )}
 
-              <p className="detail__price">
-                {formatPrice(unitPrice ?? product.price)} <small>/ {unitPrice ? option : product.unit}</small>
-              </p>
-              {info?.perUnit && <p className="detail__price-note">{info.perUnit}</p>}
-              {detail.priceUpdatedAt && <p className="detail__price-note">판매자 입력 가격 · 갱신일 {detail.priceUpdatedAt}</p>}
+              {/* 가격과 그 밑의 안내(kg당·시세·갱신일)는 한 묶음으로, 구분선은 묶음 아래 한 줄만 긋습니다. */}
+              <div className="detail__pricebox">
+                <p className="detail__price">
+                  {formatPrice(unitPrice ?? product.price)} <small>/ {unitPrice ? option : product.unit}</small>
+                </p>
+                {info?.perUnit && <p className="detail__price-sub">{info.perUnit}</p>}
+                {/* 시세 비교: KAMIS 소매가. 기준일·출처·단위를 반드시 함께 보여 줍니다(표시광고법). */}
+                {market && (
+                  <p className="detail__market">
+                    <span>시장 소매가 참고</span>
+                    {product.produceItem} {market.unit}
+                    {market.grade ? `(${market.grade})` : ''} {formatPrice(market.price)} · {market.source} {market.date} 기준
+                  </p>
+                )}
+                {detail.priceUpdatedAt && <p className="detail__price-sub">판매자 입력 가격 · 갱신일 {detail.priceUpdatedAt}</p>}
+              </div>
 
               {specs.length > 0 && (
                 <dl className="detail__meta detail__specs">
@@ -277,18 +323,18 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
                 <button
                   type="button"
                   className="btn btn--outline"
-                  disabled={soldOut || !purchasable}
+                  disabled={soldOut || !purchasable || preview}
                   onClick={addToCart}
                 >
                   장바구니
                 </button>
-                <WishButton productId={product.id} name={product.name} variant="labeled" />
-                <button type="button" className="btn btn--primary" disabled={soldOut || !purchasable} onClick={buyNow}>
+                <WishButton productId={product.id} name={product.name} variant="labeled" disabled={preview} />
+                <button type="button" className="btn btn--primary" disabled={soldOut || !purchasable || preview} onClick={buyNow}>
                   {soldOut ? '품절' : '바로 구매'}
                 </button>
               </div>
               {!purchasable && !soldOut && (
-                <p className="detail__price-note">주문은 결제 기능이 연결되면 열려요. 궁금한 점은 아래 문의로 남겨 주세요.</p>
+                <p className="detail__buy-note">주문은 결제 기능이 연결되면 열려요. 궁금한 점은 아래 문의로 남겨 주세요.</p>
               )}
             </div>
           </div>
@@ -311,14 +357,43 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
         {sections.some((s) => s.id === 'desc') && (
           <section id="desc" className="detail-sec">
             <h2 className="detail-sec__title">상품 설명</h2>
+            {/* 긴 상세 이미지(세로 수만 px)는 앞부분만 보이고 '펼쳐 보기'로 엽니다. */}
             {product.detailImage && (
-              <img className="detail-sec__image" src={product.detailImage} alt={`${product.name} 소개`} loading="lazy" />
+              <div className={`detail-long ${detailImg.tall && !detailImg.open ? 'is-folded' : ''}`}>
+                <img
+                  ref={(img) => img?.complete && measureDetailImg(img)}
+                  onLoad={(e) => measureDetailImg(e.currentTarget)}
+                  className="detail-sec__image"
+                  src={product.detailImage}
+                  alt={`${product.name} 소개`}
+                  loading="lazy"
+                />
+                {detailImg.tall && (
+                  <button
+                    type="button"
+                    className="btn btn--outline detail-long__toggle"
+                    aria-expanded={detailImg.open}
+                    onClick={() => {
+                      // 접을 때는 상품 설명 맨 위로 돌아갑니다(접힌 뒤 화면이 엉뚱한 곳에 남지 않게).
+                      if (detailImg.open) document.getElementById('desc')?.scrollIntoView()
+                      setDetailImg((d) => ({ ...d, open: !d.open }))
+                    }}
+                  >
+                    {detailImg.open ? '상세 정보 접기 ↑' : '상세 정보 펼쳐 보기 ↓'}
+                  </button>
+                )}
+              </div>
             )}
-            {description.map((p) => (
-              <p key={p} className="detail-sec__lead">
-                {p}
-              </p>
-            ))}
+            {/* 순서: 소개 글 → 맛·재배·수확 카드 → 요리 → 생산자 말·보관 팁. 모두 왼쪽 정렬, 소제목 크기·간격은 desc-* 로 통일 */}
+            {description.length > 0 && (
+              <div className="desc-text">
+                {description.map((p) => (
+                  <p key={p} className="detail-sec__lead">
+                    {p}
+                  </p>
+                ))}
+              </div>
+            )}
 
             {points.length > 0 && (
               <ul className="points">
@@ -331,16 +406,16 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
               </ul>
             )}
 
-            {(has(detail.dishes) || has(product.storage)) && (
-              <div>
+            {has(detail.dishes) && (
+              <div className="desc-dishes">
                 {has(detail.dishes) && (
                   <>
                     <h3>이렇게 드셔보세요</h3>
-                    {/* DB 상품은 요리를 누르면 레시피가 열립니다. 예시 상품은 이름만 보여 줍니다. */}
+                    {/* 저장된 레시피가 있는 요리만 누르면 레시피가 열립니다(생산자가 올릴 때 저장). 나머지는 이름만 보여 줍니다. */}
                     <ul className="dishes">
                       {detail.dishes.map((d) => (
                         <li key={d}>
-                          {product.fromDb ? (
+                          {product.fromDb && detail.recipeTitles?.includes(d) ? (
                             <button type="button" className="dishes__btn" onClick={() => setRecipe(d)}>
                               {d} <span aria-hidden="true">›</span>
                             </button>
@@ -350,14 +425,28 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
                         </li>
                       ))}
                     </ul>
-                    {product.fromDb && <p className="detail-sec__muted">요리를 누르면 레시피를 볼 수 있어요.</p>}
+                    {product.fromDb && has(detail.recipeTitles) && (
+                      <p className="detail-sec__muted">› 표시가 있는 요리를 누르면 레시피를 볼 수 있어요.</p>
+                    )}
                   </>
                 )}
+              </div>
+            )}
+
+            {/* 생산자 말·보관 팁은 같은 모양의 정보 블록으로 나란히 (좁은 화면에서는 한 줄씩) */}
+            {(has(product.sellerNote) || has(product.storage)) && (
+              <div className="desc-blocks">
+                {has(product.sellerNote) && (
+                  <div className="desc-block desc-block--note">
+                    <h3>생산자가 전하는 말</h3>
+                    <p>{product.sellerNote}</p>
+                  </div>
+                )}
                 {has(product.storage) && (
-                  <>
+                  <div className="desc-block">
                     <h3>보관 팁</h3>
-                    <p className="detail-sec__muted">{product.storage}</p>
-                  </>
+                    <p>{product.storage}</p>
+                  </div>
                 )}
               </div>
             )}
@@ -434,21 +523,21 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
               <p>배송·보관·상품 문의는 AI 상담이 바로 답해드려요. 해결되지 않으면 농가로 연결합니다.</p>
             </div>
             <div className="callout__actions">
-              <button type="button" className="btn btn--primary" onClick={openChat}>AI 상담으로 문의하기</button>
+              <button type="button" className="btn btn--primary" onClick={preview ? undefined : openChat}>AI 상담으로 문의하기</button>
               <a href={`tel:${seller?.contactPhone || company.phone}`} className="btn btn--outline">농가에 직접 문의</a>
             </div>
           </div>
         </section>
       </div>
 
-      {relatedProducts.length > 0 && (
+      {related.length > 0 && (
         <section className="section section--tint">
           <div className="container">
             <div className="section__head">
               <h2>함께 보면 좋은 상품</h2>
             </div>
             <div className="product-grid">
-              {relatedProducts.map((p) => (
+              {related.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>
@@ -456,7 +545,15 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
         </section>
       )}
 
-      {recipe && <RecipeDialog key={recipe} slug={product.id} title={recipe} onClose={() => setRecipe(null)} />}
+      {recipe && (
+        <RecipeDialog
+          key={recipe}
+          slug={product.id}
+          title={recipe}
+          preset={preview ? previewRecipes.find((r) => r.title === recipe) : undefined}
+          onClose={() => setRecipe(null)}
+        />
+      )}
 
       {toast && (
         <div className="toast" role="status">
@@ -464,5 +561,20 @@ export default function ProductDetailView({ product, detail, farmer, seller, rev
         </div>
       )}
     </>
+  )
+  if (!preview) return page
+
+  // 미리보기: 섹션 이동(#desc 등)은 미리보기 안에서만 움직이고(주소 그대로), 다른 화면·전화 링크는 막습니다.
+  const stayHere = (e) => {
+    const link = e.target.closest?.('a[href]')
+    if (!link) return
+    e.preventDefault()
+    const hash = link.getAttribute('href')
+    if (hash.startsWith('#')) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }
+  return (
+    <div className="detail-preview" onClickCapture={stayHere}>
+      {page}
+    </div>
   )
 }

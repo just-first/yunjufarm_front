@@ -3,7 +3,8 @@
 import { useCart } from './cart.js'
 
 // 찜(하트) 버튼. 상품 카드 사진 위(overlay)나 상품 상세 구매 버튼 옆(labeled)에 씁니다.
-export default function WishButton({ productId, name, variant = 'overlay' }) {
+// disabled: 생산자 센터 미리보기처럼 모양만 보여 줄 때
+export default function WishButton({ productId, name, variant = 'overlay', disabled = false }) {
   const { wish, toggleWish } = useCart()
   const on = wish.includes(productId)
 
@@ -12,6 +13,7 @@ export default function WishButton({ productId, name, variant = 'overlay' }) {
       type="button"
       className={`wish wish--${variant} ${on ? 'is-on' : ''}`}
       aria-pressed={on}
+      disabled={disabled}
       aria-label={on ? `${name} 찜 해제` : `${name} 찜하기`}
       onClick={() => toggleWish(productId)}
     >

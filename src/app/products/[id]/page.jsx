@@ -1,26 +1,12 @@
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { allProducts, getProduct } from '@/data/products.js'
-import { getProductDetail } from '@/data/productDetails.js'
-import { farmers } from '@/data/farmers.js'
 import { getProductPage } from '@/lib/catalog/productPage.js'
 import ProductDetailView from './ProductDetailView.jsx'
 
-// 상품 상세는 두 갈래입니다.
-//   1) 생산자 센터에서 올린 상품 (/products/{slug}, DB) — 저장된 값만 보여 줍니다. 비운 칸은 화면에서 빠집니다.
-//   2) src/data의 예시 상품 (/products/pear 등) — 상품 목록·메인이 아직 코드 데이터를 쓰는 동안만 남겨 둡니다.
-//      목록이 DB로 옮겨지면 이 갈래와 src/data/products.js·productDetails.js를 지우세요.
-
-export function generateStaticParams() {
-  return allProducts.map((p) => ({ id: p.id }))
-}
+// 상품 상세 (/products/{slug}). 생산자가 저장한 DB 값만 보여 줍니다. 비운 칸은 화면에서 빠집니다.
+// 재고·가격이 바뀌므로 요청 때마다 읽고, 제목(generateMetadata)과 본문은 cache()로 DB를 한 번만 읽습니다.
 
 async function load(id) {
-  const sample = getProduct(id)
-  if (sample) {
-    return { product: sample, detail: getProductDetail(sample.id), farmer: farmers.find((f) => f.crops.includes(sample.id)) ?? null }
-  }
-  // DB 상품은 재고·가격이 바뀌므로 요청 때마다 읽습니다.
   await connection()
   return getProductPage(id)
 }
@@ -32,7 +18,10 @@ export async function generateMetadata({ params }) {
   const { product } = page
   return {
     title: product.name,
-    description: [product.origin, product.summary].filter(Boolean).join(' · '),
+    // 검색 결과에 보일 설명: 생산자가 확인한 검색용 문구가 있으면 그것을, 없으면 산지·한 줄 소개
+    // ('확인 중'은 생산자가 아직 확인하지 못한 값이라 검색 설명에서는 뺍니다)
+    description:
+      product.seoDescription ?? [product.origin, product.summary].filter((v) => v && v !== '확인 중').join(' · '),
   }
 }
 

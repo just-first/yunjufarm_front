@@ -1,5 +1,5 @@
 import { handle } from '@/lib/api/handle.js'
-import { createRateLimiter } from '@/lib/api/rateLimit.js'
+import { takeQuota } from '@/lib/api/quota.js'
 import { generateProductCopy } from '@/lib/ai/productCopy.js'
 import { getSellerAccount } from '@/lib/catalog/sellerAccount.js'
 import { toRows } from '@/lib/catalog/sellerProducts.js'
@@ -13,13 +13,10 @@ import { toRows } from '@/lib/catalog/sellerProducts.js'
 //     copy: { summary, description[], taste, storage_tip, dishes[], tags[], seo_description, season, produce_item }
 //     warnings: [{ field, type: 'banned'|'number', text, message }] — 생산자에게 확인을 부탁할 곳
 
-// 한 번에 2~3원이 드는 Sonnet 호출이라 IP별로 묶습니다. 같은 입력은 서버가 저장해 둔 결과를 줍니다.
-const limited = createRateLimiter({ limit: 10, windowMs: 60_000 })
-
+// 한 번에 2원쯤 드는 Sonnet 호출이라 한도(src/lib/api/quota.js)를 둡니다. 같은 입력은 서버가 저장해 둔 결과를 줍니다.
 export const POST = handle(async (request) => {
-  if (limited(request)) {
-    return Response.json({ error: '잠시 후 다시 눌러 주세요.' }, { status: 429 })
-  }
+  const blocked = await takeQuota(request, 'copy')
+  if (blocked) return Response.json({ error: blocked }, { status: 429 })
 
   let body
   try {

@@ -4,13 +4,17 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CloseIcon } from '@/components/Icons.jsx'
 
-// 상품 상세의 요리를 누르면 뜨는 레시피 창. /api/recipes에서 받아 옵니다.
-// 처음 여는 요리는 AI가 쓰고 저장하느라 10초쯤 걸리고, 다음부터는 저장된 레시피가 바로 뜹니다.
+// 상품 상세의 요리를 누르면 뜨는 레시피 창. /api/recipes에서 저장된 레시피를 받아 옵니다.
+// 레시피는 생산자가 상품을 올릴 때 저장해 두므로 여기서는 AI를 부르지 않습니다.
+// preset: 생산자 센터 미리보기처럼 아직 저장 전인 레시피를 바로 보여 줄 때. 있으면 불러오지 않습니다.
 
-export default function RecipeDialog({ slug, title, onClose }) {
-  const [state, setState] = useState({ loading: true, recipe: null, error: '' })
+export default function RecipeDialog({ slug, title, preset, onClose }) {
+  const [state, setState] = useState(
+    preset ? { loading: false, recipe: preset, error: '' } : { loading: true, recipe: null, error: '' },
+  )
 
   useEffect(() => {
+    if (preset) return
     const controller = new AbortController()
     fetch(`/api/recipes?${new URLSearchParams({ product: slug, title })}`, { signal: controller.signal })
       .then(async (res) => {
@@ -22,15 +26,17 @@ export default function RecipeDialog({ slug, title, onClose }) {
         if (!controller.signal.aborted) setState({ loading: false, recipe: null, error: error.message })
       })
     return () => controller.abort()
-  }, [slug, title])
+  }, [slug, title, preset])
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
+    // 미리보기 창 위에서도 열리므로 닫을 때 원래 값으로 돌립니다.
+    const before = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      document.body.style.overflow = before
     }
   }, [onClose])
 
@@ -48,7 +54,7 @@ export default function RecipeDialog({ slug, title, onClose }) {
 
         {loading && (
           <p className="recipe__loading" role="status">
-            레시피를 불러오고 있어요… 처음 여는 레시피는 10초쯤 걸려요.
+            레시피를 불러오고 있어요…
           </p>
         )}
         {error && (

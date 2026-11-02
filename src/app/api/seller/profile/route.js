@@ -3,7 +3,6 @@ import { updateSellerProfile } from '@/lib/catalog/sellerAccount.js'
 
 // PATCH /api/seller/profile   판매자 정보(/seller/settings) 저장
 //   { farmerId, shopName, ceo, bizNumber, mailOrderNumber, address, contactPhone, contactEmail }
-//
 // 생산자 로그인이 붙기 전이라 누구나 부를 수 있습니다. 로그인이 생기면 세션의 판매자만 고치게 바꾸세요.
 
 export const PATCH = handle(async (request) => {

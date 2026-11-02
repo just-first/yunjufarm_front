@@ -1,5 +1,4 @@
 import { company } from '@/data/company.js'
-import { sellerProfile } from '@/data/sellerProfile.js'
 
 // 판매자 신원정보.
 //
@@ -10,10 +9,10 @@ import { sellerProfile } from '@/data/sellerProfile.js'
 // 같은 법 제20조 제1항은 중개자가 '거래 당사자가 아니라는 사실'을 미리 알리도록 합니다.
 // 고지하지 않으면 제20조의2에 따라 판매자와 연대배상 책임을 질 수 있습니다.
 //
-// seller: DB 상품은 그 상품 판매자의 seller_profiles 값. 없으면(src/data 예시 상품) 예시 판매자 정보를 씁니다.
+// seller: 그 상품 판매자의 seller_profiles 값 (DB)
 
 export default function SellerIdentity({ farmer, seller }) {
-  const s = seller ?? sellerProfile
+  const s = seller ?? {}
   const rows = [
     { label: '상호', value: s.shopName || farmer?.name },
     { label: '대표자', value: s.ceo },

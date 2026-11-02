@@ -525,11 +525,18 @@ img {
 }
 
 .mega__img {
+  display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
   transition: opacity 0.15s;
+}
+
+.mega__empty {
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .mega__card:hover .mega__img {
@@ -1334,6 +1341,44 @@ img {
   border-radius: var(--radius);
 }
 
+/* 긴 상세 이미지: 접힌 동안 앞부분만 보이고 아래를 흐리게 덮습니다. */
+.detail-long {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.detail-long.is-folded {
+  max-height: 1100px;
+  overflow: hidden;
+}
+
+.detail-long.is-folded::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 220px;
+  background: linear-gradient(to bottom, transparent, var(--cream) 85%);
+  pointer-events: none;
+}
+
+.detail-long__toggle {
+  display: flex;
+  width: min(100%, 360px);
+  margin: 16px auto 0;
+  justify-content: center;
+  background: var(--white);
+}
+
+.detail-long.is-folded .detail-long__toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
 .detail__stamp {
   position: absolute;
   top: 16px;
@@ -1568,17 +1613,28 @@ img {
   display: none;
 }
 
-/* 구매 */
-.detail__price-note {
-  margin-top: -14px;
+/* 구매: 가격 + 안내(kg당·시세·갱신일)를 한 묶음으로, 구분선은 묶음 아래 한 줄 */
+.detail__pricebox {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
+}
+
+.detail__pricebox .detail__price {
+  padding-bottom: 6px;
+  border-bottom: none;
+}
+
+.detail__price-sub {
+  margin-top: 2px;
   font-size: 0.8rem;
   color: var(--muted);
 }
 
-.detail__price:has(+ .detail__price-note) {
-  border-bottom: none;
+/* 결제 연결 전 안내: 버튼 아래 한 줄 */
+.detail__buy-note {
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 
 .detail__specs div {
@@ -1699,10 +1755,13 @@ img {
 }
 
 .detail-sec__lead {
-  margin: 28px auto 0;
-  max-width: 720px;
-  font-size: 1.08rem;
-  text-align: center;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+
+.detail-sec__lead + .detail-sec__lead {
+  margin-top: 14px;
 }
 
 .detail-sec__muted {
@@ -1724,44 +1783,93 @@ img {
   margin-bottom: 12px;
 }
 
-/* 상품 설명 */
+/* 상품 설명: 모두 왼쪽 정렬. 덩어리(글·카드·요리·정보 블록) 사이 간격은 32px로 통일 */
+#desc > * + * {
+  margin-top: 32px;
+}
+
+/* 소개 글은 읽기 좋은 폭(한 줄 40자 안팎)으로 */
+.desc-text {
+  max-width: 680px;
+}
+
+/* 맛·재배·수확 카드: 개수만큼 칸을 채웁니다(2개면 2칸, 3개면 3칸) */
 .points {
   list-style: none;
   padding: 0;
-  margin: 40px 0 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .points li {
-  padding: 24px 20px;
+  padding: 18px 20px;
   border-radius: var(--radius);
   background: var(--white);
   border: 1px solid var(--line);
-  text-align: center;
-}
-
-.points__icon {
-  width: 56px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-}
-
-.points__icon svg,
-.points__icon .ph__label {
-  display: none;
 }
 
 .points strong {
   display: block;
-  color: var(--forest);
   margin-bottom: 4px;
+  color: var(--forest);
+  font-size: 0.85rem;
 }
 
 .points p {
-  font-size: 0.92rem;
-  color: var(--muted);
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+/* 상품 설명 안의 소제목(요리·생산자 말·보관 팁)은 같은 크기 */
+.desc-dishes h3,
+.desc-block h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* 요리: 소제목 옆에 작은 안내, 그 아래 칩 */
+.desc-dishes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.desc-dishes > h3 {
+  order: 1;
+}
+
+.desc-dishes > .detail-sec__muted {
+  order: 2;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.desc-dishes > .dishes {
+  order: 3;
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+
+/* 생산자 말·보관 팁: 같은 모양의 정보 블록 */
+.desc-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.desc-block {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--leaf-faint);
+}
+
+.desc-block p {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  color: var(--forest-ink);
+  white-space: pre-line;
 }
 
 .dishes {
@@ -1779,6 +1887,22 @@ img {
   background: var(--white);
   border: 1px solid var(--line);
   font-weight: 500;
+}
+
+/* 시장 소매가 참고 (KAMIS) */
+.detail__market {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--leaf-faint);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.detail__market span {
+  margin-right: 8px;
+  font-weight: 700;
+  color: var(--forest);
 }
 
 /* 요리를 누르면 레시피 창이 열립니다 (DB 상품) */
@@ -2184,6 +2308,27 @@ img {
   font-weight: 500;
 }
 
+/* 고시 > 영양성분 */
+.notice__head {
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.notice__nutrition {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+}
+
+.notice__nutrition strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 /* 후기 */
 .review-summary {
   display: flex;
@@ -2505,6 +2650,11 @@ img {
   background: var(--white);
   border: 1px solid var(--line);
   overflow: hidden;
+}
+
+.farmer-card__media:empty {
+  aspect-ratio: 16 / 10;
+  background: var(--leaf-faint);
 }
 
 .farmer-card__media img {
@@ -3398,6 +3548,10 @@ img {
     padding-top: 48px;
   }
 
+  .detail-long.is-folded {
+    max-height: 760px;
+  }
+
   .detail-sec__split,
   .farm-story__head,
   .farm-story--empty,
@@ -3406,22 +3560,9 @@ img {
     gap: 20px;
   }
 
-  .points {
-    grid-template-columns: 1fr;
-  }
-
-  .points li {
-    display: grid;
-    grid-template-columns: 48px 1fr;
-    column-gap: 14px;
-    text-align: left;
+  .points li,
+  .desc-block {
     padding: 16px;
-  }
-
-  .points__icon {
-    grid-row: span 2;
-    width: 48px;
-    margin: 0;
   }
 
   .farm-story__photo {

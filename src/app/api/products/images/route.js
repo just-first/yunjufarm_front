@@ -1,17 +1,16 @@
 import { handle } from '@/lib/api/handle.js'
-import { createRateLimiter } from '@/lib/api/rateLimit.js'
+import { takeQuota } from '@/lib/api/quota.js'
 import { getSellerAccount } from '@/lib/catalog/sellerAccount.js'
 import { uploadProductImage } from '@/lib/catalog/productImages.js'
 
 // POST /api/products/images   multipart: file(사진), farmerId
 //   응답: { url } — 상품을 저장할 때 images: [{ slot, url }]로 함께 보냅니다.
 //
-// 생산자 로그인이 붙기 전이라 누구나 부를 수 있어 IP별로 횟수를 묶습니다.
-
-const limited = createRateLimiter({ limit: 30, windowMs: 60_000 })
+// 생산자 로그인이 붙기 전이라 누구나 부를 수 있어 횟수를 묶습니다. (src/lib/api/quota.js)
 
 export const POST = handle(async (request) => {
-  if (limited(request)) return Response.json({ error: '잠시 후 다시 올려 주세요.' }, { status: 429 })
+  const blocked = await takeQuota(request, 'upload')
+  if (blocked) return Response.json({ error: blocked }, { status: 429 })
 
   let form
   try {

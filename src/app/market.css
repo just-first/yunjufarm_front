@@ -490,6 +490,13 @@
   object-fit: cover;
 }
 
+/* 농가 사진이 없을 때 같은 높이의 빈 칸 */
+.mk-farmer__noimg {
+  display: block;
+  height: 170px;
+  background: var(--mk-tint);
+}
+
 .mk-farmer__body {
   padding: 18px 20px 20px;
   display: flex;
@@ -907,6 +914,28 @@
   color: var(--mk-red);
   font-size: 0.96rem;
   line-height: 1.6;
+}
+
+/* AI가 쓴 레시피 하나. 요리끼리 헷갈리지 않게 흰 칸으로 나눕니다. */
+.mk-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.mk-recipe > legend {
+  padding: 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.mk-recipe > .mk-link-btn {
+  align-self: flex-start;
 }
 
 .mk-choice:disabled {
@@ -1953,4 +1982,121 @@
   .mk-panel {
     padding: 20px;
   }
+}
+
+/* ── 상품 페이지 미리보기 (seller/ProductPreview.jsx) ──
+   body에 바로 그리므로 .mk 바깥입니다. 색은 .mk 변수 대신 값으로 적습니다.
+   --header-h를 위 띠 높이로 바꿔, 상품 페이지의 섹션 메뉴가 띠 바로 아래에 붙게 합니다. */
+.mk-pv {
+  --header-h: 72px;
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 실제 상품 페이지(body)와 같은 바탕색 */
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+.mk-pv__bar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--header-h);
+  padding: 0 max(16px, (100% - 1200px) / 2);
+  background: #1c2b1a;
+  color: var(--white);
+}
+
+.mk-pv__bar > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mk-pv__bar strong {
+  font-size: 1.1rem;
+}
+
+.mk-pv__bar span {
+  font-size: 0.9rem;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-pv__close {
+  flex: none;
+  min-height: 48px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 12px;
+  background: #8cc63f;
+  color: #1c2b1a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 레시피 칸 아래 '레시피 추가'·'저장된 레시피에서 고르기' */
+.mk-recipe-add {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed var(--mk-line);
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.mk-recipe-add__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mk-recipe-add__row .mk-btn {
+  flex: 1 1 160px;
+}
+
+.mk-recipe-add .mk-btn:disabled,
+.mk-recipe .mk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mk-recipe-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.mk-recipe-missing > span {
+  flex: 1 1 200px;
+  font-weight: 700;
+}
+
+.mk-preview-btn {
+  width: 100%;
+}
+
+/* 저장 버튼 줄에서는 한 줄을 다 써서 글자가 두 줄로 꺾이지 않게 */
+.mk-form__actions .mk-preview-btn {
+  flex-basis: 100%;
+}
+
+.mk-preview-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

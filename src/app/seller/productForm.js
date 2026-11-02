@@ -12,8 +12,6 @@
 //
 // 상품 상세 페이지(/products/[id])는 여기서 저장한 값만 보여 줍니다. 비운 칸은 상세에서 빠집니다.
 
-import { USE_TAGS } from '@/data/recommend.js'
-
 export const CATEGORIES = [
   { value: 'produce', label: '농산물', hint: '배·사과처럼 밭에서 거둔 그대로 파는 것' },
   { value: 'set', label: '선물세트', hint: '여러 가지를 한 상자에 담아 파는 것' },
@@ -89,16 +87,13 @@ export const PHOTO_SLOTS = [
   { slot: 'farm', label: '농장·밭' },
   { slot: 'usage', label: '먹는 모습' },
 ]
-export const PHOTO_LABELS = Object.fromEntries(PHOTO_SLOTS.map((p) => [p.slot, p.label]))
+// 상품 설명 맨 위에 통으로 보이는 세로로 긴 상세 이미지(0018). 갤러리에는 넣지 않습니다.
+// 지금은 윤주 홈페이지 상품을 옮길 때만 쓰고, 등록 화면 칸은 없습니다. 고쳐 저장해도 그대로 남습니다.
+export const DETAIL_IMAGE_SLOT = 'detail'
+export const PHOTO_LABELS = Object.fromEntries([...PHOTO_SLOTS.map((p) => [p.slot, p.label]), [DETAIL_IMAGE_SLOT, '상세 이미지']])
 
-// AI가 붙이는 태그는 이 목록에서만 고릅니다. 상추봇 추천(src/data/recommend.js)이 같은 이름으로 상품을 찾습니다.
-export const COPY_TAGS = [...new Set(['선물세트', '제철과일', '대용량', ...Object.values(USE_TAGS).flat()])]
-// '대용량'·'카페용'은 추천에서 선물·가정용 점수를 깎습니다. 업소용 가공식품에만 열어 둡니다.
-const BULK_TAGS = ['대용량', '카페용', '과일 농축액', '에이드']
-export const tagsFor = (category) =>
-  category === 'base'
-    ? COPY_TAGS.filter((t) => t !== '선물세트')
-    : COPY_TAGS.filter((t) => !BULK_TAGS.includes(t) && (category === 'set' || t !== '선물세트'))
+// AI가 붙이는 태그는 상품 종류(과일·채소·선물세트·가공식품)별 목록에서만 고릅니다. 목록: src/data/tags.js
+export { tagsFor } from '@/data/tags.js'
 
 // 농산물·선물세트 — 어르신이 직접 올리는 경로입니다. 법으로 더 묻는 건 보관법 하나뿐입니다.
 // '알려줄 점'은 상품 메모와 겹쳐 메모 한 칸으로 합쳤습니다.

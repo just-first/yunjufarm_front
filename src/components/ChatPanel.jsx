@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { allProducts, formatPrice } from '@/data/products.js'
-import { farmers } from '@/data/farmers.js'
+import { formatPrice } from '@/data/products.js'
 import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data/recommend.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
@@ -30,16 +29,16 @@ const PAGE_LABELS = {
   '/orders': '주문 내역',
 }
 
+// 답변 속 /products/{slug} 링크에 붙일 상품 이름. 채팅창을 열 때 /api/products(DB)에서 받아 채웁니다.
+const productNames = new Map()
+
 function labelOf(path) {
   const [, section, id] = path.split('/')
   if (section === 'products' && id) {
-    const product = allProducts.find((p) => p.id === id)
-    return product ? `${product.name} 보러 가기` : '상품 보러 가기'
+    const name = productNames.get(id)
+    return name ? `${name} 보러 가기` : '상품 보러 가기'
   }
-  if (section === 'people' && id) {
-    const farmer = farmers.find((f) => String(f.id) === id)
-    return farmer ? `${farmer.name} 보러 가기` : '생산자 보러 가기'
-  }
+  if (section === 'people' && id) return '생산자 보러 가기'
   return PAGE_LABELS[path] ?? '바로 가기'
 }
 
@@ -81,16 +80,19 @@ export default function ChatPanel({ onClose }) {
   const say = (...added) => setMessages((m) => [...m, ...added])
 
   // 생산자 센터에서 올린 판매 중 상품도 추천에 넣습니다. 질문에 답하는 동안 받아 두고,
-  // 못 받으면(DB 설정 없음 등) 기본 상품만으로 추천합니다.
+  // 추천 후보는 판매 중인 DB 상품뿐입니다. 채팅창을 열 때 한 번 받아 둡니다.
   const sellerRef = useRef([])
-
-  const startQuiz = () => {
+  useEffect(() => {
     fetch('/api/products')
       .then((res) => (res.ok ? res.json() : { products: [] }))
       .then(({ products }) => {
         sellerRef.current = products.map(fromSellerProduct).filter(Boolean)
+        for (const p of products) productNames.set(p.slug, p.name)
       })
       .catch(() => {})
+  }, [])
+
+  const startQuiz = () => {
     setQuiz({ step: 0, answers: {} })
     say(
       { from: 'me', text: RECOMMEND_START },
@@ -107,14 +109,16 @@ export default function ChatPanel({ onClose }) {
       return
     }
     setQuiz(null)
-    const { products, exact } = recommend(next, { products: [...allProducts, ...sellerRef.current] })
+    const { products, exact } = recommend(next, { products: sellerRef.current })
     say(
       { from: 'me', text: option.label },
       {
         from: 'bot',
-        text: exact
-          ? '고르신 조건에 맞춰 이런 상품을 추천해요!'
-          : '조건에 딱 맞는 상품이 없어서, 가장 가까운 상품을 골랐어요.',
+        text: !products.length
+          ? '아직 추천할 수 있는 판매 중인 상품이 없어요. 상품이 올라오면 다시 찾아 드릴게요.'
+          : exact
+            ? '고르신 조건에 맞춰 이런 상품을 추천해요!'
+            : '조건에 딱 맞는 상품이 없어서, 가장 가까운 상품을 골랐어요.',
         products,
       },
     )

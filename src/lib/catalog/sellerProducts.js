@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import {
   CATEGORIES,
+  DETAIL_IMAGE_SLOT,
   MAX_AMOUNT,
   MAX_OPTIONS,
   NOTE_MAX,
@@ -11,20 +12,23 @@ import {
   detailFields,
   legalFields,
   missingLegal,
-  optionLabel,
   unitBases,
 } from '@/app/seller/productForm.js'
 import { inheritedValues } from '@/data/sellerProfile.js'
 import { MODEL_ID, PROMPT_VERSION, checkCopy, cleanCopy, copySource, warningMessage } from '@/lib/ai/productCopy.js'
 import { farmerUuid } from '@/lib/db/ids.js'
 import { db, must } from '@/lib/db/supabase.js'
+import { findBannedWords } from './bannedWords.js'
 import { getSellerAccount } from './sellerAccount.js'
 import { isProductImageUrl } from './productImages.js'
+import { optionName } from './productView.js'
+import { recipeKeyOf, reviewRecipes, saveRecipes } from './recipes.js'
 
 // 생산자 센터(/seller)에서 올린 상품을 Supabase에 저장합니다.
 //   public.products · public.product_options · public.product_facts (0003_catalog.sql)
 //   public.product_images — 상품 사진 (Storage product-images 버킷의 공개 주소)
 //   public.product_copy — 손님에게 보일 소개 문구. AI(/api/products/copy)가 쓰고 생산자가 고친 것
+//   public.recipes — '이렇게 드세요' 레시피. AI(/api/products/recipes)가 쓰고 생산자가 고친 것 (원물 기준, recipes.js)
 //
 // 상품 상세 페이지와 상추봇은 여기 저장된 값만 씁니다. 상추봇은 매 질문마다 다시 읽으므로 올리자마자 답할 수 있습니다.
 //
@@ -98,14 +102,17 @@ export function missingRequiredFacts(product, facts) {
 }
 
 // 사진은 자리(slot)마다 한 장(판매하려면 1장 이상). 우리 버킷 주소만 받고, PHOTO_SLOTS 순서(대표 사진 먼저)로 정렬합니다.
+// 긴 상세 이미지(detail)는 갤러리 뒤에 둡니다.
+const IMAGE_SLOTS = [...PHOTO_SLOTS, { slot: DETAIL_IMAGE_SLOT, label: '상세 이미지' }]
+
 function toImages(productId, list, name) {
   const bySlot = new Map()
   for (const item of Array.isArray(list) ? list : []) {
-    if (PHOTO_SLOTS.some((p) => p.slot === item?.slot) && isProductImageUrl(item?.url) && !bySlot.has(item.slot)) {
+    if (IMAGE_SLOTS.some((p) => p.slot === item?.slot) && isProductImageUrl(item?.url) && !bySlot.has(item.slot)) {
       bySlot.set(item.slot, item.url)
     }
   }
-  return PHOTO_SLOTS.filter((p) => bySlot.has(p.slot)).map((p, i) => ({
+  return IMAGE_SLOTS.filter((p) => bySlot.has(p.slot)).map((p, i) => ({
     product_id: productId,
     url: bySlot.get(p.slot),
     slot: p.slot,
@@ -141,7 +148,7 @@ function toOptions(list, category, productId) {
       id: typeof o?.id === 'string' ? o.id : null,
       product_id: productId,
       // 같은 5kg라도 8~10과·11~13과처럼 구성이 다르면 다른 단위입니다. 이름에 구성을 붙여 주문 기록에도 남깁니다.
-      label: note ? `${optionLabel({ amount, unit })} (${note})` : optionLabel({ amount, unit }),
+      label: optionName({ amount, unit, note }),
       amount,
       amount_unit: unit,
       note,
@@ -217,7 +224,7 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
   if (publish && !images.length) return { error: '판매를 시작하려면 상품 사진을 1장 이상 넣어 주세요.' }
 
   const now = new Date().toISOString()
-  const copy = body?.copy ? cleanCopy(body.copy, category) : null
+  const copy = body?.copy ? cleanCopy(body.copy, category, name) : null
 
   const product = {
     id,
@@ -275,8 +282,16 @@ function copyRow(productId, copy, input, now) {
   }
 }
 
-// 생산자가 고친 문구도 다시 검사합니다. 금지 표현은 저장을 막고, 입력에 없는 숫자는 경고로 남깁니다.
+// 손님에게 보이는 글을 저장 전에 검사합니다.
+//   상품 메모: 상품 페이지 '생산자가 전하는 말'에 그대로 나가므로 금지 표현이 있으면 막습니다.
+//   소개 문구: 생산자가 고친 것도 다시 검사합니다. 금지 표현은 막고, 입력에 없는 숫자는 경고로 남깁니다.
 async function reviewCopy(rows) {
+  if (rows.facts.seller_note) {
+    const banned = await findBannedWords({ seller_note: rows.facts.seller_note }, rows.facts)
+    if (banned.length) {
+      return `상품 메모에 쓸 수 없는 표현이 있어요: ${[...new Set(banned.map((b) => b.text))].join(', ')} (상품 페이지에 그대로 보여요)`
+    }
+  }
   if (!rows.copy) return null
   const problems = await checkCopy(rows.copy, copySource(rows.product, rows.facts), rows.facts)
   const banned = [...new Set(problems.filter((p) => p.type === 'banned').map((p) => p.text))]
@@ -326,13 +341,15 @@ export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
  * @param {object} [filter]
  * @param {string | string[]} [filter.status] 지정하면 그 상태만 ('public'이면 active·soldout)
  * @param {number|string} [filter.farmerId] 지정하면 그 농가 것만 (화면 숫자 id 또는 uuid)
+ * @param {string} [filter.sellerId] 지정하면 그 판매자의 모든 농가 것 (seller_profiles.user_id)
  * @param {number} [filter.limit]
  */
-export async function listSellerProducts({ status, farmerId, limit } = {}) {
+export async function listSellerProducts({ status, farmerId, sellerId, limit } = {}) {
   const wanted = status === 'public' ? PUBLIC_STATUS : status ? [status].flat() : null
   let query = db().from('products').select(SELECT).order('created_at', { ascending: false })
   if (wanted) query = query.in('status', wanted)
   if (farmerId !== undefined) query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
+  if (sellerId) query = query.eq('seller_id', sellerId)
   if (limit) query = query.limit(limit)
   return must(await query).map(shape)
 }
@@ -350,6 +367,8 @@ export async function addSellerProduct(body) {
   if (rows.error) return rows
   const copyError = await reviewCopy(rows)
   if (copyError) return { error: copyError }
+  const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
+  if (recipes?.error) return recipes
 
   const { count } = await db().from('products').select('id', { count: 'exact', head: true })
   if (count >= MAX_PRODUCTS) {
@@ -366,6 +385,8 @@ export async function addSellerProduct(body) {
     await writeChildren(rows)
     must(await db().from('product_options').insert(rows.options.map((o) => ({ ...o, id: randomUUID() }))))
     if (status !== 'draft') must(await db().from('products').update({ status }).eq('id', rows.product.id))
+    // 레시피는 상품 행이 아니라 원물에 붙어 cascade로 안 지워지므로, 상품이 다 저장된 뒤 마지막에 넣습니다.
+    if (recipes) await saveRecipes(recipeKeyOf(rows.product), recipes)
   } catch (error) {
     await db().from('products').delete().eq('id', rows.product.id)
     const message = triggerMessage(error)
@@ -406,17 +427,22 @@ export async function editSellerProduct(id, body) {
   if (rows.error) return rows
   const copyError = await reviewCopy(rows)
   if (copyError) return { error: copyError }
+  const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
+  if (recipes?.error) return recipes
 
   const { seller_id: _seller, farmer_id: _farmer, slug: _slug, stock, status, ...fields } = rows.product
   const priceChanged = current.options.some((o) => !rows.options.some((r) => r.id === o.id && r.price === o.price))
   const patch = { ...fields, ...(priceChanged && { price_updated_at: fields.updated_at }) }
   let retired = 0
   try {
-    // 판매 시작 검사가 새 facts로 돌도록 facts를 먼저 바꾸고, 상태는 마지막에 바꿉니다.
-    must(await db().from('products').update({ ...patch, status: 'draft' }).eq('id', id))
-    await writeChildren(rows, { replace: true })
+    // 작성 중으로 저장할 때만 먼저 숨깁니다. 판매 중인 상품은 중간에 실패해도 가게에서 사라지지 않게
+    // 판매 단위·facts·사진·문구를 먼저 바꾸고, 상품 행(이름·가격·상태)은 마지막에 한 번에 바꿉니다.
+    // 판매 시작 검사 트리거는 이 마지막 update에서 새 facts로 돕니다.
+    if (status === 'draft') must(await db().from('products').update({ status: 'draft' }).eq('id', id))
     retired = await saveOptions(id, rows.options)
-    must(await db().from('products').update({ status, stock }).eq('id', id))
+    await writeChildren(rows, { replace: true })
+    must(await db().from('products').update({ ...patch, status, stock }).eq('id', id))
+    if (recipes) await saveRecipes(recipeKeyOf(rows.product), recipes)
   } catch (error) {
     const message = triggerMessage(error)
     if (message) return { error: message }
@@ -449,25 +475,35 @@ async function busyOptionIds(optionIds) {
  *
  * @returns {Promise<number>} 판매중단으로 남긴 단위 수
  */
+// 판매중단 단위의 이름 뒤에 붙이는 표시. 같은 이름(5kg)을 새 단위로 다시 쓸 수 있게 비켜 둡니다.
+// (product_options는 상품 안에서 이름이 겹치면 안 됩니다. 주문 기록은 따로 저장한 이름을 쓰므로 영향 없음)
+const RETIRED_MARK = ' (판매중단 '
+
 async function saveOptions(productId, options) {
-  const existing = must(await db().from('product_options').select('id').eq('product_id', productId))
-  const known = new Set(existing.map((o) => o.id))
-  const keep = new Set()
+  const existing = must(await db().from('product_options').select('id, label').eq('product_id', productId))
+  const known = new Map(existing.map((o) => [o.id, o.label]))
+  const keep = new Set(options.filter((o) => o.id && known.has(o.id)).map((o) => o.id))
 
-  for (const { id, ...option } of options) {
-    if (id && known.has(id)) {
-      keep.add(id)
-      must(await db().from('product_options').update(option).eq('id', id))
-    } else {
-      must(await db().from('product_options').insert({ ...option, id: randomUUID() }))
-    }
-  }
-
-  const removed = [...known].filter((oid) => !keep.has(oid))
+  // 1) 빠진 단위부터 정리합니다. 진행 중 주문이 있으면 판매중단으로 두고 이름을 비켜 두고, 없으면 지웁니다.
+  //    전에 판매중단으로 둔 단위도 여기 들어오며, 그사이 주문이 끝났으면 이번에 지워집니다.
+  const removed = [...known.keys()].filter((oid) => !keep.has(oid))
   const busy = await busyOptionIds(removed)
   const free = removed.filter((oid) => !busy.has(oid))
   if (free.length) must(await db().from('product_options').delete().in('id', free))
-  if (busy.size) must(await db().from('product_options').update({ is_active: false, stock: 0 }).in('id', [...busy]))
+  for (const oid of busy) {
+    const label = known.get(oid)
+    const retired = label.includes(RETIRED_MARK) ? label : `${label}${RETIRED_MARK}${oid.slice(0, 4)})`
+    must(await db().from('product_options').update({ is_active: false, stock: 0, label: retired }).eq('id', oid))
+  }
+
+  // 2) 남길 단위의 이름을 잠시 임시 이름으로 바꿉니다. 5kg↔10kg처럼 서로 이름을 맞바꿔도 겹치지 않게요.
+  for (const oid of keep) must(await db().from('product_options').update({ label: `__${oid}` }).eq('id', oid))
+
+  // 3) 최종 값으로 고치고, 새 단위를 넣습니다.
+  for (const { id, ...option } of options) {
+    if (id && keep.has(id)) must(await db().from('product_options').update(option).eq('id', id))
+    else must(await db().from('product_options').insert({ ...option, id: randomUUID() }))
+  }
   return busy.size
 }
 

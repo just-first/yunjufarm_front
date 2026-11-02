@@ -1,32 +1,29 @@
 import { notFound } from 'next/navigation'
-import { farmers } from '@/data/farmers.js'
-import { getProduct } from '@/data/products.js'
-import { getProductDetail } from '@/data/productDetails.js'
+import { connection } from 'next/server'
+import { getFarmerStore } from '@/lib/catalog/storefront.js'
 import FarmerStore from './FarmerStore.jsx'
 import '../../market.css'
 
-const getFarmer = (id) => farmers.find((f) => String(f.id) === id)
+// 농가 상점 (/people/1). 농가 소개와 상품은 DB 값입니다. (src/lib/catalog/storefront.js)
 
-export function generateStaticParams() {
-  return farmers.map((f) => ({ id: String(f.id) }))
+async function load(id) {
+  await connection()
+  return getFarmerStore(id).catch(() => null)
 }
 
 export async function generateMetadata({ params }) {
   const { id } = await params
-  const farmer = getFarmer(id)
-  if (!farmer) return { title: '생산자를 찾을 수 없습니다' }
-  return { title: farmer.name, description: `${farmer.region} · ${farmer.quote}` }
+  const store = await load(id)
+  if (!store) return { title: '생산자를 찾을 수 없습니다' }
+  const { farmer } = store
+  return { title: farmer.name, description: [farmer.region, farmer.quote].filter(Boolean).join(' · ') }
 }
 
 export default async function FarmerStorePage({ params }) {
   const { id } = await params
-  const farmer = getFarmer(id)
-  if (!farmer) notFound()
+  const store = await load(id)
+  if (!store) notFound()
 
-  const items = farmer.crops
-    .map(getProduct)
-    .filter(Boolean)
-    .map((product) => ({ product, soldOut: getProductDetail(product.id).stock === 0 }))
-
-  return <FarmerStore farmer={farmer} items={items} />
+  const items = store.products.map((product) => ({ product, soldOut: product.soldOut }))
+  return <FarmerStore farmer={store.farmer} items={items} />
 }

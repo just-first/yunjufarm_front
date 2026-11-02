@@ -1,176 +1,136 @@
 import Link from 'next/link'
-import { products } from '@/data/products.js'
-import { getProductDetail } from '@/data/productDetails.js'
-import { farmers } from '@/data/farmers.js'
+import { connection } from 'next/server'
 import { currentMonth, isInSeason, todayIndex } from '@/data/season.js'
-import { dishPhotoOf, recipesOf } from '@/data/recipes.js'
-import HeroSlider from '@/components/HeroSlider.jsx'
-import { CONCENTRATE_DESC, concentrates } from '@/data/concentrates.js'
-import { JUICE_DESC, juices } from '@/data/juices.js'
 import { formatPrice } from '@/data/products.js'
+import HeroSlider from '@/components/HeroSlider.jsx'
 import MarketCard from '@/components/MarketCard.jsx'
-import WishButton from '@/components/WishButton.jsx'
+import { listRecipesWithPhoto, listShowcaseFarmers, listStoreProducts } from '@/lib/catalog/storefront.js'
 import './market.css'
 
-// 이달의 제철상품이 달이 바뀌면 갱신되도록 한 시간마다 다시 그립니다.
-export const revalidate = 3600
+// 메인 화면. 상품·농가·레시피는 모두 DB 값입니다. (src/lib/catalog/storefront.js)
+// 생산자가 올리거나 품절로 바꾸면 바로 보여야 하므로 요청마다 새로 읽습니다.
 
-const farmerOf = (productId) => farmers.find((f) => f.crops.includes(productId)) ?? null
+const MAX_CARDS = 8
+const inSeason = (p, month) => isInSeason({ season: p.season ?? '' }, month)
 
-// 윤주가 직접 만드는 가공품(농축액·과일즙) 카드. whiteBg는 흰 배경 제품 사진이 잘리지 않게 전체를 보여줍니다.
-function YunjuCard({ item, whiteBg = false }) {
-  return (
-    <article className="mk-card">
-      <Link
-        href={`/products/${item.id}`}
-        className={`mk-card__media ${whiteBg ? 'mk-card__media--product' : ''}`}
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        <img src={item.image} alt="" loading="lazy" />
-      </Link>
-      <WishButton productId={item.id} name={item.name} />
-      <span className="mk-card__farmer">윤주(주)농업회사법인</span>
-      <h3>
-        <Link href={`/products/${item.id}`}>{item.name}</Link>
-      </h3>
-      <p className="mk-card__summary">{item.summary}</p>
-      <p className="mk-card__price">
-        {formatPrice(item.price)} <span className="mk-card__unit">/ {item.unit}</span>
-      </p>
-    </article>
-  )
-}
-
-// 큰 화면 3장: 소개 / 오늘의 추천 상품 / 오늘의 추천 레시피.
-// 추천 상품은 이달의 제철상품 안에서 날짜마다 돌아가며 고릅니다.
-// 레시피는 완성 요리 사진이 있는 요리만 고릅니다. 제철 재료 요리를 먼저 찾고, 없으면 다른 재료 요리에서 고릅니다.
-// 사진 있는 요리가 하나도 없으면 레시피 장은 빼고 2장만 보여줍니다.
-function heroSlides(seasonal) {
+// 큰 화면: 소개 / 오늘의 추천 상품 / 오늘의 추천 레시피.
+// 추천 상품은 사진이 있는 판매 중 상품 중 제철 상품을 먼저, 날짜마다 돌아가며 고릅니다.
+// 레시피는 완성 사진이 있는 레시피 중 그 원물 상품이 판매 중인 것만 고릅니다. 없으면 그 장은 뺍니다.
+function heroSlides(products, recipes, month) {
   const slides = [{ kind: 'intro' }]
   const day = todayIndex()
-  const sellerOf = (p) => farmerOf(p.id)?.name ?? p.origin
+  const onSale = products.filter((p) => !p.soldOut && p.image)
+  const seasonal = onSale.filter((p) => inSeason(p, month))
+  const picks = seasonal.length ? seasonal : onSale
 
-  if (seasonal.length > 0) {
-    const pick = seasonal[day % seasonal.length]
-    slides.push({ kind: 'pick', product: pick, seller: sellerOf(pick), price: formatPrice(pick.price) })
+  if (picks.length) {
+    const pick = picks[day % picks.length]
+    slides.push({ kind: 'pick', product: pick, seller: pick.farmer.name, price: formatPrice(pick.price) })
   }
 
-  const dishesWithPhoto = (list) =>
-    list.flatMap((product) => recipesOf(product).filter(dishPhotoOf).map((dish) => ({ product, dish })))
-  const inSeason = dishesWithPhoto(seasonal)
-  const pool = inSeason.length > 0 ? inSeason : dishesWithPhoto(products)
-  if (pool.length > 0) {
-    const { product, dish } = pool[day % pool.length]
-    slides.push({ kind: 'recipe', product, seller: sellerOf(product), dish, photo: dishPhotoOf(dish) })
+  const pool = recipes
+    .map((r) => ({ recipe: r, product: onSale.find((p) => p.produceItem === r.produce_item) }))
+    .filter((x) => x.product)
+  if (pool.length) {
+    const { recipe, product } = pool[day % pool.length]
+    slides.push({ kind: 'recipe', product, seller: product.farmer.name, dish: recipe.title, photo: recipe.image_url })
   }
   return slides
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  await connection()
   const month = currentMonth()
-  const seasonal = products.filter((p) => isInSeason(p, month))
+  const [products, recipes] = await Promise.all([listStoreProducts().catch(() => []), listRecipesWithPhoto().catch(() => [])])
+  // 상품이 있는 농가만 소개합니다.
+  const farmers = await listShowcaseFarmers(products).catch(() => [])
+
+  // 제철 상품이 없으면 새로 들어온 상품을 대신 보여 줍니다. 가공식품은 아래 칸에 따로 모읍니다.
+  const fresh = products.filter((p) => p.category !== 'base')
+  const seasonal = fresh.filter((p) => inSeason(p, month))
+  const featured = seasonal.length ? seasonal : fresh
+  const processed = products.filter((p) => p.category === 'base')
 
   return (
     <div className="mk">
       <section className="mk-hero mk-wrap">
         <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
-        <HeroSlider slides={heroSlides(seasonal)} />
+        <HeroSlider slides={heroSlides(products, recipes, month)} />
       </section>
 
       <section id="season" className="mk-section mk-wrap">
         <div className="mk-head">
           <div>
-            <p className="mk-head__eyebrow">SEASONAL PICK</p>
-            <h2>이달의 제철상품</h2>
-            <p className="mk-head__desc">{month}월에 가장 맛있는 농산물이에요.</p>
+            <p className="mk-head__eyebrow">{seasonal.length ? 'SEASONAL PICK' : 'NEW'}</p>
+            <h2>{seasonal.length ? '이달의 제철상품' : '새로 들어온 상품'}</h2>
+            <p className="mk-head__desc">
+              {seasonal.length ? `${month}월에 가장 맛있는 농산물이에요.` : '생산자가 직접 올린 상품이에요.'}
+            </p>
           </div>
           <Link href="/products" className="mk-more">
             전체 보기 →
           </Link>
         </div>
-        {seasonal.length > 0 ? (
+        {featured.length > 0 ? (
           <div className="mk-grid">
-            {seasonal.map((p) => (
-              <MarketCard
-                key={p.id}
-                product={p}
-                farmer={farmerOf(p.id)}
-                badge={p.origin}
-                soldOut={getProductDetail(p.id).stock === 0}
-              />
+            {featured.slice(0, MAX_CARDS).map((p) => (
+              <MarketCard key={p.id} product={p} farmer={p.farmer} badge={p.origin} soldOut={p.soldOut} />
             ))}
           </div>
         ) : (
-          <p className="mk-empty">이번 달 제철상품을 준비하고 있어요.</p>
+          <p className="mk-empty">아직 판매 중인 상품이 없어요. 생산자가 상품을 올리면 여기에 보여요.</p>
         )}
       </section>
 
-      <section id="concentrate" className="mk-section mk-wrap">
-        <div className="mk-head">
-          <div>
-            <p className="mk-head__eyebrow">YUNJU TOKTOK</p>
-            <h2>프리미엄 과일 농축액 베이스</h2>
-            <p className="mk-head__desc">{CONCENTRATE_DESC}</p>
-          </div>
-          <Link href="/support" className="mk-more">
-            카페·대량 구매 문의 →
-          </Link>
-        </div>
-        <div className="mk-grid mk-grid--4">
-          {concentrates.map((c) => (
-            <YunjuCard key={c.id} item={c} whiteBg />
-          ))}
-        </div>
-      </section>
-
-      <section id="juice" className="mk-section mk-wrap">
-        <div className="mk-head">
-          <div>
-            <p className="mk-head__eyebrow">YUNJU JUICE</p>
-            <h2>과일즙</h2>
-            <p className="mk-head__desc">{JUICE_DESC}</p>
-          </div>
-          <Link href="/products?q=%EA%B3%BC%EC%9D%BC%EC%A6%99" className="mk-more">
-            과일즙 전체 보기 →
-          </Link>
-        </div>
-        <div className="mk-grid mk-grid--4">
-          {juices.map((j) => (
-            <YunjuCard key={j.id} item={j} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mk-section--tint">
-        <div className="mk-wrap">
+      {processed.length > 0 && (
+        <section id="processed" className="mk-section mk-wrap">
           <div className="mk-head">
             <div>
-              <p className="mk-head__eyebrow">OUR FARMERS</p>
-              <h2>천안의 농부들</h2>
-              <p className="mk-head__desc">상점마다 농부가 직접 쓴 이야기와 상품이 있어요.</p>
+              <p className="mk-head__eyebrow">PROCESSED</p>
+              <h2>가공식품</h2>
+              <p className="mk-head__desc">농축액·과일즙처럼 만들어서 파는 상품이에요.</p>
             </div>
-            <Link href="/people" className="mk-more">
-              농부 전체 보기 →
+            <Link href="/support" className="mk-more">
+              카페·대량 구매 문의 →
             </Link>
           </div>
-          <div className="mk-grid">
-            {farmers.slice(0, 4).map((f) => (
-              <Link key={f.id} href={`/people/${f.id}`} className="mk-farmer">
-                <img src={f.image} alt="" loading="lazy" />
-                <span className="mk-farmer__body">
-                  <span className="mk-farmer__meta">
-                    {f.region} · {f.years}년째 농사
-                  </span>
-                  <strong className="mk-farmer__name">{f.name}</strong>
-                  <span className="mk-farmer__quote">“{f.quote}”</span>
-                  <span className="mk-more">상점 가기 →</span>
-                </span>
-              </Link>
+          <div className="mk-grid mk-grid--4">
+            {processed.slice(0, MAX_CARDS).map((p) => (
+              <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {farmers.length > 0 && (
+        <section className="mk-section--tint">
+          <div className="mk-wrap">
+            <div className="mk-head">
+              <div>
+                <p className="mk-head__eyebrow">OUR FARMERS</p>
+                <h2>천안의 농부들</h2>
+                <p className="mk-head__desc">상점마다 농부가 직접 쓴 이야기와 상품이 있어요.</p>
+              </div>
+              <Link href="/people" className="mk-more">
+                농부 전체 보기 →
+              </Link>
+            </div>
+            <div className="mk-grid">
+              {farmers.slice(0, 4).map((f) => (
+                <Link key={f.id} href={`/people/${f.id}`} className="mk-farmer">
+                  {f.image ? <img src={f.image} alt="" loading="lazy" /> : <span className="mk-farmer__noimg" aria-hidden="true" />}
+                  <span className="mk-farmer__body">
+                    <span className="mk-farmer__meta">{[f.region, f.years && `${f.years}년째 농사`].filter(Boolean).join(' · ')}</span>
+                    <strong className="mk-farmer__name">{f.name}</strong>
+                    {f.quote && <span className="mk-farmer__quote">“{f.quote}”</span>}
+                    <span className="mk-more">상점 가기 →</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="mk-wrap">
         <div className="mk-join">

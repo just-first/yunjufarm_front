@@ -1,14 +1,16 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Link from 'next/link'
 import { formatPrice } from '@/data/products.js'
 import MarketCard from '@/components/MarketCard.jsx'
 import LabelScanner from './LabelScanner.jsx'
 import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
-import { MARKET_ITEMS } from '@/data/marketItems.js'
+import { MARKET_GROUPS, MARKET_ITEMS } from '@/data/marketItems.js'
 import { shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
+import ProductPreview from './ProductPreview.jsx'
+import { previewPage } from './productPreview.js'
 import {
   CATEGORIES,
   PHOTO_SLOTS,
@@ -51,6 +53,65 @@ const toEditable = (copy) => ({
 })
 const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
 const EMPTY_COPY = toEditable({})
+
+// '이렇게 드세요' 칸의 요리 이름들. 레시피는 이 요리마다 하나씩, 3개까지입니다. (서버 cleanCopy와 같은 30자)
+const MAX_RECIPES = 3
+const DISH_MAX = 30
+const dishesOf = (copy) =>
+  [...new Set((copy?.dishes ?? '').split(/[,\n]/).map((d) => d.trim().slice(0, DISH_MAX)).filter(Boolean))].slice(0, MAX_RECIPES)
+// 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
+const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
+/**
+ * 요리를 '이렇게 드세요'에 넣은 소개 문구. 이미 있으면 그대로, 3개가 차 있으면 레시피 없는 요리 자리에 넣습니다.
+ * 레시피는 이 칸의 요리만 저장되므로(서버 reviewRecipes) 새 레시피의 요리는 꼭 여기 들어가야 합니다. 넣을 자리가 없으면 null
+ */
+function withDish(copy, dish, recipeTitles) {
+  const list = dishesOf(copy)
+  if (list.includes(dish)) return copy
+  if (list.length < MAX_RECIPES) return { ...copy, dishes: [...list, dish].join(', ') }
+  const at = list.findIndex((d) => !recipeTitles.includes(d))
+  return at < 0 ? null : { ...copy, dishes: list.map((d, i) => (i === at ? dish : d)).join(', ') }
+}
+const DIFFICULTIES = ['쉬움', '보통', '어려움']
+
+// 레시피(배열)를 고치기 쉬운 글자로: 재료는 한 줄에 '재료 분량', 만드는 법은 한 줄에 한 단계
+// uid: 화면에서 레시피를 가리키는 값(요리 이름은 바꿀 수 있어서). edited: 생산자가 고쳤거나 직접 쓴 것.
+// from: DB에 저장된 레시피를 불러온 것 { key(원물 키), source } — 고치지 않으면 저장 때 다시 보내지 않습니다.
+// own: '직접 쓰기'로 만든 것(요리 이름을 고칠 수 있음)
+let lastUid = 0
+const recipeToEditable = (r, from = null) => ({
+  uid: (lastUid += 1),
+  title: r.title,
+  summary: r.summary ?? '',
+  cook_minutes: r.cook_minutes ? String(r.cook_minutes) : '',
+  difficulty: r.difficulty ?? '',
+  ingredients: (r.ingredients ?? []).map((i) => `${i.name} ${i.amount}`.trim()).join('\n'),
+  steps: (r.steps ?? []).join('\n'),
+  image_url: r.image_url ?? null,
+  edited: false,
+  own: false,
+  from,
+})
+const emptyRecipe = (title) => ({ ...recipeToEditable({ title }), edited: true, own: true })
+const linesOf = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean)
+// '재료 분량' 한 줄 → { name, amount }. 이름('설탕 또는 꿀')과 분량('한 줌(약 100g)') 모두 띄어쓰기가 있을 수 있어,
+// 둘째 칸부터 숫자·'약간'·'한' 같은 말로 시작하는 칸을 분량의 시작으로 봅니다. 없으면 마지막 칸이 분량입니다.
+const AMOUNT_START = /^([0-9½¼¾⅓⅔]|약|한|두|세|네|반|조금|적당|취향|넉넉|살짝|소량)/
+function splitIngredient(line) {
+  const words = line.split(/\s+/)
+  if (words.length < 2) return { name: line, amount: '' }
+  const at = words.findIndex((w, i) => i > 0 && AMOUNT_START.test(w))
+  const cut = at > 0 ? at : words.length - 1
+  return { name: words.slice(0, cut).join(' '), amount: words.slice(cut).join(' ') }
+}
+const recipeToSaved = (r) => ({
+  title: r.title,
+  summary: r.summary,
+  cook_minutes: toPrice(r.cook_minutes) || null,
+  difficulty: r.difficulty || null,
+  ingredients: linesOf(r.ingredients).map(splitIngredient),
+  steps: linesOf(r.steps),
+})
 
 // 소개 문구에 들어가는 입력. 이게 바뀌면 'AI로 다시 쓰기'를 안내합니다. 가격·수량·사진은 문구에 안 쓰므로 뺍니다.
 const copyKeyOf = (form, legal, details) =>
@@ -162,6 +223,17 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const [copyLoading, setCopyLoading] = useState(false)
   const [copyError, setCopyError] = useState('')
   const copyRequest = useRef(null)
+  // AI 레시피(고칠 수 있는 글자). savedRecipeTitles: '고치기'로 불러온 저장된 레시피 — 빼고 저장하면 DB에서도 지웁니다.
+  const [recipes, setRecipes] = useState([])
+  const [savedRecipeTitles, setSavedRecipeTitles] = useState([])
+  const [recipeLoading, setRecipeLoading] = useState(false) // false | 'load'(저장된 것 불러오기) | 'write'(AI가 쓰는 중)
+  const [recipeError, setRecipeError] = useState('')
+  const recipeRequest = useRef(null)
+  const [recipeWriting, setRecipeWriting] = useState([]) // 지금 쓰고 있는 요리 이름
+  const [adding, setAdding] = useState(null) // '레시피 추가' 칸 { name, error } (null이면 닫힘)
+  const [savedList, setSavedList] = useState(null) // '저장된 레시피에서 고르기' { loading } | { error } | { key, recipes }
+  const [previewing, setPreviewing] = useState(false)
+  const closePreview = useCallback(() => setPreviewing(false), [])
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const formRef = useRef(null)
@@ -205,6 +277,16 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const inherited = inheritedValues(profile, farmer)
   const missing = [...missingLegal(form.category, legal), ...(Object.keys(photos).length ? [] : ['상품 사진 1장'])]
   const canPublish = !missing.length && form.name.trim() && optionsOk
+
+  const dishes = dishesOf(copy)
+  const missingDishes = dishes.filter((d) => !recipes.some((r) => r.title === d))
+  // 레시피는 원물(시세 비교 농산물, 없으면 상품 이름) 기준으로 저장됩니다. 서버 recipeKeyOf와 같은 값
+  const recipeKey = (form.category !== 'base' && copy?.produce_item) || form.name.trim()
+  const recipesFull = recipes.length >= MAX_RECIPES
+  const canAskAI = Boolean(form.name.trim()) && optionsOk
+  // 3개가 다 찬 '이렇게 드세요'에 새 요리를 넣으면 이 요리(레시피 없는 것) 자리에 들어갑니다.
+  const replaceable = dishes.length >= MAX_RECIPES ? missingDishes[0] : null
+  const pickable = (savedList?.recipes ?? []).filter((s) => s.title.length <= DISH_MAX && !recipes.some((r) => r.title === s.title))
 
   const copyKey = copyKeyOf(form, legal, details)
   const copyStale = Boolean(copy && copyMeta && copyMeta.key !== copyKey)
@@ -251,9 +333,10 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setPhotos(next)
   }
 
-  // ── AI 소개 문구: '채우기'를 누를 때만 부릅니다 ──
+  // ── AI 소개 문구: '채우기'를 누를 때만 부릅니다. 문구가 오면 그 요리들의 레시피도 바로 이어서 씁니다 ──
   const fillCopy = async () => {
-    if (copy && copyMeta?.edited && !window.confirm('직접 고친 소개 문구가 새로 쓰여요. 계속할까요?')) return
+    const lost = [copy && copyMeta?.edited && '소개 문구', recipes.some((r) => r.edited) && '레시피'].filter(Boolean)
+    if (lost.length && !window.confirm(`직접 고친 ${lost.join('와 ')}가 새로 쓰여요. 계속할까요?`)) return
     copyRequest.current?.abort()
     const controller = new AbortController()
     copyRequest.current = controller
@@ -274,8 +357,14 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
       setCopyError(data?.error ?? 'AI가 문구를 쓰지 못했어요. 잠시 후 다시 눌러 주세요.')
       return
     }
-    setCopy(toEditable(data.copy))
+    const next = toEditable(data.copy)
+    setCopy(next)
     setCopyMeta({ key, sourceHash: data.sourceHash, generatedAt: data.generatedAt, warnings: data.warnings, edited: false })
+    // 레시피도 새 요리에 맞춰 다시 씁니다. (같은 원물·요리로 저장된 레시피가 있으면 서버가 AI 없이 그것을 줍니다)
+    setRecipes([])
+    setAdding(null)
+    setSavedList(null)
+    if (dishesOf(next).length) writeRecipes(dishesOf(next), next)
   }
   const writeCopyMyself = () => {
     setCopy(EMPTY_COPY)
@@ -287,14 +376,135 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setCopyMeta({ ...copyMeta, edited: true })
   }
   const setCopyValue = (key) => (e) => editCopy({ [key]: e.target.value })
+  // 지금 상품 종류·원물에 맞는 태그만 셉니다. 원물을 바꿔 목록에서 빠진 태그는 세지 않고 다음에 고칠 때 버립니다.
+  // (저장할 때 서버도 같은 기준으로 뺍니다)
+  const tagOptions = copy ? tagsFor(form.category, { produce: copy.produce_item, name: form.name }) : []
+  const shownTags = copy ? copy.tags.filter((t) => tagOptions.includes(t)) : []
   const toggleTag = (tag) => {
-    const tags = copy.tags.includes(tag) ? copy.tags.filter((t) => t !== tag) : [...copy.tags, tag].slice(0, MAX_TAGS)
+    const tags = shownTags.includes(tag) ? shownTags.filter((t) => t !== tag) : [...shownTags, tag].slice(0, MAX_TAGS)
     editCopy({ tags })
+  }
+
+  // ── 레시피: 요리(titles)마다 서버에 부탁합니다. 같은 원물·요리로 저장된 레시피가 있으면 그것을, 없으면 AI가 씁니다.
+  //    fresh면 저장된 것을 쓰지 않고 AI가 새로 씁니다('AI로 다시 쓰기'). 비용 한도는 서버가 요리마다 셉니다. ──
+  const writeRecipes = async (titles, c = copy, { fresh = false } = {}) => {
+    recipeRequest.current?.abort()
+    const controller = new AbortController()
+    recipeRequest.current = controller
+    setRecipeLoading('write')
+    setRecipeWriting(titles)
+    setRecipeError('')
+
+    const res = await fetch('/api/products/recipes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload({ copy: toSaved(c), dishes: titles, fresh })),
+      signal: controller.signal,
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (controller.signal.aborted) return
+    setRecipeLoading(false)
+    setRecipeWriting([])
+    if (!res?.ok || !data?.recipes) {
+      setRecipeError(data?.error ?? 'AI가 레시피를 쓰지 못했어요. 잠시 후 다시 눌러 주세요.')
+      return
+    }
+    const incoming = data.recipes
+      .map((r) => recipeToEditable(r, r.source ? { key: data.key, source: r.source } : null))
+      .sort((a, b) => titles.indexOf(a.title) - titles.indexOf(b.title))
+    // 같은 요리의 레시피는 그 자리에서 바꾸고, 새 요리는 뒤에 붙입니다.
+    setRecipes((list) => [
+      ...list.map((r) => incoming.find((n) => n.title === r.title) ?? r),
+      ...incoming.filter((n) => !list.some((r) => r.title === n.title)),
+    ])
+    if (data.failed?.length) {
+      setRecipeError(`${data.failed.map((f) => `‘${f.title}’`).join(', ')} 레시피는 쓰지 못했어요. ${data.failed[0].error}`)
+    }
+  }
+  const rewriteRecipe = (r) => {
+    if (r.edited && !window.confirm(`직접 고친 ‘${r.title}’ 레시피가 새로 쓰여요. 계속할까요?`)) return
+    writeRecipes([r.title], copy, { fresh: true })
+  }
+  const writeMyself = (title) => setRecipes((list) => [...list, emptyRecipe(title)])
+  const editRecipe = (uid, patch) => setRecipes((list) => list.map((r) => (r.uid === uid ? { ...r, ...patch, edited: true } : r)))
+  const removeRecipe = (uid) => setRecipes((list) => list.filter((r) => r.uid !== uid))
+  // 직접 쓴 레시피의 요리 이름을 바꾸면 '이렇게 드세요'의 이름도 같이 바꿉니다. 못 바꾸면 false
+  const renameRecipe = (r, text) => {
+    const title = dishName(text)
+    if (!title || title === r.title) return false
+    if (recipes.some((x) => x.uid !== r.uid && x.title === title)) {
+      window.alert(`‘${title}’ 레시피가 이미 있어요. 다른 이름을 적어 주세요.`)
+      return false
+    }
+    const list = dishesOf(copy)
+    if (list.includes(r.title)) editCopy({ dishes: [...new Set(list.map((d) => (d === r.title ? title : d)))].join(', ') })
+    editRecipe(r.uid, { title })
+    return true
+  }
+
+  // '레시피 추가': 새 요리를 '이렇게 드세요'에 넣고, 직접 쓰거나 AI에게 맡깁니다.
+  const addRecipe = (withAI) => {
+    const title = dishName(adding?.name)
+    const fail = (error) => setAdding({ ...adding, error })
+    if (!title) return fail('요리 이름을 적어 주세요.')
+    if (recipes.some((r) => r.title === title)) return fail('이미 레시피가 있는 요리예요.')
+    const next = withDish(copy, title, recipes.map((r) => r.title))
+    if (!next) return fail(`레시피는 ${MAX_RECIPES}개까지예요. 하나를 빼고 넣어 주세요.`)
+    if (next !== copy) editCopy({ dishes: next.dishes })
+    setAdding(null)
+    if (withAI) writeRecipes([title], next)
+    else writeMyself(title)
+  }
+
+  // '저장된 레시피에서 고르기': 이 원물로 저장된 레시피(다른 상품·관리자 것 포함)를 골라 넣습니다. AI 비용이 들지 않습니다.
+  const openSaved = async () => {
+    setAdding(null)
+    setSavedList({ loading: true })
+    const res = await fetch(`/api/products/recipes?${new URLSearchParams({ produce: recipeKey })}`).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (!res?.ok || !data?.recipes) {
+      setSavedList({ error: '저장된 레시피를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.' })
+      return
+    }
+    setSavedList({ key: data.key, recipes: data.recipes })
+  }
+  const pickSaved = (saved) => {
+    const next = withDish(copy, saved.title, recipes.map((r) => r.title))
+    if (!next) return
+    if (next !== copy) editCopy({ dishes: next.dishes })
+    setRecipes((list) => [...list, recipeToEditable(saved, { key: savedList.key, source: saved.source })])
+    setSavedList(null)
+  }
+
+  // 고치는 상품의 요리로 저장된 레시피를 불러옵니다. 못 불러오면 저장 때 레시피를 건드리지 않습니다.
+  const loadRecipes = async (productId) => {
+    const controller = new AbortController()
+    recipeRequest.current = controller
+    setRecipeLoading('load')
+    const res = await fetch(`/api/products/recipes?product=${productId}`, { signal: controller.signal }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (controller.signal.aborted) return
+    setRecipeLoading(false)
+    if (!res?.ok || !data?.recipes) {
+      setRecipeError('저장된 레시피를 불러오지 못했어요. 새로고침 후 다시 ‘고치기’를 눌러 주세요.')
+      return
+    }
+    setRecipes(data.recipes.map((r) => recipeToEditable(r, { key: data.key, source: 'ai' })))
+    setSavedRecipeTitles(data.recipes.map((r) => r.title))
   }
 
   // ── 폼 비우기 · 고치기 ──
   const reset = () => {
     copyRequest.current?.abort()
+    recipeRequest.current?.abort()
+    setRecipes([])
+    setSavedRecipeTitles([])
+    setRecipeLoading(false)
+    setRecipeError('')
+    setRecipeWriting([])
+    setAdding(null)
+    setSavedList(null)
+    setPreviewing(false)
     setForm(emptyValues())
     setLegal({})
     setDetails({})
@@ -320,6 +530,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setCopyMeta(next.copyMeta)
     setEditing(product.id)
     setDone(null)
+    loadRecipes(product.id)
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -332,12 +543,24 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     if (!form.name.trim() || !optionsOk) return
     if (publish && missing.length) return
 
+    // '이렇게 드세요'에 남은 요리의 레시피만 저장하고, 불러왔다가 뺀 레시피는 지웁니다.
+    // 저장된 레시피를 고치지 않고 그대로 쓴 것은 다시 보내지 않습니다(같은 원물이면 상품 페이지에 이미 보임).
+    const kept = recipes.filter((r) => dishes.includes(r.title))
+    const changed = kept.filter((r) => r.edited || r.from?.key !== recipeKey)
+    const empty = changed.find((r) => !linesOf(r.steps).length)
+    if (empty) {
+      setSaveError(`‘${empty.title}’ 레시피의 만드는 법을 한 줄 이상 적어 주세요. 안 넣으려면 ‘이 레시피 빼기’를 눌러 주세요.`)
+      return
+    }
+
     setSaving(true)
     const body = payload({
       publish,
       ...(copy && {
         copy: { ...toSaved(copy), sourceHash: copyMeta?.sourceHash, generatedAt: copyMeta?.generatedAt, edited: copyMeta?.edited },
       }),
+      recipes: changed.map(recipeToSaved),
+      removedRecipes: savedRecipeTitles.filter((t) => !kept.some((r) => r.title === t)),
     })
     const res = await fetch(editing ? `/api/products/${editing}` : '/api/products', {
       method: editing ? 'PUT' : 'POST',
@@ -654,12 +877,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                 <div className="mk-ai__head">
                   <div>
                     <strong id="ai-copy-title">손님에게 보일 소개</strong>
-                    <p>위 내용을 다 적고 ‘AI로 채우기’를 누르면 소개 문구·태그·제철을 채워 드려요. 읽어 보고 고쳐 주세요.</p>
+                    <p>위 내용을 다 적고 ‘AI로 채우기’를 누르면 소개 문구·태그·제철과 요리 레시피를 채워 드려요. 읽어 보고 고쳐 주세요.</p>
                   </div>
                   <button
                     type="button"
                     className="mk-btn mk-btn--outline"
-                    disabled={copyLoading || !form.name.trim() || !optionsOk}
+                    disabled={copyLoading || Boolean(recipeLoading) || !canAskAI}
                     onClick={fillCopy}
                   >
                     {copy ? 'AI로 다시 쓰기' : 'AI로 채우기'}
@@ -719,16 +942,16 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                     </div>
                     <div className="mk-field">
                       <span className="mk-field__label" id="copy-tags">
-                        태그 ({copy.tags.length}/{MAX_TAGS})
+                        태그 ({shownTags.length}/{MAX_TAGS})
                       </span>
                       <div className="mk-choices" role="group" aria-labelledby="copy-tags">
-                        {tagsFor(form.category).map((t) => (
+                        {tagOptions.map((t) => (
                           <button
                             key={t}
                             type="button"
                             className="mk-choice"
-                            aria-pressed={copy.tags.includes(t)}
-                            disabled={!copy.tags.includes(t) && copy.tags.length >= MAX_TAGS}
+                            aria-pressed={shownTags.includes(t)}
+                            disabled={!shownTags.includes(t) && shownTags.length >= MAX_TAGS}
                             onClick={() => toggleTag(t)}
                           >
                             {t}
@@ -745,22 +968,24 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                           <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
                         </div>
                         <div className="mk-field">
-                          <span className="mk-field__label" id="copy-produce">
-                            시세 비교할 농산물
-                          </span>
-                          <div className="mk-choices" role="group" aria-labelledby="copy-produce">
-                            {[...MARKET_ITEMS.map((m) => m.produce), null].map((p) => (
-                              <button
-                                key={p ?? 'none'}
-                                type="button"
-                                className="mk-choice"
-                                aria-pressed={copy.produce_item === p}
-                                onClick={() => editCopy({ produce_item: p })}
-                              >
-                                {p ?? '해당 없음'}
-                              </button>
+                          <label htmlFor="copy-produce">시세 비교할 농산물</label>
+                          {/* 원물이 50개가 넘어 버튼 대신 종류별로 묶은 목록에서 고릅니다. AI가 먼저 골라 둡니다. */}
+                          <select
+                            id="copy-produce"
+                            value={copy.produce_item ?? ''}
+                            onChange={(e) => editCopy({ produce_item: e.target.value || null })}
+                          >
+                            <option value="">해당 없음</option>
+                            {MARKET_GROUPS.map((g) => (
+                              <optgroup key={g} label={g}>
+                                {MARKET_ITEMS.filter((m) => m.group === g).map((m) => (
+                                  <option key={m.produce} value={m.produce}>
+                                    {m.produce}
+                                  </option>
+                                ))}
+                              </optgroup>
                             ))}
-                          </div>
+                          </select>
                           <span className="mk-field__hint">상품 페이지에 시장 소매가(KAMIS)를 함께 보여 줘요.</span>
                         </div>
                       </>
@@ -768,6 +993,254 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                   </>
                 )}
               </section>
+
+              {/* 레시피는 'AI로 채우기' 뒤에 요리마다 바로 씁니다. 같은 원물·요리로 저장된 레시피가 있으면 AI 없이 그것을 불러옵니다.
+                  생산자가 읽고 고친 것을 상품과 함께 저장하고, 상품 페이지는 저장된 레시피만 보여 줍니다(손님이 누를 때 AI를 부르지 않음).
+                  안 넣어도 판매할 수 있습니다. */}
+              {copy && (
+                <section className="mk-ai" aria-labelledby="ai-recipe-title" aria-busy={Boolean(recipeLoading)}>
+                  <div className="mk-ai__head">
+                    <div>
+                      <strong id="ai-recipe-title">요리 레시피 (선택 · {MAX_RECIPES}개까지)</strong>
+                      <p>‘이렇게 드세요’의 요리마다 레시피가 들어가요. 손님이 상품 페이지에서 요리를 누르면 보여요. 안 넣어도 판매할 수 있어요.</p>
+                    </div>
+                  </div>
+
+                  {recipeLoading && (
+                    <p className="mk-ai__status" role="status">
+                      {recipeLoading === 'load'
+                        ? '저장된 레시피를 불러오고 있어요…'
+                        : `${recipeWriting.map((t) => `‘${t}’`).join(', ')} 레시피를 쓰고 있어요. 20초쯤 걸려요…`}
+                    </p>
+                  )}
+                  {recipeError && (
+                    <p className="mk-field__error" role="alert">
+                      {recipeError}
+                    </p>
+                  )}
+
+                  {/* 레시피가 없는 요리: AI가 못 썼거나, 생산자가 '이렇게 드세요'에 직접 적었거나, 레시피를 뺀 요리 */}
+                  {!recipeLoading &&
+                    missingDishes.map((d) => (
+                      <div className="mk-recipe-missing" key={d}>
+                        <span>‘{d}’ 레시피가 없어요</span>
+                        <button
+                          type="button"
+                          className="mk-btn mk-btn--outline mk-btn--sm"
+                          disabled={recipesFull || !canAskAI}
+                          onClick={() => writeRecipes([d])}
+                        >
+                          AI로 쓰기
+                        </button>
+                        <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" disabled={recipesFull} onClick={() => writeMyself(d)}>
+                          직접 쓰기
+                        </button>
+                      </div>
+                    ))}
+
+                  {recipes.map((r, i) => (
+                    <fieldset className="mk-recipe" key={r.uid}>
+                      <legend>{r.title}</legend>
+                      {!dishes.includes(r.title) && (
+                        <p className="mk-field__error">‘이렇게 드세요’에 없는 요리라 저장하지 않아요.</p>
+                      )}
+                      {r.from && !r.edited && <p className="mk-field__hint">이미 저장된 레시피를 불러왔어요. 고치지 않으면 그대로 써요.</p>}
+                      {r.own && (
+                        <div className="mk-field">
+                          <label htmlFor={`recipe-${i}-title`}>요리 이름</label>
+                          {/* 다 적고 나서(칸을 벗어날 때) 바꿉니다. 한 글자씩 바꾸면 '이렇게 드세요'의 이름이 매번 바뀌어서요. */}
+                          <input
+                            id={`recipe-${i}-title`}
+                            key={r.title}
+                            defaultValue={r.title}
+                            maxLength={DISH_MAX}
+                            onBlur={(e) => {
+                              if (!renameRecipe(r, e.target.value)) e.target.value = r.title
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key !== 'Enter') return
+                              e.preventDefault()
+                              e.currentTarget.blur()
+                            }}
+                          />
+                          <span className="mk-field__hint">‘이렇게 드세요’의 요리 이름도 같이 바뀌어요.</span>
+                        </div>
+                      )}
+                      <div className="mk-field">
+                        <label htmlFor={`recipe-${i}-summary`}>한 줄 설명</label>
+                        <input
+                          id={`recipe-${i}-summary`}
+                          maxLength={80}
+                          value={r.summary}
+                          onChange={(e) => editRecipe(r.uid, { summary: e.target.value })}
+                        />
+                      </div>
+                      <div className="mk-field">
+                        <label htmlFor={`recipe-${i}-minutes`}>걸리는 시간 (분)</label>
+                        <input
+                          id={`recipe-${i}-minutes`}
+                          inputMode="numeric"
+                          maxLength={3}
+                          value={r.cook_minutes}
+                          onChange={(e) => editRecipe(r.uid, { cook_minutes: e.target.value.replace(/[^0-9]/g, '') })}
+                          placeholder="예) 20"
+                        />
+                      </div>
+                      <div className="mk-field">
+                        <span className="mk-field__label" id={`recipe-${i}-difficulty`}>
+                          난이도
+                        </span>
+                        <div className="mk-choices" role="group" aria-labelledby={`recipe-${i}-difficulty`}>
+                          {DIFFICULTIES.map((d) => (
+                            <button
+                              key={d}
+                              type="button"
+                              className="mk-choice"
+                              aria-pressed={r.difficulty === d}
+                              onClick={() => editRecipe(r.uid, { difficulty: r.difficulty === d ? '' : d })}
+                            >
+                              {d}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mk-field">
+                        <label htmlFor={`recipe-${i}-ingredients`}>재료 (2인분)</label>
+                        <textarea
+                          id={`recipe-${i}-ingredients`}
+                          rows={5}
+                          value={r.ingredients}
+                          onChange={(e) => editRecipe(r.uid, { ingredients: e.target.value })}
+                          placeholder={'예) 배 1개\n생강 약간'}
+                        />
+                        <span className="mk-field__hint">한 줄에 하나씩 ‘재료 분량’으로 적어 주세요. 예) 배 1개</span>
+                      </div>
+                      <div className="mk-field">
+                        <label htmlFor={`recipe-${i}-steps`}>만드는 법</label>
+                        <textarea
+                          id={`recipe-${i}-steps`}
+                          rows={6}
+                          value={r.steps}
+                          onChange={(e) => editRecipe(r.uid, { steps: e.target.value })}
+                        />
+                        <span className="mk-field__hint">한 줄에 한 단계씩 적어 주세요.</span>
+                      </div>
+                      <div className="mk-recipe-add__row">
+                        <button
+                          type="button"
+                          className="mk-btn mk-btn--outline mk-btn--sm"
+                          disabled={Boolean(recipeLoading) || !canAskAI}
+                          onClick={() => rewriteRecipe(r)}
+                        >
+                          {r.own && !r.steps.trim() ? 'AI에게 맡기기' : 'AI로 다시 쓰기'}
+                        </button>
+                        <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => removeRecipe(r.uid)}>
+                          이 레시피 빼기
+                        </button>
+                      </div>
+                    </fieldset>
+                  ))}
+
+                  {adding ? (
+                    <div className="mk-recipe-add">
+                      <div className="mk-field">
+                        <label htmlFor="recipe-new-title">어떤 요리의 레시피인가요?</label>
+                        <input
+                          id="recipe-new-title"
+                          maxLength={DISH_MAX}
+                          value={adding.name}
+                          onChange={(e) => setAdding({ name: e.target.value, error: '' })}
+                          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+                          placeholder="예) 배 깍두기"
+                          aria-invalid={Boolean(adding.error)}
+                        />
+                        {adding.error && <span className="mk-field__error">{adding.error}</span>}
+                        <span className="mk-field__hint">
+                          {replaceable
+                            ? `‘이렇게 드세요’의 ‘${replaceable}’ 대신 들어가요.`
+                            : '‘이렇게 드세요’에도 같이 들어가 상품 페이지에 보여요.'}
+                        </span>
+                      </div>
+                      <div className="mk-recipe-add__row">
+                        <button type="button" className="mk-btn mk-btn--outline" onClick={() => addRecipe(false)}>
+                          직접 쓰기
+                        </button>
+                        <button
+                          type="button"
+                          className="mk-btn mk-btn--green"
+                          disabled={Boolean(recipeLoading) || !canAskAI}
+                          onClick={() => addRecipe(true)}
+                        >
+                          AI로 쓰기
+                        </button>
+                      </div>
+                      <button type="button" className="mk-link-btn" onClick={() => setAdding(null)}>
+                        그만두기
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mk-recipe-add__row">
+                      <button
+                        type="button"
+                        className="mk-btn mk-btn--outline"
+                        disabled={recipesFull || Boolean(recipeLoading)}
+                        onClick={() => {
+                          setSavedList(null)
+                          setAdding({ name: '', error: '' })
+                        }}
+                      >
+                        ＋ 레시피 추가
+                      </button>
+                      <button
+                        type="button"
+                        className="mk-btn mk-btn--outline"
+                        disabled={recipesFull || Boolean(recipeLoading) || !recipeKey}
+                        onClick={openSaved}
+                      >
+                        저장된 레시피에서 고르기
+                      </button>
+                    </div>
+                  )}
+                  {recipesFull && (
+                    <p className="mk-field__hint">레시피는 {MAX_RECIPES}개까지예요. 다른 요리를 넣으려면 먼저 ‘이 레시피 빼기’를 눌러 주세요.</p>
+                  )}
+
+                  {savedList && !adding && (
+                    <div className="mk-recipe-add">
+                      {savedList.loading && (
+                        <p className="mk-ai__status" role="status">
+                          저장된 레시피를 찾고 있어요…
+                        </p>
+                      )}
+                      {savedList.error && (
+                        <p className="mk-field__error" role="alert">
+                          {savedList.error}
+                        </p>
+                      )}
+                      {savedList.recipes &&
+                        (pickable.length ? (
+                          <>
+                            <span className="mk-field__label" id="recipe-saved">
+                              ‘{savedList.key}’ 레시피예요. 넣을 요리를 누르세요.
+                            </span>
+                            <div className="mk-choices" role="group" aria-labelledby="recipe-saved">
+                              {pickable.map((saved) => (
+                                <button key={saved.title} type="button" className="mk-choice" onClick={() => pickSaved(saved)}>
+                                  {saved.title}
+                                </button>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <p className="mk-field__hint">‘{savedList.key}’로 저장된 레시피 중 더 넣을 것이 없어요.</p>
+                        ))}
+                      <button type="button" className="mk-link-btn" onClick={() => setSavedList(null)}>
+                        닫기
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* 판매자 정보에서 가져온 값. 다시 묻지 않고 '이렇게 들어간다'만 보여줍니다. */}
               <div className="mk-legal">
@@ -796,10 +1269,19 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
               )}
 
               <div className="mk-form__actions">
-                <button type="button" className="mk-btn mk-btn--outline" onClick={save(false)} disabled={saving}>
+                <button
+                  type="button"
+                  className="mk-btn mk-btn--outline mk-preview-btn"
+                  onClick={() => setPreviewing(true)}
+                  disabled={!canAskAI || recipeLoading === 'write'}
+                >
+                  상품 페이지 미리보기
+                </button>
+                {/* AI가 레시피를 쓰는 중에 저장하면 쓰던 레시피가 사라지므로 잠시 막습니다. */}
+                <button type="button" className="mk-btn mk-btn--outline" onClick={save(false)} disabled={saving || recipeLoading === 'write'}>
                   작성 중으로 저장
                 </button>
-                <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!canPublish || saving}>
+                <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!canPublish || saving || recipeLoading === 'write'}>
                   {saving ? '저장하는 중…' : editing ? '고친 내용으로 판매하기' : '판매 시작하기'}
                 </button>
               </div>
@@ -808,6 +1290,16 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
             <aside className="mk-preview" aria-label="구매자 화면 미리보기">
               <span className="mk-preview__label">구매자에게 이렇게 보여요</span>
               <MarketCard product={preview} farmer={farmer} href={null} />
+              {/* 카드만으로는 상품 페이지 모습을 알기 어려워, 실제 상품 페이지 화면에 지금 적은 값을 넣어 띄웁니다. */}
+              <button
+                type="button"
+                className="mk-btn mk-btn--outline mk-preview-btn"
+                onClick={() => setPreviewing(true)}
+                disabled={!canAskAI || recipeLoading === 'write'}
+              >
+                상품 페이지 미리보기
+              </button>
+              {!canAskAI && <span className="mk-field__hint">상품 이름과 판매 단위·가격을 적으면 볼 수 있어요.</span>}
             </aside>
           </div>
 
@@ -862,6 +1354,29 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
           </section>
         </div>
       </div>
+
+      {previewing && (
+        <ProductPreview
+          onClose={closePreview}
+          page={previewPage({
+            form,
+            legal,
+            details,
+            photos,
+            copy,
+            dishes,
+            // 상품 페이지 레시피 창과 같은 모양. 저장된 레시피를 그대로 쓴 것은 원래 출처(관리자·공공)대로 보입니다.
+            recipes: recipes.map((r) => ({
+              ...recipeToSaved(r),
+              image_url: r.image_url,
+              source: r.from && !r.edited ? r.from.source : 'ai',
+            })),
+            farmer,
+            profile,
+            saved: editing ? items.find((it) => it.id === editing) : null,
+          })}
+        />
+      )}
     </div>
   )
 }
