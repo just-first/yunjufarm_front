@@ -27,7 +27,15 @@ export default function Footer() {
       </div>
       <div className="footer__bottom">
         <p>© {YEAR} {company.name}. All rights reserved.</p>
-        <Link href="/credits">사진 출처</Link>
+        <nav className="footer__links" aria-label="약관·방침">
+          <Link href="/policy/terms">이용약관</Link>
+          {/* 개인정보처리방침은 다른 링크와 구분되게(굵게) 표시합니다. 개인정보위 처리방침 작성지침 */}
+          <Link href="/policy/privacy">
+            <strong>개인정보처리방침</strong>
+          </Link>
+          <Link href="/policy/noemail">이메일무단수집거부</Link>
+          <Link href="/credits">사진 출처</Link>
+        </nav>
       </div>
     </footer>
   )
