@@ -2882,6 +2882,42 @@ img {
   flex-shrink: 0;
 }
 
+/* 맞춤 상품 추천: 질문 말풍선 바로 아래에 보이는 답 버튼 */
+.chat__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  /* 상추봇 아이콘(34px) + 간격(8px)만큼 띄워 말풍선과 줄을 맞춥니다. */
+  padding-left: 42px;
+}
+
+.chat__choice {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--forest);
+  background: var(--white);
+  color: var(--forest-dark);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+.chat__choice:hover {
+  background: var(--forest);
+  color: var(--white);
+}
+
+.chat__choice--stop {
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.chat__choice--stop:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
 .chat__input {
   display: flex;
   gap: 8px;
