@@ -3,6 +3,7 @@ import { listChatMessages } from '@/lib/ai/support/chatLog.js'
 import { listCachedAnswers } from '@/lib/ai/support/faqStore.js'
 import { listLatestPolicies } from '@/lib/content/policies.js'
 import { POLICY_DOCS } from '@/data/policies.js'
+import { listContent } from './content.js'
 import * as db from './mock/data.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
@@ -95,7 +96,7 @@ export async function getChatbot() {
   }
 }
 
-// 정책 문서(약관·방침)는 policies 테이블을 읽습니다. 나머지는 아직 목데이터입니다.
+// 정책 문서는 policies 테이블, 배너·섹션·공지·FAQ·설문은 각 테이블을 읽습니다. (content.js)
 const toPolicyView = (doc, latest) => ({
   id: doc.kind,
   kind: doc.kind,
@@ -109,21 +110,22 @@ const toPolicyView = (doc, latest) => ({
 export async function getContent() {
   let policies = POLICY_DOCS.map((doc) => toPolicyView(doc, null))
   let policiesError = null
-  try {
-    policies = (await listLatestPolicies()).map((doc) => toPolicyView(doc, doc.latest))
-  } catch (error) {
-    console.error('[admin] 정책 문서를 읽지 못했습니다', error.message)
-    policiesError = error.message.replace(/^Supabase: /, '')
+  let content = { banners: [], homeSections: [], notices: [], faqs: [], surveys: [] }
+  let dbError = null
+  const [policyResult, contentResult] = await Promise.allSettled([listLatestPolicies(), listContent()])
+  if (policyResult.status === 'fulfilled') {
+    policies = policyResult.value.map((doc) => toPolicyView(doc, doc.latest))
+  } else {
+    console.error('[admin] 정책 문서를 읽지 못했습니다', policyResult.reason.message)
+    policiesError = policyResult.reason.message.replace(/^Supabase: /, '')
   }
-  return {
-    banners: db.banners,
-    homeSections: db.homeSections,
-    notices: db.notices,
-    faqs: db.faqs,
-    policies,
-    policiesError,
-    surveys: db.surveys,
+  if (contentResult.status === 'fulfilled') {
+    content = contentResult.value
+  } else {
+    console.error('[admin] 콘텐츠를 읽지 못했습니다', contentResult.reason.message)
+    dbError = contentResult.reason.message.replace(/^Supabase: /, '')
   }
+  return { ...content, policies, policiesError, dbError }
 }
 
 export async function getBannedWords() {

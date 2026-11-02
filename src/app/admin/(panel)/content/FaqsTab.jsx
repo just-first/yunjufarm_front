@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { matches } from '../_ui/format.js'
 import { Badge, Drawer, Empty, SearchInput, Tabs, Toolbar } from '../_ui/ui.jsx'
-import EditorFooter from './EditorFooter.jsx'
-import { newId } from './reorder.js'
+import { send } from './api.js'
+import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 
 const CATEGORIES = ['배송', '주문', '환불', '회원', '판매자']
 
-export default function FaqsTab({ faqs, setFaqs, setFlash }) {
+export default function FaqsTab({ faqs, setFaqs, act, busy, error }) {
   const [category, setCategory] = useState('all')
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null)
@@ -26,23 +26,29 @@ export default function FaqsTab({ faqs, setFaqs, setFlash }) {
     original.answer !== editing.answer
   const valid = editing && editing.question.trim() && editing.answer.trim()
 
-  const save = () => {
-    const p = { category: editing.category, question: editing.question.trim(), answer: editing.answer.trim() }
-    if (editing.id) {
-      setFaqs((list) => list.map((f) => (f.id === editing.id ? { ...f, ...p } : f)))
-      setFlash('FAQ를 수정했습니다.')
-    } else {
-      setFaqs((list) => [...list, { id: newId('f'), ...p, order: Math.max(0, ...list.map((f) => f.order)) + 1 }])
-      setFlash('FAQ를 추가했습니다.')
-    }
-    setEditing(null)
+  const save = async () => {
+    const body = { category: editing.category, question: editing.question.trim(), answer: editing.answer.trim() }
+    const ok = await act(async () => {
+      if (editing.id) {
+        const { item } = await send(`faqs/${editing.id}`, 'PATCH', { action: 'edit', ...body })
+        setFaqs((list) => list.map((f) => (f.id === item.id ? item : f)))
+        return 'FAQ를 수정했습니다.'
+      }
+      const { item } = await send('faqs', 'POST', body)
+      setFaqs((list) => [...list, item])
+      return 'FAQ를 추가했습니다.'
+    })
+    if (ok) setEditing(null)
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!window.confirm(`'${original.question}' FAQ를 삭제할까요?`)) return
-    setFaqs((list) => list.filter((f) => f.id !== original.id))
-    setFlash('FAQ를 삭제했습니다.')
-    setEditing(null)
+    const ok = await act(async () => {
+      await send(`faqs/${original.id}`, 'DELETE')
+      setFaqs((list) => list.filter((f) => f.id !== original.id))
+      return 'FAQ를 삭제했습니다.'
+    })
+    if (ok) setEditing(null)
   }
 
   return (
@@ -104,7 +110,14 @@ export default function FaqsTab({ faqs, setFaqs, setFlash }) {
         title={editing?.id ? 'FAQ 수정' : 'FAQ 추가'}
         onClose={() => setEditing(null)}
         footer={
-          editing && <EditorFooter onDelete={original && remove} onSave={save} canSave={valid && changed} />
+          editing && (
+            <EditorFooter
+              onDelete={original && !busy && remove}
+              onSave={save}
+              canSave={valid && changed && !busy}
+              saveLabel={busy ? '저장 중…' : '저장'}
+            />
+          )
         }
       >
         {editing && (
@@ -138,6 +151,7 @@ export default function FaqsTab({ faqs, setFaqs, setFlash }) {
                 onChange={(e) => setEditing({ ...editing, answer: e.target.value })}
               />
             </label>
+            <DrawerError message={error} />
           </>
         )}
       </Drawer>

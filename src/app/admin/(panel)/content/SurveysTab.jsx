@@ -2,22 +2,26 @@
 
 import { useState } from 'react'
 import { num } from '../_ui/format.js'
-import { Badge, BarList, Drawer, Switch } from '../_ui/ui.jsx'
-import EditorFooter from './EditorFooter.jsx'
+import { Badge, BarList, Drawer, Empty, Switch } from '../_ui/ui.jsx'
+import { send } from './api.js'
+import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { newId } from './reorder.js'
 
 const TYPES = { single: '단일 선택', multiple: '복수 선택' }
 const MAX_OPTIONS = 8
 
-// 편집 중 선택지는 { key, label, count }로 들고 있어, 이름을 바꿔도 응답 수가 따라가고 지우면 함께 사라집니다.
+// 편집 중 선택지는 { key, id, label, count }로 들고 있습니다.
+// 기존 선택지는 id를 그대로 보내 이름을 바꿔도 응답 수가 따라가고, 지우면 응답도 함께 사라집니다.
 const toDraft = (s) => ({
   id: s.id,
   question: s.question,
   type: s.type,
-  options: s.options.map((label, i) => ({ key: `o${i}`, label, count: s.responses[i] ?? 0 })),
+  options: s.options.map((o) => ({ key: o.id, id: o.id, label: o.label, count: o.count })),
 })
 
-export default function SurveysTab({ surveys, setSurveys, setFlash }) {
+const newOption = () => ({ key: newId('n'), id: null, label: '', count: 0 })
+
+export default function SurveysTab({ surveys, setSurveys, act, busy, error }) {
   const [editing, setEditing] = useState(null)
 
   const original = editing?.id ? surveys.find((s) => s.id === editing.id) : null
@@ -28,34 +32,47 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
     !original ||
     original.question !== editing.question ||
     original.type !== editing.type ||
-    original.options.join('\n') !== labels.join('\n')
+    original.options.map((o) => `${o.id}:${o.label}`).join('\n') !==
+      editing.options.map((o, i) => `${o.id}:${labels[i]}`).join('\n')
 
   const setOption = (key, label) =>
     setEditing((e) => ({ ...e, options: e.options.map((o) => (o.key === key ? { ...o, label } : o)) }))
 
-  const save = () => {
-    const p = {
+  const replace = (item) => setSurveys((list) => list.map((s) => (s.id === item.id ? item : s)))
+
+  const save = async () => {
+    const body = {
       question: editing.question.trim(),
       type: editing.type,
-      options: labels,
-      responses: editing.options.map((o) => o.count),
+      options: editing.options.map((o, i) => ({ id: o.id, label: labels[i] })),
     }
-    if (editing.id) {
-      setSurveys((list) => list.map((s) => (s.id === editing.id ? { ...s, ...p } : s)))
-      setFlash('설문을 수정했습니다.')
-    } else {
-      setSurveys((list) => [...list, { id: newId('sv'), ...p, active: false }])
-      setFlash('설문을 추가했습니다. 확인 후 진행을 켜 주세요.')
-    }
-    setEditing(null)
+    const ok = await act(async () => {
+      if (editing.id) {
+        replace((await send(`surveys/${editing.id}`, 'PATCH', { action: 'edit', ...body })).item)
+        return '설문을 수정했습니다.'
+      }
+      const { item } = await send('surveys', 'POST', body)
+      setSurveys((list) => [...list, item])
+      return '설문을 추가했습니다. 확인 후 진행을 켜 주세요.'
+    })
+    if (ok) setEditing(null)
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!window.confirm(`'${original.question}' 설문을 삭제할까요? 응답 기록도 함께 사라집니다.`)) return
-    setSurveys((list) => list.filter((s) => s.id !== original.id))
-    setFlash('설문을 삭제했습니다.')
-    setEditing(null)
+    const ok = await act(async () => {
+      await send(`surveys/${original.id}`, 'DELETE')
+      setSurveys((list) => list.filter((s) => s.id !== original.id))
+      return '설문을 삭제했습니다.'
+    })
+    if (ok) setEditing(null)
   }
+
+  const toggle = (s, on) =>
+    act(async () => {
+      replace((await send(`surveys/${s.id}`, 'PATCH', { action: 'toggle', on })).item)
+      return `설문을 ${on ? '진행' : '중지'}했습니다.`
+    })
 
   return (
     <section className="admin-panel">
@@ -64,26 +81,17 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
         <button
           type="button"
           className="admin-btn admin-btn--primary"
-          onClick={() =>
-            setEditing({
-              id: null,
-              question: '',
-              type: 'single',
-              options: [
-                { key: 'n0', label: '', count: 0 },
-                { key: 'n1', label: '', count: 0 },
-              ],
-            })
-          }
+          onClick={() => setEditing({ id: null, question: '', type: 'single', options: [newOption(), newOption()] })}
         >
           + 설문 추가
         </button>
       </div>
       <p className="content-note">진행 중인 설문은 회원 마이페이지와 주문 완료 화면에 보입니다.</p>
 
+      {surveys.length === 0 && <Empty>등록된 설문이 없습니다.</Empty>}
       <div className="content-surveys">
         {surveys.map((s) => {
-          const total = s.responses.reduce((sum, n) => sum + n, 0)
+          const total = s.options.reduce((sum, o) => sum + o.count, 0)
           return (
             <article key={s.id} className="content-survey">
               <div className="content-survey__head">
@@ -95,21 +103,14 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
                   </span>
                 </div>
                 <span className="content-inline">
-                  <Switch
-                    checked={s.active}
-                    label={`${s.question} 진행`}
-                    onChange={(on) => {
-                      setSurveys((list) => list.map((x) => (x.id === s.id ? { ...x, active: on } : x)))
-                      setFlash(`설문을 ${on ? '진행' : '중지'}했습니다.`)
-                    }}
-                  />
+                  <Switch checked={s.active} label={`${s.question} 진행`} onChange={(on) => !busy && toggle(s, on)} />
                 </span>
               </div>
               <div>
                 <Badge tone={s.active ? 'green' : 'gray'}>{s.active ? '진행 중' : '중지'}</Badge>
               </div>
               <BarList
-                items={s.options.map((label, i) => ({ label, value: s.responses[i] ?? 0 }))}
+                items={s.options.map((o) => ({ label: o.label, value: o.count }))}
                 format={(n) => `${num(n)} (${total ? Math.round((n / total) * 100) : 0}%)`}
               />
               <div>
@@ -127,7 +128,14 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
         title={editing?.id ? '설문 수정' : '설문 추가'}
         onClose={() => setEditing(null)}
         footer={
-          editing && <EditorFooter onDelete={original && remove} onSave={save} canSave={valid && changed} />
+          editing && (
+            <EditorFooter
+              onDelete={original && !busy && remove}
+              onSave={save}
+              canSave={valid && changed && !busy}
+              saveLabel={busy ? '저장 중…' : '저장'}
+            />
+          )
         }
       >
         {editing && (
@@ -182,9 +190,7 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
                 type="button"
                 className="admin-btn"
                 disabled={editing.options.length >= MAX_OPTIONS}
-                onClick={() =>
-                  setEditing({ ...editing, options: [...editing.options, { key: newId('n'), label: '', count: 0 }] })
-                }
+                onClick={() => setEditing({ ...editing, options: [...editing.options, newOption()] })}
               >
                 + 선택지 추가
               </button>
@@ -193,6 +199,7 @@ export default function SurveysTab({ surveys, setSurveys, setFlash }) {
                 {duplicated && ' 같은 이름의 선택지가 있습니다.'}
               </small>
             </div>
+            <DrawerError message={error} />
           </>
         )}
       </Drawer>

@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { matches, num } from '../_ui/format.js'
+import { matches } from '../_ui/format.js'
 import { Badge, Drawer, Empty, SearchInput, Switch, Toolbar } from '../_ui/ui.jsx'
-import EditorFooter from './EditorFooter.jsx'
-import { newId } from './reorder.js'
+import { send } from './api.js'
+import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 
 const EMPTY = { id: null, title: '', pinned: false, body: '' }
 
@@ -12,39 +12,48 @@ const EMPTY = { id: null, title: '', pinned: false, body: '' }
 const sortNotices = (list) =>
   [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt))
 
-export default function NoticesTab({ notices, setNotices, setFlash }) {
+export default function NoticesTab({ notices, setNotices, act, busy, error }) {
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState(null)
 
   const visible = sortNotices(notices).filter((n) => matches(n, query, ['title']))
   const original = editing?.id ? notices.find((n) => n.id === editing.id) : null
   const changed =
-    !original ||
-    original.title !== editing.title ||
-    original.pinned !== editing.pinned ||
-    (original.body ?? '') !== editing.body
+    !original || original.title !== editing.title || original.pinned !== editing.pinned || original.body !== editing.body
   const valid = editing && editing.title.trim() && editing.body.trim()
 
-  const patch = (id, p) => setNotices((list) => list.map((n) => (n.id === id ? { ...n, ...p } : n)))
+  const replace = (item) => setNotices((list) => list.map((n) => (n.id === item.id ? item : n)))
 
-  const save = () => {
-    const p = { title: editing.title.trim(), pinned: editing.pinned, body: editing.body.trim() }
-    if (editing.id) {
-      patch(editing.id, p)
-      setFlash(`'${p.title}' 공지를 수정했습니다.`)
-    } else {
-      setNotices((list) => [...list, { id: newId('n'), ...p, views: 0, createdAt: '2026-10-24', visible: true }])
-      setFlash(`'${p.title}' 공지를 등록했습니다.`)
-    }
-    setEditing(null)
+  const save = async () => {
+    const body = { title: editing.title.trim(), pinned: editing.pinned, body: editing.body.trim() }
+    const ok = await act(async () => {
+      if (editing.id) {
+        const { item } = await send(`notices/${editing.id}`, 'PATCH', { action: 'edit', ...body })
+        replace(item)
+        return `'${item.title}' 공지를 수정했습니다.`
+      }
+      const { item } = await send('notices', 'POST', body)
+      setNotices((list) => [...list, item])
+      return `'${item.title}' 공지를 등록했습니다.`
+    })
+    if (ok) setEditing(null)
   }
 
-  const remove = () => {
+  const remove = async () => {
     if (!window.confirm(`'${original.title}' 공지를 삭제할까요?`)) return
-    setNotices((list) => list.filter((n) => n.id !== original.id))
-    setFlash(`'${original.title}' 공지를 삭제했습니다.`)
-    setEditing(null)
+    const ok = await act(async () => {
+      await send(`notices/${original.id}`, 'DELETE')
+      setNotices((list) => list.filter((n) => n.id !== original.id))
+      return `'${original.title}' 공지를 삭제했습니다.`
+    })
+    if (ok) setEditing(null)
   }
+
+  const toggle = (n, on) =>
+    act(async () => {
+      replace((await send(`notices/${n.id}`, 'PATCH', { action: 'toggle', on })).item)
+      return `'${n.title}' 공지를 ${on ? '노출로' : '숨김으로'} 바꿨습니다.`
+    })
 
   return (
     <section className="admin-panel">
@@ -63,29 +72,20 @@ export default function NoticesTab({ notices, setNotices, setFlash }) {
             <thead>
               <tr>
                 <th>제목</th>
-                <th className="admin-table__num">조회수</th>
                 <th>작성일</th>
                 <th>노출</th>
               </tr>
             </thead>
             <tbody>
               {visible.map((n) => (
-                <tr key={n.id} className="is-clickable" onClick={() => setEditing({ ...n, body: n.body ?? '' })}>
+                <tr key={n.id} className="is-clickable" onClick={() => setEditing({ ...n })}>
                   <td>
                     {n.pinned && <Badge tone="blue">고정</Badge>} <strong>{n.title}</strong>
                   </td>
-                  <td className="admin-table__num">{num(n.views)}</td>
                   <td>{n.createdAt}</td>
                   {/* 스위치를 눌러도 편집 패널이 열리지 않게 합니다. */}
                   <td onClick={(e) => e.stopPropagation()}>
-                    <Switch
-                      checked={n.visible}
-                      label={`${n.title} 노출`}
-                      onChange={(on) => {
-                        patch(n.id, { visible: on })
-                        setFlash(`'${n.title}' 공지를 ${on ? '노출로' : '숨김으로'} 바꿨습니다.`)
-                      }}
-                    />
+                    <Switch checked={n.visible} label={`${n.title} 노출`} onChange={(on) => !busy && toggle(n, on)} />
                   </td>
                 </tr>
               ))}
@@ -99,7 +99,14 @@ export default function NoticesTab({ notices, setNotices, setFlash }) {
         title={editing?.id ? '공지 수정' : '공지 작성'}
         onClose={() => setEditing(null)}
         footer={
-          editing && <EditorFooter onDelete={original && remove} onSave={save} canSave={valid && changed} />
+          editing && (
+            <EditorFooter
+              onDelete={original && !busy && remove}
+              onSave={save}
+              canSave={valid && changed && !busy}
+              saveLabel={busy ? '저장 중…' : '저장'}
+            />
+          )
         }
       >
         {editing && (
@@ -129,8 +136,9 @@ export default function NoticesTab({ notices, setNotices, setFlash }) {
                 onChange={(e) => setEditing({ ...editing, body: e.target.value })}
                 placeholder="공지 내용을 입력하세요."
               />
-              {original && !original.body && <small>목데이터에는 본문이 없어 비어 있습니다.</small>}
+              {!editing.id && <small>등록하면 바로 쇼핑몰에 보입니다. 감추려면 목록에서 노출을 끄세요.</small>}
             </label>
+            <DrawerError message={error} />
           </>
         )}
       </Drawer>

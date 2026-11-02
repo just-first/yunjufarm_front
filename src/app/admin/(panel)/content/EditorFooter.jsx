@@ -15,3 +15,13 @@ export default function EditorFooter({ onDelete, onSave, canSave, saveLabel = '�
     </>
   )
 }
+
+// 편집 패널이 화면을 덮고 있어도 저장 실패 문구가 보이게 패널 안에도 띄웁니다.
+export function DrawerError({ message }) {
+  if (!message) return null
+  return (
+    <p className="admin-panel__note" role="alert">
+      {message}
+    </p>
+  )
+}
