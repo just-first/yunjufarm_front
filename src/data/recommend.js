@@ -84,7 +84,7 @@ const has = (product, tag) => product.tags?.includes(tag) ?? false
  * facts.season은 생산자가 '9월 ~ 11월'처럼 적었을 때만 제철로 셉니다.
  */
 export function fromSellerProduct(row) {
-  if (row.status !== 'active') return null
+  if (row.status !== 'active' || row.stock <= 0) return null
   // 생산자 센터에서 AI가 붙이고 생산자가 확인한 태그(product_copy.tags)
   const tags = [...(row.copy?.tags ?? [])]
   // 윤주 1.9kg 농축액은 태그를 빼먹어도 업소용으로 봅니다.
