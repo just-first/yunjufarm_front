@@ -1,4 +1,5 @@
 import { farmerNo } from '@/lib/db/ids.js'
+import { getProductDetail } from './productDetails.js'
 import { allProducts } from './products.js'
 import { currentMonth, isInSeason } from './season.js'
 
@@ -136,8 +137,10 @@ function score(product, answers, month) {
  * 조건에 맞는 상품이 하나도 없으면 고른 종류 안에서 가장 가까운 상품을 주고 exact를 false로 둡니다.
  */
 export function recommend(answers, { month = currentMonth(), count = 3, products = allProducts } = {}) {
-  // 종류는 고객이 분명히 고른 것이라 점수와 상관없이 다른 종류는 빼고 봅니다.
+  // 품절은 살 수 없으니 빼고, 종류는 고객이 분명히 고른 것이라 점수와 상관없이 다른 종류는 빼고 봅니다.
+  // (생산자 상품은 fromSellerProduct가 판매 중인 것만 넘깁니다)
   const ranked = products
+    .filter((product) => getProductDetail(product.id).stock !== 0)
     .filter((product) => answers.kind === 'any' || kindOf(product) === answers.kind)
     .map((product) => ({ product, score: score(product, answers, month) }))
     .sort((a, b) => b.score - a.score || a.product.price - b.product.price)
