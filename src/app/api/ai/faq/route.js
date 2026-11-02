@@ -1,6 +1,8 @@
+import { after } from 'next/server'
 import { requireAdmin } from '@/lib/admin/apiGuard.js'
 import { FAQ } from '@/lib/ai/support/faq.js'
 import { addCachedAnswer, listCachedAnswers } from '@/lib/ai/support/faqStore.js'
+import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 
 // 상추봇이 참고하는 "예상 질문과 답변"을 관리합니다. (관리자 전용)
@@ -31,6 +33,7 @@ export const POST = handle(async (request) => {
   try {
     const result = await addCachedAnswer(body)
     if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+    after(() => refreshKnowledge({ force: true })) // 상추봇 검색 색인에 바로 반영
     return Response.json({ item: result.item }, { status: 201 })
   } catch (error) {
     console.error('[api/ai/faq] 저장 실패', error)
