@@ -4,6 +4,7 @@ import { company } from '@/data/company.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
+import { fixedAnswer } from '@/lib/ai/support/fixedAnswers.js'
 import { UNANSWERED_MARK, buildSupportPrompt } from '@/lib/ai/support/prompt.js'
 
 // 상추봇(고객 상담) 전용 엔드포인트입니다.
@@ -37,7 +38,9 @@ const MAX_QUESTION_CHARS = 1000
 const MAX_HISTORY = 20
 const MAX_HISTORY_CHARS = 6000
 
-const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 문의해 주세요.`
+// 전화가 안 되는 시간에도 문의를 남길 수 있게 1:1 문의 게시판도 함께 알립니다.
+// 채팅창이 /support를 "1:1 문의 남기기" 버튼으로 바꿔 보여 줍니다.
+const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 전화 주시거나 1:1 문의 게시판(/support)에 남겨 주세요.`
 
 // ── 요청 횟수 제한 ──────────────────────────────────────────
 // 한 사람이 같은 요청을 계속 보내 크레딧을 태우는 걸 막습니다.
@@ -173,6 +176,14 @@ export async function POST(request) {
   // 응답을 다 보낸 뒤에 기록합니다. 기록이 느려도 고객 답변이 늦어지지 않습니다.
   const record = (answer, result, source) =>
     after(() => logChat({ id: messageId, session_id: sessionId, question, answer, result, source }))
+
+  // 교환·환불처럼 꼭 정해진 안내(1:1 문의 게시판 + 고객센터)로 답해야 하는 질문은 AI 없이 바로 보냅니다.
+  const fixed = fixedAnswer(question)
+  if (fixed) {
+    record(fixed, 'ok', 'knowledge')
+    if (!body.stream) return Response.json({ text: fixed, ...meta })
+    return new Response(fixed, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
+  }
 
   // 관리자가 답변을 달아 둔 질문이면 AI를 부르지 않고 그 답변을 그대로 보냅니다.
   const cached = await findCachedAnswer(question).catch((error) => {

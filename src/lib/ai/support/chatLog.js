@@ -6,7 +6,7 @@ import { db, must } from '@/lib/db/supabase.js'
 // Supabase의 public.chat_messages에 저장합니다. (0006_support_chatbot.sql)
 //   { id, session_id, user_id, question, answer, result, source, created_at }
 //   result: ok · failed(근거가 없어 답을 못 함) · unhelpful(고객이 "도움 안 됨"을 누름)
-//   source: cache(관리자가 단 답변을 그대로 보냄) · ai(모델이 답함)
+//   source: cache(관리자가 단 답변을 그대로 보냄) · knowledge(교환·환불 같은 정해진 안내, fixedAnswers.js) · ai(모델이 답함)
 //
 // 관리자가 답변을 달면 chatbot_cache에 source_message_id로 이 기록의 id가 남습니다.
 // 그래서 "아직 답변이 안 달린 실패 질문"은 cache에 자기 id가 없는 failed·unhelpful 기록입니다.
@@ -30,7 +30,7 @@ function maskPersonal(text) {
  * @param {string} row.question
  * @param {string} row.answer
  * @param {'ok'|'failed'} row.result
- * @param {'cache'|'ai'} row.source
+ * @param {'cache'|'knowledge'|'ai'} row.source
  */
 export async function logChat({ id, session_id, question, answer, result, source }) {
   try {
