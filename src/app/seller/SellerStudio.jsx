@@ -7,12 +7,13 @@ import MarketCard from '@/components/MarketCard.jsx'
 import LabelScanner from './LabelScanner.jsx'
 import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
 import { MARKET_GROUPS, MARKET_ITEMS } from '@/data/marketItems.js'
-import { shrinkImage } from './image.js'
+import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
 import { previewPage } from './productPreview.js'
 import {
   CATEGORIES,
+  DETAIL_IMAGE_SLOT,
   PHOTO_SLOTS,
   baseOfUnit,
   detailFields,
@@ -210,7 +211,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const [details, setDetails] = useState({})
   const [photos, setPhotos] = useState({}) // { hero: url, texture: url, ... }
   const [uploading, setUploading] = useState({})
-  const [photoError, setPhotoError] = useState('')
+  const [photoError, setPhotoError] = useState(null) // { slot, message }
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(null)
@@ -275,7 +276,8 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const fields = legalFields(form.category)
   const extraFields = detailFields(form.category)
   const inherited = inheritedValues(profile, farmer)
-  const missing = [...missingLegal(form.category, legal), ...(Object.keys(photos).length ? [] : ['상품 사진 1장'])]
+  const hasPhoto = PHOTO_SLOTS.some((p) => photos[p.slot])
+  const missing = [...missingLegal(form.category, legal), ...(hasPhoto ? [] : ['상품 사진 1장'])]
   const canPublish = !missing.length && form.name.trim() && optionsOk
 
   const dishes = dishesOf(copy)
@@ -310,10 +312,10 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     e.target.value = ''
     const slot = photoSlot.current
     if (!file || !slot) return
-    setPhotoError('')
+    setPhotoError(null)
     setUploading((u) => ({ ...u, [slot]: true }))
     try {
-      const blob = await shrinkImage(file)
+      const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
       const body = new FormData()
       body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
       body.append('farmerId', String(farmer.id))
@@ -322,7 +324,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
       if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
       setPhotos((p) => ({ ...p, [slot]: data.url }))
     } catch (err) {
-      setPhotoError(err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.')
+      setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
     } finally {
       setUploading((u) => ({ ...u, [slot]: false }))
     }
@@ -509,7 +511,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setLegal({})
     setDetails({})
     setPhotos({})
-    setPhotoError('')
+    setPhotoError(null)
     setTried(false)
     setSaveError('')
     setEditing(null)
@@ -736,8 +738,41 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                     </div>
                   ))}
                 </div>
-                {photoError && <span className="mk-field__error">{photoError}</span>}
+                {photoError && photoError.slot !== DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
                 <span className="mk-field__hint">1장은 꼭 넣어 주세요. 어느 칸이든 괜찮고, 넣은 사진만 상품 페이지에 보여요.</span>
+              </div>
+
+              <div className="mk-field">
+                <span className="mk-field__label">상세 이미지 (선택)</span>
+                <div className="mk-photos">
+                  <div className="mk-photo mk-photo--detail">
+                    {photos[DETAIL_IMAGE_SLOT] ? (
+                      <>
+                        <img src={photos[DETAIL_IMAGE_SLOT]} alt="상세 이미지" />
+                        <button type="button" className="mk-photo__remove" onClick={() => removePhoto(DETAIL_IMAGE_SLOT)} aria-label="상세 이미지 빼기">
+                          ×
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="mk-photo-add"
+                        onClick={() => pickPhoto(DETAIL_IMAGE_SLOT)}
+                        disabled={uploading[DETAIL_IMAGE_SLOT]}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="6" y="3" width="12" height="18" rx="2" />
+                          <path d="M9 8h6M9 12h6M9 16h4" />
+                        </svg>
+                        {uploading[DETAIL_IMAGE_SLOT] ? '올리는 중…' : '이미지 넣기'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {photoError?.slot === DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
+                <span className="mk-field__hint">
+                  세로로 긴 상품 설명 이미지가 있으면 넣어 주세요. 상품 설명 맨 위에 그대로 보여요. 없으면 비워 두세요.
+                </span>
               </div>
 
               <div className="mk-field">

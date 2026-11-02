@@ -87,8 +87,7 @@ export const PHOTO_SLOTS = [
   { slot: 'farm', label: '농장·밭' },
   { slot: 'usage', label: '먹는 모습' },
 ]
-// 상품 설명 맨 위에 통으로 보이는 세로로 긴 상세 이미지(0018). 갤러리에는 넣지 않습니다.
-// 지금은 윤주 홈페이지 상품을 옮길 때만 쓰고, 등록 화면 칸은 없습니다. 고쳐 저장해도 그대로 남습니다.
+// 상품 설명 맨 위에 통으로 보이는 세로로 긴 상세 이미지(0018). 갤러리에는 넣지 않고, 선택 항목입니다.
 export const DETAIL_IMAGE_SLOT = 'detail'
 export const PHOTO_LABELS = Object.fromEntries([...PHOTO_SLOTS.map((p) => [p.slot, p.label]), [DETAIL_IMAGE_SLOT, '상세 이미지']])
 

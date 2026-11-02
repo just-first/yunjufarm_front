@@ -1211,6 +1211,14 @@
   cursor: pointer;
 }
 
+/* 상세 이미지는 세로로 길어서 칸도 세로로 길게, 미리보기는 윗부분만 보여 줍니다. */
+.mk-photo--detail img,
+.mk-photo--detail .mk-photo-add {
+  width: 112px;
+  height: 200px;
+  object-position: top;
+}
+
 .mk-photo-add:disabled {
   cursor: progress;
   opacity: 0.6;

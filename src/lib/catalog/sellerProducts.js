@@ -221,7 +221,10 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
   if (publish && missingForm.length) {
     return { error: `판매를 시작하려면 다음 항목을 채워 주세요: ${missingForm.join(', ')}` }
   }
-  if (publish && !images.length) return { error: '판매를 시작하려면 상품 사진을 1장 이상 넣어 주세요.' }
+  // 긴 상세 이미지는 목록 썸네일로 못 쓰니 갤러리 사진이 1장은 있어야 합니다.
+  if (publish && !images.some((i) => i.slot !== DETAIL_IMAGE_SLOT)) {
+    return { error: '판매를 시작하려면 상품 사진을 1장 이상 넣어 주세요.' }
+  }
 
   const now = new Date().toISOString()
   const copy = body?.copy ? cleanCopy(body.copy, category, name) : null
