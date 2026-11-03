@@ -43,9 +43,10 @@ export async function listFarmers() {
 /**
  * 손님에게 보이는 상품 카드 목록. 최근에 올린 것이 앞입니다.
  * 카드 모양은 상품 상세와 같은 toProduct()에 품절 여부·생산자(farmer: {id, name})를 붙인 것입니다.
+ * @param {{ids?: string[], slugs?: string[]}} [filter] 지정하면 그 상품만 (찜 목록·장바구니)
  */
-export async function listStoreProducts() {
-  const [rows, farmers] = await Promise.all([listSellerProducts({ status: 'public' }), listFarmers()])
+export async function listStoreProducts({ ids, slugs } = {}) {
+  const [rows, farmers] = await Promise.all([listSellerProducts({ status: 'public', ids, slugs }), listFarmers()])
   const byUuid = new Map(farmers.map((f) => [f.uuid, f]))
   return rows
     .filter((r) => byUuid.has(r.farmer_id))

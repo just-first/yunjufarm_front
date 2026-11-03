@@ -31,6 +31,7 @@ import {
 const MENU = [
   { label: '상품 올리기', href: '/seller' },
   { label: '판매자 정보', href: '/seller/settings' },
+  { label: '문의·후기함', href: '/seller/inbox' },
   { label: '판매 중인 상품', href: '#mine' },
   { label: '주문 확인', href: '#' },
   { label: '정산 내역', href: '#' },

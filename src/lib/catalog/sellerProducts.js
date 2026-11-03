@@ -356,14 +356,18 @@ export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
  * @param {number|string} [filter.farmerId] 지정하면 그 농가 것만 (화면 숫자 id 또는 uuid)
  * @param {string} [filter.sellerId] 지정하면 그 판매자의 모든 농가 것 (seller_profiles.user_id) —
  *   draft·hidden처럼 비공개 상태를 볼 때는 세션에서 구한 이 값으로 본인 상품만 보이게 해야 합니다.
+ * @param {string[]} [filter.ids] 지정하면 그 상품(uuid)만 (찜 목록 등)
+ * @param {string[]} [filter.slugs] 지정하면 그 상품(slug)만 (장바구니 등)
  * @param {number} [filter.limit]
  */
-export async function listSellerProducts({ status, farmerId, sellerId, limit } = {}) {
+export async function listSellerProducts({ status, farmerId, sellerId, ids, slugs, limit } = {}) {
   const wanted = status === 'public' ? PUBLIC_STATUS : status ? [status].flat() : null
   let query = db().from('products').select(SELECT).order('created_at', { ascending: false })
   if (wanted) query = query.in('status', wanted)
   if (farmerId !== undefined) query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
   if (sellerId) query = query.eq('seller_id', sellerId)
+  if (ids) query = query.in('id', ids.filter((id) => UUID.test(id)))
+  if (slugs) query = query.in('slug', slugs)
   if (limit) query = query.limit(limit)
   const rows = must(await query)
   // 손님용 목록(판매자를 지정하지 않고 공개 상태만)이면 정지·반려된 판매자의 상품을 뺍니다.

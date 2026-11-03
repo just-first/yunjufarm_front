@@ -2108,3 +2108,223 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* ---------- 마이페이지 후기·문의 (mypage/ReviewTab · InquiryTab), 생산자 센터 문의·후기함 (seller/inbox) ---------- */
+.mk-reviews {
+  display: grid;
+  gap: 20px;
+}
+
+.mk-reviews .mk-panel,
+.mk-inquiries__item {
+  border: 1px solid var(--mk-line);
+}
+
+.mk-reviews__list,
+.mk-inquiries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.mk-reviews__item {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-reviews__item:last-child {
+  border-bottom: 0;
+}
+
+.mk-reviews__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mk-reviews__row .mk-lines__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.mk-reviews__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mk-reviews__head a,
+.mk-reviews__head strong {
+  font-weight: 700;
+  color: var(--mk-ink);
+}
+
+.mk-reviews__meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--mk-muted);
+  font-size: 0.86rem;
+}
+
+.mk-reviews__stars {
+  color: #d9a02b;
+  letter-spacing: 1px;
+}
+
+.mk-reviews__body {
+  white-space: pre-line;
+}
+
+.mk-reviews__reply {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--mk-tint);
+}
+
+.mk-reviews__reply strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--mk-green);
+  font-size: 0.84rem;
+}
+
+.mk-reviews__reply p {
+  white-space: pre-line;
+}
+
+.mk-reviews__form {
+  display: grid;
+  gap: 10px;
+}
+
+.mk-reviews__form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+.mk-reviews__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mk-stars {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mk-stars legend {
+  margin-right: 8px;
+  float: left;
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 2rem;
+}
+
+.mk-stars label {
+  position: relative;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--mk-line);
+  cursor: pointer;
+}
+
+.mk-stars label.is-on {
+  color: #d9a02b;
+}
+
+.mk-stars input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.mk-stars label:has(input:focus-visible) {
+  outline: 2px solid var(--mk-green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.mk-inquiries__item {
+  padding: 0;
+  overflow: hidden;
+}
+
+.mk-inquiries__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 22px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mk-inquiries__status {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f4efe2;
+  color: #7a5b1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mk-inquiries__status.is-done {
+  background: var(--mk-tint);
+  color: var(--mk-green);
+}
+
+.mk-inquiries__title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mk-inquiries__title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-inquiries__title small {
+  color: var(--mk-muted);
+}
+
+.mk-inquiries__detail {
+  display: grid;
+  gap: 10px;
+  padding: 0 22px 20px;
+}
+
+.mk-inbox__form {
+  display: grid;
+  gap: 8px;
+}
+
+.mk-inbox__form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: 12px;
+  font: inherit;
+  resize: vertical;
+}

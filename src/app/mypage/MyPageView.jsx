@@ -5,19 +5,23 @@ import Link from 'next/link'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
 import { CLAIM_STATUSES, readOrders, updateOrder } from '@/components/orders.js'
-import { farmerOf } from '@/data/cart.js'
-import { getProduct } from '@/data/products.js'
-import { getProductDetail } from '@/data/productDetails.js'
-import MarketCard from '@/components/MarketCard.jsx'
 import OrderList from './OrderList.jsx'
 import DeliveryList from './DeliveryList.jsx'
+import WishTab from './WishTab.jsx'
+import ReviewTab from './ReviewTab.jsx'
+import InquiryTab from './InquiryTab.jsx'
 
 const TABS = [
   { id: 'orders', label: '주문 내역' },
   { id: 'delivery', label: '배송 조회' },
   { id: 'claims', label: '취소/반품' },
   { id: 'wish', label: '찜' },
+  { id: 'reviews', label: '후기' },
+  { id: 'inquiries', label: '문의' },
 ]
+
+// 주문은 아직 이 브라우저에 저장합니다(주문·결제를 서버로 옮길 때 바뀝니다). 찜·후기·문의는 서버에 있습니다.
+const LOCAL_TABS = ['orders', 'delivery', 'claims']
 
 const nowIso = () => new Date().toISOString()
 const currentTime = () => new Date()
@@ -57,8 +61,7 @@ export default function MyPageView() {
 
   const active = orders?.filter((o) => !CLAIM_STATUSES.includes(o.status)) ?? []
   const claimed = orders?.filter((o) => CLAIM_STATUSES.includes(o.status)) ?? []
-  const wished = wish.map(getProduct).filter(Boolean)
-  const counts = { orders: active.length, delivery: active.length, claims: claimed.length, wish: wished.length }
+  const counts = { orders: active.length, delivery: active.length, claims: claimed.length, wish: ready ? wish.length : undefined }
 
   return (
     <div className="mk">
@@ -95,15 +98,21 @@ export default function MyPageView() {
               onClick={() => pick(t.id)}
             >
               {t.label}
-              {orders && <span className="mk-tab__count">{counts[t.id]}</span>}
+              {orders && counts[t.id] !== undefined && <span className="mk-tab__count">{counts[t.id]}</span>}
             </button>
           ))}
         </div>
 
         <div id="my-panel" role="tabpanel" aria-labelledby={`my-tab-${tab}`} className="mk-tabpanel">
-          <p className="mk-mock">회원 서버가 연결되기 전이라, 이 브라우저에서 한 주문·찜만 보여요.</p>
+          {LOCAL_TABS.includes(tab) && <p className="mk-mock">주문 기능을 서버로 옮기기 전이라, 이 브라우저에서 한 주문만 보여요.</p>}
 
-          {orders === null || !ready || !now ? (
+          {tab === 'wish' ? (
+            <WishTab />
+          ) : tab === 'reviews' ? (
+            <ReviewTab />
+          ) : tab === 'inquiries' ? (
+            <InquiryTab />
+          ) : orders === null || !now ? (
             <p className="mk-empty">불러오고 있어요…</p>
           ) : tab === 'orders' ? (
             <OrderList
@@ -120,32 +129,13 @@ export default function MyPageView() {
             />
           ) : tab === 'delivery' ? (
             <DeliveryList orders={active} now={now} empty={<p className="mk-empty">배송 중인 주문이 없어요.</p>} />
-          ) : tab === 'claims' ? (
+          ) : (
             <>
               <p className="mk-shop__hint">
                 보내기 전(입금 대기·결제 완료)에는 주문 내역에서 바로 취소할 수 있고, 받은 뒤에는 반품을 신청할 수 있어요.
               </p>
               <OrderList orders={claimed} empty={<p className="mk-empty">취소·반품한 주문이 없어요.</p>} />
             </>
-          ) : wished.length > 0 ? (
-            <div className="mk-grid">
-              {wished.map((p) => (
-                <MarketCard
-                  key={p.id}
-                  product={p}
-                  farmer={farmerOf(p.id)}
-                  badge={p.origin}
-                  soldOut={getProductDetail(p.id).stock === 0}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mk-empty">
-              <p>찜한 상품이 없어요. 상품 사진의 ♡를 눌러 담아 보세요.</p>
-              <Link href="/products" className="mk-btn mk-btn--green" style={{ marginTop: 16 }}>
-                상품 보러 가기
-              </Link>
-            </div>
           )}
         </div>
       </div>

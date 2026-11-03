@@ -83,6 +83,8 @@ const consumeLoginRequestFromLocation = () => {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  // 저장된 세션을 처음 확인했는지. 확인 전에는 user가 null이어도 '비로그인'으로 단정하지 않습니다. (장바구니·찜)
+  const [authReady, setAuthReady] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   // 로그인 창을 어느 화면(login | signup | agree)으로 열지 정합니다.
   const [modalView, setModalView] = useState('login')
@@ -122,6 +124,7 @@ export function AuthProvider({ children }) {
       if (!active) return
       // oxlint-disable-next-line react/set-state-in-effect
       setUser(toProfile(session?.user))
+      setAuthReady(true)
     })
 
     const {
@@ -260,6 +263,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        authReady,
         roles,
         signup,
         login,

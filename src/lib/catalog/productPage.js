@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
-import { db, must } from '@/lib/db/supabase.js'
 import { getLatestMarketPrices } from '@/lib/prices/market.js'
+import { listProductReviews } from '@/lib/shop/reviews.js'
 import { toPage, toProduct } from './productView.js'
 import { recipeTitlesFor } from './recipes.js'
 import { getSellerAccount } from './sellerAccount.js'
@@ -16,18 +16,6 @@ const RELATED_COUNT = 4
 
 // 행 → 화면 값 바꾸기는 미리보기(생산자 센터)와 같이 쓰려고 productView.js에 있습니다.
 export { toProduct }
-
-async function reviewsOf(productId) {
-  return must(
-    await db()
-      .from('reviews')
-      .select('id, rating, body, images, created_at, seller_reply')
-      .eq('product_id', productId)
-      .eq('status', 'visible')
-      .order('created_at', { ascending: false })
-      .limit(20),
-  )
-}
 
 // 시세 비교(KAMIS 소매가). 원물이 정해진 상품만, 자료가 없으면 null
 async function marketOf(produceItem) {
@@ -49,7 +37,7 @@ export const getProductPage = cache(async (slug) => {
 
   const [account, reviews, others, recipeTitles, market] = await Promise.all([
     getSellerAccount(row.farmer_id),
-    reviewsOf(row.id),
+    listProductReviews(row.id),
     listSellerProducts({ status: 'active', limit: RELATED_COUNT + 1 }),
     recipeTitlesFor(row),
     marketOf(row.produce_item),

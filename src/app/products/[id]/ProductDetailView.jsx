@@ -14,6 +14,7 @@ import ShippingSchedule from './ShippingSchedule.jsx'
 import ProductNotice from './ProductNotice.jsx'
 import RecipeDialog from './RecipeDialog.jsx'
 import SellerIdentity from './SellerIdentity.jsx'
+import ProductQna from './ProductQna.jsx'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
 // 값은 page.jsx가 src/lib/catalog/productPage.js로 DB에서 만들어 넘깁니다.
@@ -496,17 +497,27 @@ export default function ProductDetailView({
                 <p className="review-summary__score">
                   <span aria-hidden="true">★</span> {average}
                 </p>
+                <p className="detail-sec__muted">구매하신 분만 후기를 쓸 수 있어요. (마이페이지 → 후기)</p>
               </div>
               <ul className="reviews">
                 {reviews.map((r) => (
-                  <li key={r.id} className="review">
+                  <li key={r.id} className={`review ${r.images?.[0] ? '' : 'review--text'}`}>
                     {r.images?.[0] && <img className="review__photo" src={r.images[0]} alt="후기 사진" loading="lazy" />}
                     <div>
                       <p className="review__meta">
-                        {'★'.repeat(r.rating)} · {formatDate(r.created_at)}
+                        <span className="review__stars" aria-label={`별점 ${r.rating}점`}>
+                          {'★'.repeat(r.rating)}
+                          {'☆'.repeat(5 - r.rating)}
+                        </span>
+                        {[r.author, r.option, formatDate(r.created_at)].filter(Boolean).join(' · ')}
                       </p>
-                      {r.body && <p>{r.body}</p>}
-                      {r.seller_reply && <p className="detail-sec__muted">판매자 답변: {r.seller_reply}</p>}
+                      {r.body && <p className="review__body">{r.body}</p>}
+                      {r.seller_reply && (
+                        <div className="review__reply">
+                          <strong>판매자 답글</strong>
+                          <p>{r.seller_reply}</p>
+                        </div>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -515,12 +526,13 @@ export default function ProductDetailView({
           )}
         </section>
 
-        {/* ---------- 문의 ---------- */}
+        {/* ---------- 문의 (inquiries 테이블, 판매자가 답변) ---------- */}
         <section id="qna" className="detail-sec">
-          <div className="callout">
+          <ProductQna productId={product.id} productName={product.name} preview={preview} />
+          <div className="callout callout--compact">
             <div>
-              <h2>{product.name}에 대해 궁금한 점이 있나요?</h2>
-              <p>배송·보관·상품 문의는 AI 상담이 바로 답해드려요. 해결되지 않으면 농가로 연결합니다.</p>
+              <h2>바로 답을 듣고 싶다면</h2>
+              <p>배송·보관 같은 질문은 AI 상담이 바로 답해드려요. 급한 일은 농가에 전화해 주세요.</p>
             </div>
             <div className="callout__actions">
               <button type="button" className="btn btn--primary" onClick={preview ? undefined : openChat}>AI 상담으로 문의하기</button>
