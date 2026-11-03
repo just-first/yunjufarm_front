@@ -39,3 +39,26 @@ export function getShippingSchedule(now, rules = SHIPPING_RULES) {
     arrive: addDays(ship, rules.transitDays),
   }
 }
+
+// ── 안내 문구 ──
+// 관리자 설정(발송 요일·마감 시각)과 판매자 배송비가 바뀌어도 화면·상추봇 문구가 따라가도록 값에서 만듭니다.
+
+/** 14 → '오후 2시', 9 → '오전 9시' */
+export const hourLabel = (h) => (h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `오후 ${h - 12}시`)
+
+/** [1, 2, 3, 4] → '월·화·수·목' */
+export const weekdaysLabel = (days) =>
+  [...days]
+    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)) // 월요일부터
+    .map((d) => WEEKDAYS[d])
+    .join('·')
+
+/** 발송하지 않는 요일. [1, 2, 3, 4] → '금·토·일', 매일 발송이면 '' */
+export const closedDaysLabel = (days) => weekdaysLabel([0, 1, 2, 3, 4, 5, 6].filter((d) => !days.includes(d)))
+
+/** 배송비 안내. 무료배송 기준이 없으면(null) 무료 조건을 말하지 않습니다. */
+export const shippingFeeLabel = ({ fee, freeOver }) => {
+  const won = (n) => `${n.toLocaleString('ko-KR')}원`
+  if (fee === 0) return '배송비 무료'
+  return freeOver == null ? `배송비 ${won(fee)}` : `배송비 ${won(fee)} · ${won(freeOver)} 이상 무료`
+}

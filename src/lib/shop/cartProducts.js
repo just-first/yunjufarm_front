@@ -1,8 +1,7 @@
 import 'server-only'
-import { db, must } from '@/lib/db/supabase.js'
-import { SHIPPING_RULES } from '@/data/shipping.js'
 import { listStoreProducts } from '@/lib/catalog/storefront.js'
 import { listSellerProducts } from '@/lib/catalog/sellerProducts.js'
+import { getSellerShipping } from './shippingRules.js'
 
 // 장바구니·주문서가 줄마다 가격·재고·판매자·배송비를 계산할 때 쓰는 상품 정보입니다.
 // 장바구니에는 상품(slug)·단위 이름·수량만 담고, 가격·재고는 볼 때마다 여기서 다시 읽습니다.
@@ -25,7 +24,8 @@ export const MAX_CART_LINES = 50
  * @property {boolean} soldOut 상품 전체가 품절
  * @property {number|null} maxQty 한 번에 살 수 있는 최대 수량
  * @property {{id: string, label: string, price: number|null, stock: number}[]} options 판매 중인 단위
- * @property {{id: string, name: string, fee: number, freeOver: number}} seller 배송비는 판매자마다 따로
+ * @property {{id: string, name: string, fee: number, freeOver: number|null}} seller 배송비는 판매자마다 따로
+ *   (freeOver null = 무료배송 없음. 판매자 정보가 없으면 관리자 기본값)
  */
 export async function describeCartProducts(slugs) {
   const wanted = [...new Set(slugs.filter((s) => typeof s === 'string' && s))].slice(0, MAX_CART_LINES)
@@ -38,19 +38,12 @@ export async function describeCartProducts(slugs) {
   if (!cards.length) return {}
 
   const rowBySlug = new Map(rows.map((r) => [r.slug, r]))
-  const sellerIds = [...new Set(rows.map((r) => r.seller_id))]
-  const sellers = must(
-    await db()
-      .from('seller_profiles')
-      .select('user_id, shop_name, shipping_fee, free_shipping_over')
-      .in('user_id', sellerIds),
-  )
-  const sellerById = new Map(sellers.map((s) => [s.user_id, s]))
+  const { defaults, sellers } = await getSellerShipping(rows.map((r) => r.seller_id))
 
   return Object.fromEntries(
     cards.map((card) => {
       const row = rowBySlug.get(card.id)
-      const seller = sellerById.get(row.seller_id)
+      const seller = sellers.get(row.seller_id)
       return [
         card.id,
         {
@@ -69,9 +62,9 @@ export async function describeCartProducts(slugs) {
           seller: {
             id: row.seller_id,
             // 보내는 곳: 상호가 있으면 상호, 없으면 농가 이름
-            name: seller?.shop_name || card.farmer.name,
-            fee: seller?.shipping_fee ?? SHIPPING_RULES.fee,
-            freeOver: seller?.free_shipping_over ?? SHIPPING_RULES.freeOver,
+            name: seller?.shopName || card.farmer.name,
+            fee: seller ? seller.fee : defaults.fee,
+            freeOver: seller ? seller.freeOver : defaults.freeOver,
           },
         },
       ]

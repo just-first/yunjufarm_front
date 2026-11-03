@@ -13,7 +13,8 @@ import { shrinkImage } from '../image.js'
 const FIELDS = [
   { key: 'shopName',    label: '상호',            required: true,  placeholder: '예) 성환 배 농가' },
   { key: 'ceo',         label: '대표자',           required: true,  placeholder: '예) 배윤주' },
-  { key: 'bizNumber',   label: '사업자등록번호',     required: true,  placeholder: '예) 235-87-03341' },
+  // 입점 승인 때 확인한 번호라 여기서는 못 바꿉니다. (서버도 막음)
+  { key: 'bizNumber',   label: '사업자등록번호',     required: true,  placeholder: '예) 235-87-03341', locked: true },
   { key: 'mailOrderNumber', label: '통신판매업신고번호', required: false, placeholder: '예) 2025-충남천안-2000' },
   { key: 'address',     label: '사업장 소재지',      required: true,  placeholder: '예) 충남 천안시 서북구 동서대로 163' },
   { key: 'contactPhone', label: '소비자상담 전화',    required: true,  placeholder: '예) 041-544-2566' },
@@ -157,7 +158,9 @@ export default function SellerSettings({ initial, farmer }) {
                     onChange={set(f.key)}
                     placeholder={f.placeholder}
                     aria-invalid={fieldError}
+                    readOnly={f.locked}
                   />
+                  {f.locked && <span className="mk-field__hint">바뀌었다면 관리자에게 문의해 주세요. 다시 확인 후 바꿔 드려요.</span>}
                   {fieldError && <span className="mk-field__error">{f.label}을(를) 적어 주세요.</span>}
                 </div>
               )

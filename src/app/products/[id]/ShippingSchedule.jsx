@@ -1,26 +1,30 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { formatPrice } from '@/data/products.js'
 import {
   SHIPPING_RULES,
   addDays,
+  closedDaysLabel,
   formatDay,
   getShippingSchedule,
+  hourLabel,
   isSameDay,
+  shippingFeeLabel,
   weekdayLabel,
 } from '@/data/shipping.js'
 
-export default function ShippingSchedule({ detail }) {
+// rules: 관리자 설정의 발송 요일·마감 시각 + 판매자 배송비 (productPage.js). 미리보기처럼 없으면 기본값
+export default function ShippingSchedule({ detail, rules = SHIPPING_RULES }) {
   // 날짜는 접속한 시각에 따라 달라지므로, 서버에서 만든 화면과 어긋나지 않게 화면이 뜬 뒤 계산합니다.
   const [schedule, setSchedule] = useState(null)
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
-    setSchedule(getShippingSchedule(new Date()))
-  }, [])
+    setSchedule(getShippingSchedule(new Date(), rules))
+  }, [rules])
 
-  const { cutoffHour, shipWeekdays, fee, freeOver } = SHIPPING_RULES
+  const { cutoffHour, shipWeekdays } = rules
+  const closedDays = closedDaysLabel(shipWeekdays)
   const bestBefore = schedule && detail.shelfLifeDays && addDays(schedule.arrive, detail.shelfLifeDays)
   const hasShelf = detail.shelfLifeDays || detail.consumeBy || detail.storageType || detail.storageTemp
 
@@ -32,7 +36,7 @@ export default function ShippingSchedule({ detail }) {
           <>
             <p className="ship__headline">
               {schedule.canShipToday
-                ? `오늘 오후 ${cutoffHour - 12}시까지 주문하면 오늘 발송돼요`
+                ? `오늘 ${hourLabel(cutoffHour)}까지 주문하면 오늘 발송돼요`
                 : `지금 주문하면 ${formatDay(schedule.ship)}에 발송돼요`}
             </p>
 
@@ -74,9 +78,11 @@ export default function ShippingSchedule({ detail }) {
         )}
 
         <ul className="bullet ship__notes">
-          <li>평일 오후 {cutoffHour - 12}시 이전 주문은 당일, 이후 주문은 다음 발송일에 보내드립니다.</li>
-          <li>신선도를 위해 금·토·일에는 발송하지 않습니다. 공휴일은 일정이 하루 이상 늦어질 수 있습니다.</li>
-          <li>배송비 {formatPrice(fee)} · {formatPrice(freeOver)} 이상 무료 · 제주·도서산간은 추가 배송비가 있어요.</li>
+          <li>발송일 {hourLabel(cutoffHour)} 이전 주문은 당일, 이후 주문은 다음 발송일에 보내드립니다.</li>
+          <li>
+            {closedDays && `신선도를 위해 ${closedDays}에는 발송하지 않습니다. `}공휴일은 일정이 하루 이상 늦어질 수 있습니다.
+          </li>
+          <li>{shippingFeeLabel(rules)} · 제주·도서산간은 추가 배송비가 있어요.</li>
           <li>발송 후 문자로 송장번호를 보내드립니다.</li>
         </ul>
       </div>

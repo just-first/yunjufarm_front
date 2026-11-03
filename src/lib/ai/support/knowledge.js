@@ -1,6 +1,14 @@
 import { company } from '@/data/company.js'
 import { formatPrice } from '@/data/products.js'
-import { SHIPPING_RULES, formatDay, getShippingSchedule } from '@/data/shipping.js'
+import {
+  SHIPPING_RULES,
+  closedDaysLabel,
+  formatDay,
+  getShippingSchedule,
+  hourLabel,
+  shippingFeeLabel,
+  weekdaysLabel,
+} from '@/data/shipping.js'
 
 // 상추봇이 답변 근거로 삼는 "사이트 정보"를 글로 만듭니다.
 //
@@ -9,8 +17,6 @@ import { SHIPPING_RULES, formatDay, getShippingSchedule } from '@/data/shipping.
 //
 // 상품은 생산자 센터(/seller)에서 올린 DB 상품만 씁니다(sellerProducts). 화면과 같은 값이라
 // 가격·재고를 고치면 상추봇 답도 같이 바뀝니다. 발송일은 요청 시각 기준이라 호출할 때마다 새로 만듭니다.
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 function stockLine(product) {
   if (product.stock === 0) return '품절'
@@ -25,7 +31,9 @@ const CATEGORY_LABELS = { produce: '농산물', set: '선물세트', base: '가�
 //
 // 생산자가 적은 사실(product_facts)과 생산자가 확인한 소개 문구(product_copy)만 보여 줍니다.
 // 비어 있는 핵심 항목은 "정보 없음"으로 남겨 두어야 모델이 빈칸을 지어내지 않습니다.
-export function sellerProductBlock(product, month) {
+//
+// shipping: 이 상품 판매자의 배송비 규칙(shippingRules.js). 판매자마다 배송비가 달라 상품마다 적습니다.
+export function sellerProductBlock(product, month, shipping) {
   const f = product.facts
   const copy = product.copy
   const prices = product.options.length
@@ -38,6 +46,7 @@ export function sellerProductBlock(product, month) {
     `- 구분: ${CATEGORY_LABELS[product.category] ?? '농산물'}`,
     `- 산지: ${f.origin ?? '정보 없음'} · 생산자: ${f.producer ?? '정보 없음'}`,
     `- 가격: ${prices} (가격 갱신일 ${product.price_updated_at.slice(0, 10)})`,
+    ...(shipping ? [`- ${shippingFeeLabel(shipping)} (이 생산자 기준)`] : []),
     `- 재고: ${stock}`,
     `- 수확·출고: ${f.harvest_note ?? '정보 없음'}`,
     `- 보관: ${[f.storage_type, f.storage_temp].filter(Boolean).join(', ') || '정보 없음'}`,
@@ -65,16 +74,18 @@ export function sellerProductBlock(product, month) {
   return lines.join('\n')
 }
 
-export function shippingBlock(now) {
-  const { cutoffHour, shipWeekdays, transitDays, fee, freeOver } = SHIPPING_RULES
-  const { canShipToday, ship, arrive } = getShippingSchedule(now)
+// rules: 관리자 설정의 배송 규칙(getShippingDefaults). 배송비는 생산자마다 달라 기본값으로만 적습니다.
+export function shippingBlock(now, rules = SHIPPING_RULES) {
+  const { cutoffHour, shipWeekdays, transitDays } = rules
+  const { canShipToday, ship, arrive } = getShippingSchedule(now, rules)
+  const closed = closedDaysLabel(shipWeekdays)
   return [
     '## 배송',
-    `- 발송 요일: ${shipWeekdays.map((d) => WEEKDAYS[d]).join('·')}요일 (금·토·일은 발송하지 않습니다. 주말 동안 택배 창고에서 신선도가 떨어지는 걸 막기 위해서예요)`,
-    `- 발송 요일 ${cutoffHour}시 전 주문은 당일 발송, 이후 주문은 다음 발송일에 보냅니다.`,
+    `- 발송 요일: ${weekdaysLabel(shipWeekdays)}요일${closed ? ` (${closed}에는 발송하지 않습니다. 쉬는 날 동안 택배 창고에서 신선도가 떨어지는 걸 막기 위해서예요)` : ''}`,
+    `- 발송 요일 ${hourLabel(cutoffHour)} 전 주문은 당일 발송, 이후 주문은 다음 발송일에 보냅니다.`,
     `- 발송 후 도착까지 보통 ${transitDays}일. 공휴일·택배사 휴무·명절 물량에 따라 늦어질 수 있어요.`,
     `- 지금 주문하면: ${canShipToday ? '오늘' : formatDay(ship)} 발송, ${formatDay(arrive)} 도착 예정`,
-    `- 배송비: 생산자마다 따로 보내므로 생산자별 ${formatPrice(fee)}, 생산자별 주문 금액 ${formatPrice(freeOver)} 이상이면 무료`,
+    `- 배송비: 생산자마다 따로 보내고 배송비·무료배송 기준도 생산자마다 다릅니다. 상품 정보의 배송비 줄을 따르고, 없으면 기본(${shippingFeeLabel(rules)})으로 안내하되 생산자마다 다를 수 있다고 덧붙입니다. 정확한 금액은 장바구니에서 확인할 수 있습니다.`,
     '- 제주·도서산간: 추가 배송비가 있으나 금액은 아직 정해지지 않았습니다 → 고객센터 문의',
   ].join('\n')
 }
@@ -119,15 +130,15 @@ export const nowLine = (now) => `현재 시각: ${now.getFullYear()}년 ${format
  * @param {Array<object>} [sellerProducts] 생산자 센터에서 올린 판매 중(active·soldout) 상품
  * @returns {string}
  */
-export function buildKnowledge(now = new Date(), sellerProducts = []) {
+export function buildKnowledge(now = new Date(), sellerProducts = [], { rules, shippingOf } = {}) {
   const month = now.getMonth() + 1
   return [
     nowLine(now),
     '',
     '## 판매 상품',
-    ...sellerProducts.map((p) => sellerProductBlock(p, month)),
+    ...sellerProducts.map((p) => sellerProductBlock(p, month, shippingOf?.(p.seller_id))),
     '',
-    shippingBlock(now),
+    shippingBlock(now, rules),
     '',
     orderBlock(),
     '',

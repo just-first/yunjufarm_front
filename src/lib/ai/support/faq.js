@@ -1,6 +1,4 @@
 import { company } from '@/data/company.js'
-import { formatPrice } from '@/data/products.js'
-import { SHIPPING_RULES } from '@/data/shipping.js'
 
 // 고객이 상추봇에게 물어볼 법한 질문과 모범 답변입니다.
 //
@@ -13,7 +11,6 @@ import { SHIPPING_RULES } from '@/data/shipping.js'
 //
 // 새 질문을 추가할 때는 실제 고객 문의(1:1 문의 게시판, 전화)에서 자주 나온 것부터 넣으세요.
 
-const { fee, freeOver, cutoffHour } = SHIPPING_RULES
 const { phone, hours } = company
 
 export const FAQ = [
@@ -93,12 +90,12 @@ export const FAQ = [
   {
     topic: '배송',
     q: '금요일에 주문하면요?',
-    a: `월~목에만 발송하므로 금요일 주문은 다음 주 월요일에 발송된다고 설명하고, 이유(주말 동안 택배 창고에서 신선도가 떨어지는 것 방지)도 짧게 알려준다. 월~목 ${cutoffHour}시 전 주문은 당일 발송이다.`,
+    a: '[사이트 정보]의 배송 항목(발송 요일·마감 시각)을 근거로, 발송하지 않는 요일에 주문하면 다음 발송일에 보낸다고 설명하고 이유(쉬는 날 동안 택배 창고에서 신선도가 떨어지는 것 방지)도 짧게 알려준다.',
   },
   {
     topic: '배송비',
     q: '배송비 얼마예요?',
-    a: `생산자별로 따로 보내서 생산자마다 ${formatPrice(fee)}이고, 같은 생산자 상품을 ${formatPrice(freeOver)} 이상 사면 무료라고 안내한다. 여러 생산자 상품을 함께 사면 배송비가 각각 붙을 수 있다는 점을 알려준다.`,
+    a: '생산자별로 따로 보내고 배송비·무료배송 기준도 생산자마다 다르다고 안내한다. 물어본 상품이 있으면 그 상품 정보의 배송비 줄을, 없으면 [사이트 정보]의 기본 배송비를 알려준다. 여러 생산자 상품을 함께 사면 배송비가 각각 붙을 수 있고, 정확한 금액은 장바구니에서 확인할 수 있다고 덧붙인다.',
   },
   {
     topic: '배송비',
