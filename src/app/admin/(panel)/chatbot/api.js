@@ -32,3 +32,22 @@ export const createCache = ({ question, answer }) => call('/api/ai/faq', 'POST',
 export const updateCache = (id, { question, answer }) => call(`/api/ai/faq/${id}`, 'PATCH', { question, answer })
 
 export const deleteCache = (id) => call(`/api/ai/faq/${id}`, 'DELETE')
+
+// ---- 공통 지식 · 빠른 버튼 (/api/admin/chatbot/:kind) ----
+// 서버가 화면 모양({ id, title, body, active, updatedAt } · { id, label, message, order, enabled })으로 돌려줍니다.
+
+async function send(url, method, body) {
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body && { body: JSON.stringify(body) }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `저장하지 못했습니다. (${res.status})`)
+  return data
+}
+
+export const createItem = (kind, values) => send(`/api/admin/chatbot/${kind}`, 'POST', values).then((d) => d.item)
+export const updateItem = (kind, id, values) => send(`/api/admin/chatbot/${kind}/${id}`, 'PATCH', values).then((d) => d.item)
+export const deleteItem = (kind, id) => send(`/api/admin/chatbot/${kind}/${id}`, 'DELETE')
+export const reorderButtons = (ids) => send('/api/admin/chatbot/buttons', 'PATCH', { ids }).then((d) => d.items)

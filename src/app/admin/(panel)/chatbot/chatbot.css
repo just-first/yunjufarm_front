@@ -39,3 +39,10 @@
   white-space: normal;
   min-width: 220px;
 }
+
+/* 공통 지식·빠른 버튼 저장 실패 이유 (서랍 아래) */
+.chatbot-error {
+  margin-right: auto;
+  color: #b5452f;
+  font-size: 0.82rem;
+}

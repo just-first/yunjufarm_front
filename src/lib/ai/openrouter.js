@@ -88,6 +88,31 @@ export async function chat(input, options = {}) {
 }
 
 /**
+ * 지금 쓰는 API 키의 실제 사용 금액(OpenRouter 크레딧, 달러). 관리자 → 사용량 화면에서 씁니다.
+ * 월·주·일은 OpenRouter 기준(UTC)입니다.
+ *
+ * @returns {Promise<{totalUsd: number, monthlyUsd: number, weeklyUsd: number, dailyUsd: number, limitUsd: number | null, remainingUsd: number | null}>}
+ */
+export async function getKeyUsage({ signal } = {}) {
+  const res = await fetch('https://openrouter.ai/api/v1/key', {
+    signal,
+    headers: { Authorization: `Bearer ${apiKey()}` },
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  const { data } = await res.json()
+  const num = (v) => (typeof v === 'number' ? v : 0)
+  return {
+    totalUsd: num(data.usage),
+    monthlyUsd: num(data.usage_monthly),
+    weeklyUsd: num(data.usage_weekly),
+    dailyUsd: num(data.usage_daily),
+    limitUsd: typeof data.limit === 'number' ? data.limit : null,
+    remainingUsd: typeof data.limit_remaining === 'number' ? data.limit_remaining : null,
+  }
+}
+
+/**
  * 답변을 조각(토큰) 단위로 받아옵니다. for await로 돌리면 됩니다.
  *
  *   for await (const piece of chatStream('안녕')) process.stdout.write(piece)

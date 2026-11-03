@@ -9,5 +9,3 @@ export function move(list, id, dir) {
 }
 
 export const byOrder = (list) => [...list].sort((a, b) => a.order - b.order)
-
-export const newId = (prefix) => `${prefix}${Date.now().toString(36)}`

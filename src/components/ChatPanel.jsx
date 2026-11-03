@@ -8,7 +8,11 @@ import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data
 import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
 
-const QUICK = [RECOMMEND_START, '오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?']
+// 빠른 버튼은 관리자 → 챗봇 관리 → 빠른 버튼에서 정합니다(/api/chatbot/quick-buttons).
+// 등록한 버튼이 없거나 못 불러오면 아래 기본 버튼을 씁니다. 맞춤 상품 추천 버튼은 늘 맨 앞에 둡니다.
+const toButton = (text) => ({ label: text, message: text })
+const RECOMMEND_BUTTON = toButton(RECOMMEND_START)
+const DEFAULT_QUICK = ['오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?'].map(toButton)
 
 const QUIZ_STOP = '그만하기'
 
@@ -67,6 +71,7 @@ export default function ChatPanel({ onClose }) {
   const [busy, setBusy] = useState(false)
   // 맞춤 상품 추천 진행 중이면 { step, answers }, 아니면 null. AI 없이 버튼으로만 진행합니다.
   const [quiz, setQuiz] = useState(null)
+  const [quick, setQuick] = useState(DEFAULT_QUICK)
   const endRef = useRef(null)
   const abortRef = useRef(null)
 
@@ -91,6 +96,13 @@ export default function ChatPanel({ onClose }) {
       .then(({ products }) => {
         sellerRef.current = products.map(fromSellerProduct).filter(Boolean)
         for (const p of products) productNames.set(p.slug, p.name)
+      })
+      .catch(() => {})
+    fetch('/api/chatbot/quick-buttons')
+      .then((res) => (res.ok ? res.json() : { buttons: [] }))
+      .then(({ buttons }) => {
+        const list = (buttons ?? []).filter((b) => b.message !== RECOMMEND_START)
+        if (list.length) setQuick(list.map(({ label, message }) => ({ label, message })))
       })
       .catch(() => {})
   }, [])
@@ -247,9 +259,9 @@ export default function ChatPanel({ onClose }) {
         {/* 추천 중에는 답 버튼을 질문 바로 아래에 보여주므로 빠른 버튼은 숨깁니다. */}
         {!quiz && (
           <div className="chat__quick">
-            {QUICK.map((q) => (
-              <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>
-                {q}
+            {[RECOMMEND_BUTTON, ...quick].map((q) => (
+              <button key={q.label} type="button" className="chip" disabled={busy} onClick={() => send(q.message)}>
+                {q.label}
               </button>
             ))}
           </div>

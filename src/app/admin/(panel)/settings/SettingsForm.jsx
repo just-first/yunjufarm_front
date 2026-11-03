@@ -1,9 +1,22 @@
 'use client'
 
 import { useState } from 'react'
-import { Flash, MockNotice, PageHead } from '../_ui/ui.jsx'
+import { Flash, PageHead } from '../_ui/ui.jsx'
 
-const SAVED = '저장했습니다 (목데이터)'
+// 섹션마다 따로 저장합니다. (PATCH /api/admin/settings → site_settings)
+// 사업자 정보·기본 배송비는 저장하면 쇼핑몰 푸터·장바구니에 바로 반영됩니다.
+const SAVED = '저장했습니다'
+
+async function saveSection(section, values) {
+  const res = await fetch('/api/admin/settings', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ section, values }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `저장하지 못했습니다. (${res.status})`)
+  return data.settings
+}
 
 // 숫자 입력은 문자열로 들고 있다가 검사합니다. (입력 중 빈칸·소수점을 허용하려고)
 const toStrings = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, String(v)]))
@@ -19,22 +32,39 @@ function numberError(value, { max, integer = true } = {}) {
 }
 
 // 섹션 하나의 저장 상태: 마지막으로 저장한 값과 지금 입력 중인 값을 따로 들고 비교합니다.
-function useSection(initial) {
+// name: 서버 섹션 이름, toValues: 화면 값 → 보낼 값, fromSettings: 저장 후 받은 전체 설정 → 이 섹션 화면 값
+function useSection(initial, { name, toValues = (d) => d, fromSettings }) {
   const [saved, setSaved] = useState(initial)
   const [draft, setDraftRaw] = useState(initial)
   const [flash, setFlash] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const setDraft = (next) => {
     setDraftRaw(next)
     setFlash('')
+    setSaveError('')
   }
   return {
     draft,
     setDraft,
     flash,
+    saving,
+    saveError,
     dirty: JSON.stringify(saved) !== JSON.stringify(draft),
-    save: () => {
-      setSaved(draft)
-      setFlash(SAVED)
+    save: async () => {
+      setSaving(true)
+      setSaveError('')
+      try {
+        const settings = await saveSection(name, toValues(draft))
+        const next = fromSettings(settings)
+        setSaved(next)
+        setDraftRaw(next)
+        setFlash(SAVED)
+      } catch (err) {
+        setSaveError(err.message)
+      } finally {
+        setSaving(false)
+      }
     },
     reset: () => setDraftRaw(saved),
   }
@@ -49,6 +79,11 @@ function Section({ title, desc, section, error, children }) {
       <div className="settings-foot">
         <Flash message={section.flash} />
         {section.dirty && error && <span className="settings-error">{error}</span>}
+        {section.saveError && (
+          <span className="settings-error" role="alert">
+            {section.saveError}
+          </span>
+        )}
         {section.dirty && (
           <button type="button" className="admin-btn" onClick={section.reset}>
             되돌리기
@@ -57,10 +92,10 @@ function Section({ title, desc, section, error, children }) {
         <button
           type="button"
           className="admin-btn admin-btn--primary"
-          disabled={!section.dirty || Boolean(error)}
+          disabled={!section.dirty || Boolean(error) || section.saving}
           onClick={section.save}
         >
-          저장
+          {section.saving ? '저장 중…' : '저장'}
         </button>
       </div>
     </section>
@@ -93,17 +128,22 @@ const errorsOf = (draft, rules) => Object.fromEntries(Object.entries(rules).map(
 const firstError = (errors) => Object.values(errors).find(Boolean) ?? ''
 
 export default function SettingsForm({ initial, topics }) {
-  const shipping = useSection(toStrings(initial.shipping))
-  const schedule = useSection(toStrings(initial.schedule))
-  const commission = useSection({ rate: String(initial.commissionRate) })
-  const business = useSection(initial.business)
-  const recipients = useSection(initial.recipients)
+  const shipping = useSection(toStrings(initial.shipping), { name: 'shipping', fromSettings: (s) => toStrings(s.shipping) })
+  const schedule = useSection(toStrings(initial.schedule), { name: 'schedule', fromSettings: (s) => toStrings(s.schedule) })
+  const commission = useSection(
+    { rate: String(initial.commissionRate) },
+    { name: 'commission', fromSettings: (s) => ({ rate: String(s.commissionRate) }) },
+  )
+  const business = useSection(initial.business, { name: 'business', fromSettings: (s) => s.business })
+  const recipients = useSection(initial.recipients, { name: 'recipients', fromSettings: (s) => s.recipients })
 
-  const shippingErrors = errorsOf(shipping.draft, { baseFee: {}, freeOver: {}, remoteExtra: {} })
+  const shippingErrors = errorsOf(shipping.draft, { baseFee: {}, freeOver: {}, cutoffHour: { max: 23 } })
   const scheduleErrors = errorsOf(schedule.draft, {
     autoConfirmDays: { max: 60 },
-    sellerReplyAlertHours: { max: 720 },
+    unansweredAlertDays: { max: 30 },
     unshippedAlertDays: { max: 60 },
+    reviewRequestDays: { max: 60 },
+    pendingOrderExpireMin: { max: 1440 },
   })
   const rateError = numberError(commission.draft.rate, { max: 100, integer: false })
 
@@ -112,7 +152,6 @@ export default function SettingsForm({ initial, topics }) {
   return (
     <>
       <PageHead title="설정" desc="배송비·기준일·수수료율·사업자 정보·알림 수신자를 관리합니다." />
-      <MockNotice />
 
       <Section
         title="배송비"
@@ -137,12 +176,12 @@ export default function SettingsForm({ initial, topics }) {
             hint="이 금액 이상 사면 기본 배송비가 붙지 않습니다."
           />
           <NumberField
-            label="제주·도서산간 추가"
-            unit="원"
-            value={shipping.draft.remoteExtra}
-            onChange={setField(shipping, 'remoteExtra')}
-            error={shippingErrors.remoteExtra}
-            hint="무료배송이어도 추가로 받습니다."
+            label="당일 발송 마감"
+            unit="시"
+            value={shipping.draft.cutoffHour}
+            onChange={setField(shipping, 'cutoffHour')}
+            error={shippingErrors.cutoffHour}
+            hint="이 시각 전 주문은 당일 발송으로 안내합니다. 제주·도서산간 추가 배송비는 판매자마다 정합니다."
           />
         </div>
       </Section>
@@ -164,11 +203,11 @@ export default function SettingsForm({ initial, topics }) {
           />
           <NumberField
             label="판매자 미답변 알림"
-            unit="시간"
-            value={schedule.draft.sellerReplyAlertHours}
-            onChange={setField(schedule, 'sellerReplyAlertHours')}
-            error={scheduleErrors.sellerReplyAlertHours}
-            hint="고객 문의에 이 시간 넘게 답이 없으면 처리할 일에 올라옵니다."
+            unit="일"
+            value={schedule.draft.unansweredAlertDays}
+            onChange={setField(schedule, 'unansweredAlertDays')}
+            error={scheduleErrors.unansweredAlertDays}
+            hint="고객 문의에 이 기간 넘게 답이 없으면 처리할 일에 올라옵니다."
           />
           <NumberField
             label="미발송 알림"
@@ -178,12 +217,28 @@ export default function SettingsForm({ initial, topics }) {
             error={scheduleErrors.unshippedAlertDays}
             hint="결제 후 이 기간 넘게 발송하지 않은 주문을 알려줍니다."
           />
+          <NumberField
+            label="후기 요청"
+            unit="일"
+            value={schedule.draft.reviewRequestDays}
+            onChange={setField(schedule, 'reviewRequestDays')}
+            error={scheduleErrors.reviewRequestDays}
+            hint="배송 완료 후 이 기간이 지나면 후기 작성을 안내합니다."
+          />
+          <NumberField
+            label="결제 대기 주문 자동 취소"
+            unit="분"
+            value={schedule.draft.pendingOrderExpireMin}
+            onChange={setField(schedule, 'pendingOrderExpireMin')}
+            error={scheduleErrors.pendingOrderExpireMin}
+            hint="결제를 끝내지 않은 주문은 이 시간이 지나면 취소하고 재고를 돌려놓습니다."
+          />
         </div>
       </Section>
 
       <Section
         title="판매 수수료율"
-        desc="정산할 때 판매 금액(환불 제외)에서 떼는 비율입니다. 바꾸면 다음 정산부터 적용됩니다."
+        desc="새로 승인하는 판매자에게 적용하는 기본 수수료율입니다. 판매자별 수수료율은 판매자 관리에서 바꿉니다."
         section={commission}
         error={rateError}
       >

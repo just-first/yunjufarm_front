@@ -8,6 +8,7 @@ import {
   sellerProductBlock,
   shippingBlock,
 } from './knowledge.js'
+import { knowledgeBlock, siteFaqBlock } from './siteKnowledge.js'
 
 // search에는 가격·재고를 넣지 않아 숫자만 바뀔 때 다시 임베딩하지 않습니다.
 // render는 검색에 걸린 DB 상품의 최신 가격·재고·설명을 답변에 넣습니다.
@@ -47,9 +48,11 @@ function sellerSearchText(p) {
  * @param {object} sources
  * @param {Array<object>} [sources.sellerProducts] 생산자 센터에서 올린 상품 (listSellerProducts)
  * @param {Array<object>} [sources.cached] 관리자가 단 답변 (chatbot_cache 행)
+ * @param {Array<object>} [sources.knowledge] 관리자가 적은 공통 지식 (chatbot_knowledge 켜진 행)
+ * @param {Array<object>} [sources.siteFaqs] 고객센터 FAQ (faqs 행)
  * @returns {Array<{key: string, sourceType: string, section: string, search: string, render: Function}>}
  */
-export function buildDocuments({ sellerProducts = [], cached = [] } = {}) {
+export function buildDocuments({ sellerProducts = [], cached = [], knowledge = [], siteFaqs = [] } = {}) {
   const docs = publicProducts(sellerProducts).map((p) => ({
     key: `seller:${p.id}`,
     sourceType: 'product',
@@ -78,6 +81,29 @@ export function buildDocuments({ sellerProducts = [], cached = [] } = {}) {
       render: () => formatFaq([f]),
     })
   })
+
+  for (const k of knowledge) {
+    docs.push({
+      key: `knowledge:${k.id}`,
+      sourceType: 'knowledge',
+      section: '운영 지식',
+      search: `${k.title}
+${k.body}`,
+      render: () => knowledgeBlock(k),
+    })
+  }
+
+  for (const f of siteFaqs) {
+    docs.push({
+      key: `site-faq:${f.id}`,
+      sourceType: 'faq',
+      section: f.category ?? '고객센터 FAQ',
+      search: `${f.category ?? ''}
+${f.question}
+${f.answer}`,
+      render: () => siteFaqBlock(f),
+    })
+  }
 
   for (const c of cached) {
     docs.push({

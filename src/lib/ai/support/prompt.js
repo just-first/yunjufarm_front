@@ -6,6 +6,7 @@ import { formatFaq } from './faq.js'
 import { listCachedAnswers } from './faqStore.js'
 import { buildKnowledge, companyBlock, nowLine } from './knowledge.js'
 import { retrieve, syncKnowledge } from './retrieval.js'
+import { knowledgeBlock, listActiveKnowledge, listSiteFaqs, siteFaqBlock } from './siteKnowledge.js'
 
 // 상추봇(고객 상담) 시스템 프롬프트입니다. /api/ai 라우트가 매 요청마다 만들어 씁니다.
 //
@@ -25,7 +26,7 @@ export const UNANSWERED_MARK = '[확인필요]'
 const RULES = `너는 윤주(주)농업회사법인 로컬마켓의 고객 상담 챗봇 "상추봇"이야.
 
 # 답변 원칙
-1. 아래 [사이트 정보]·[자주 묻는 질문]·[관리자가 확인한 답변]에 있는 내용만 근거로 답한다. 거기 없는 가격·수량·날짜·정책·레시피 분량은 절대 지어내지 않는다. 모르면 "정확한 내용은 고객센터에 확인 부탁드려요"라고 말하고 고객센터 전화번호와 1:1 문의 게시판(/support)을 함께 안내한다.
+1. 아래 [사이트 정보]·[운영 지식]·[자주 묻는 질문]·[관리자가 확인한 답변]에 있는 내용만 근거로 답한다. 거기 없는 가격·수량·날짜·정책·레시피 분량은 절대 지어내지 않는다. 모르면 "정확한 내용은 고객센터에 확인 부탁드려요"라고 말하고 고객센터 전화번호와 1:1 문의 게시판(/support)을 함께 안내한다.
 2. 상품 이야기를 하면 그 상품 상세 페이지 경로(예: /products/pear)를 답변 끝에 붙인다. 링크는 사이트 경로만 쓰고 마크다운 문법은 쓰지 않는다.
 3. 품절 상품은 품절이라고 분명히 말한다. 품절을 숨기거나 곧 들어온다고 약속하지 않는다.
 4. 건강·질병·효능(면역력, 피로회복, 기침, 혈압, 다이어트, 해독 등)에 대해서는 말하지 않는다. 물어보면 "효능은 안내드리기 어렵다"고 하고 맛·원재료 같은 사실만 말한다.
@@ -55,18 +56,24 @@ const verifiedText = (cached) =>
   cached.length ? cached.map((c) => `- Q. ${c.question}\n  A. ${c.answer}`).join('\n') : '(아직 없음)'
 
 const FAQ_HEADING = '[자주 묻는 질문 — 이런 질문은 이 방법대로 답한다]'
+const KNOWLEDGE_HEADING = '[운영 지식 — 관리자가 정한 운영 원칙·안내. [사이트 정보]와 다르면 운영 지식을 따른다. 단, 가격·재고·배송일은 [사이트 정보]를 따른다]'
+const listOr = (rows, render, empty) => (rows.length ? rows.map(render).join('\n') : empty)
 const VERIFIED_HEADING =
   '[관리자가 확인한 답변 — 표현이 달라도 같은 뜻의 질문이면 이 답변 내용대로 답한다. 단, 가격·재고·배송일은 매번 새로 계산한 [사이트 정보]를 따른다]'
 
 /** 검색을 못 쓸 때: 사이트 정보 전체를 넣습니다. */
-function fullPrompt(now, { sellerProducts, cached }) {
+function fullPrompt(now, { sellerProducts, cached, knowledge, siteFaqs }) {
   return `${RULES}
 
 [사이트 정보]
 ${buildKnowledge(now, sellerProducts)}
 
+${KNOWLEDGE_HEADING}
+${listOr(knowledge, knowledgeBlock, '(아직 없음)')}
+
 ${FAQ_HEADING}
 ${formatFaq()}
+${listOr(siteFaqs, siteFaqBlock, '')}
 
 ${VERIFIED_HEADING}
 ${verifiedText(cached)}`
@@ -91,6 +98,9 @@ ${render(pick('product', 'policy'), '(질문과 관련된 상품·안내를 찾�
 
 ${companyBlock()}
 
+${KNOWLEDGE_HEADING}
+${render(pick('knowledge'), '(관련 항목 없음)')}
+
 ${FAQ_HEADING}
 ${render(pick('faq'), '(관련 항목 없음)')}
 
@@ -99,17 +109,19 @@ ${render(pick('cache'), '(관련 항목 없음)')}`
 }
 
 async function loadSources() {
-  const [sellerProducts, cached] = await Promise.all([
+  const [sellerProducts, cached, knowledge, siteFaqs] = await Promise.all([
     listSellerProducts({ status: 'public' }),
     listCachedAnswers(),
+    listActiveKnowledge(),
+    listSiteFaqs(),
   ])
-  return { sellerProducts, cached }
+  return { sellerProducts, cached, knowledge, siteFaqs }
 }
 
 /**
  * 상추봇 시스템 프롬프트를 만듭니다.
  *
- * 생산자가 올린 상품과 관리자 답변을 매번 새로 읽으므로 등록하는 즉시 프롬프트에 반영됩니다.
+ * 생산자가 올린 상품·관리자 답변·공통 지식·FAQ를 매번 새로 읽으므로 등록하는 즉시 프롬프트에 반영됩니다.
  * (검색 색인은 refreshKnowledge()가 1분 간격으로 따라갑니다. 그 전까지는 상품 한 줄 목록에만 보입니다)
  *
  * @param {Date} [now] 기준 시각
@@ -119,11 +131,13 @@ async function loadSources() {
  * @returns {Promise<{system: string, mode: 'rag' | 'full', found: number}>}
  */
 export async function buildSupportPrompt(now = new Date(), { query, signal } = {}) {
-  const [sellerProducts, cached] = await Promise.all([
+  const [sellerProducts, cached, knowledge, siteFaqs] = await Promise.all([
     orEmpty(listSellerProducts({ status: 'public' }), '생산자 등록 상품'),
     orEmpty(listCachedAnswers(), '관리자 답변'),
+    orEmpty(listActiveKnowledge(), '공통 지식'),
+    orEmpty(listSiteFaqs(), '고객센터 FAQ'),
   ])
-  const sources = { sellerProducts, cached }
+  const sources = { sellerProducts, cached, knowledge, siteFaqs }
 
   const found = query ? await retrieve(query, sources, { signal }) : null
   if (!found) return { system: fullPrompt(now, sources), mode: 'full', found: 0 }
