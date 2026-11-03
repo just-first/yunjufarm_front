@@ -7,6 +7,7 @@ import { listContent } from './content.js'
 import * as db from './mock/data.js'
 import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
 import { countPendingSellers, listAdminSellers } from './sellers.js'
+import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiries.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
 // 지금은 목데이터(mock/data.js)를 돌려주고, DB를 붙이면 각 함수 안쪽만 실제 조회로 바꿉니다.
@@ -59,13 +60,23 @@ export async function getSettlements() {
   })
 }
 
+// 문의는 DB(inquiries · inquiry_messages)를 읽습니다. 못 읽어도 화면은 열고 dbError로 알려줍니다.
 export async function getInquiries() {
-  return db.inquiries.map((q) => ({
+  try {
+    return { inquiries: await listAdminInquiries(), dbError: null, readAt: new Date().toISOString() }
+  } catch (error) {
+    console.error('[admin] 문의 데이터를 읽지 못했습니다', error.message)
+    return { inquiries: [], dbError: error.message.replace(/^Supabase: /, ''), readAt: new Date().toISOString() }
+  }
+}
+
+// 회원 관리는 아직 목데이터라 회원별 문의도 목데이터에서 붙입니다.
+const mockInquiries = () =>
+  db.inquiries.map((q) => ({
     ...q,
     memberName: memberName(q.memberId),
     sellerName: q.sellerId ? sellerName(q.sellerId) : null,
   }))
-}
 
 // 상담 기록·캐시 답변은 상추봇이 실제로 쌓는 데이터(chat_messages · chatbot_cache)를 읽습니다.
 // 화면이 쓰는 필드 이름(at, updatedAt)으로 바꿔서 넘깁니다. 공통 지식·빠른 버튼은 아직 목데이터입니다.
@@ -148,7 +159,7 @@ export async function getBannedWords() {
 
 export async function getMembers() {
   const orders = await getOrders()
-  const inquiries = await getInquiries()
+  const inquiries = mockInquiries()
   return db.members.map((m) => ({
     ...m,
     orders: orders.filter((o) => o.memberId === m.id),
@@ -185,16 +196,12 @@ export async function getSalesStats() {
 
 // ---- 대시보드 "처리할 일" 건수 ----
 
-const hoursSince = (at) => (new Date(`${db.TODAY}T12:00:00`) - new Date(at.replace(' ', 'T'))) / 36e5
-
 export const alertCounts = {
   sellerApplications: countPendingSellers,
   refundDisputes: async () => db.orders.filter((o) => o.status === 'disputed' || o.status === 'refund_requested').length,
   reports: countPendingReports,
   sellerDelays: async () => {
-    const lateReplies = db.inquiries.filter(
-      (q) => q.scope === 'seller' && q.status === 'waiting' && hoursSince(q.createdAt) > db.SELLER_REPLY_LIMIT_HOURS,
-    ).length
+    const lateReplies = await countLateSellerInquiries(db.settings.schedule.sellerReplyAlertHours).catch(() => 0)
     const unshipped = db.orders.filter((o) => (o.delayDays ?? 0) >= db.settings.schedule.unshippedAlertDays).length
     return lateReplies + unshipped
   },

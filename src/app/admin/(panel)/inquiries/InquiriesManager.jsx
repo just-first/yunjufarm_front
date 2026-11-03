@@ -8,7 +8,6 @@ import {
   Drawer,
   Empty,
   Flash,
-  MockNotice,
   PageHead,
   SearchInput,
   StatRow,
@@ -30,7 +29,12 @@ const STATUS_FILTERS = [
   ['answered', '답변 완료'],
 ]
 
-export default function InquiriesManager({ initialInquiries, initialScope, now, replyLimitHours }) {
+// 한국 시간 '2026-11-03 14:05'
+const formatAt = (iso) => (iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) : '')
+
+// 문의는 DB(inquiries · inquiry_messages)입니다. 답변은 POST /api/admin/inquiries/[id]로 저장되고
+// 손님 화면(고객센터 1:1 문의 · 상품 Q&A · 마이페이지)에 바로 보입니다.
+export default function InquiriesManager({ initialInquiries, dbError, initialScope, now, replyLimitHours }) {
   const [inquiries, setInquiries] = useState(initialInquiries)
   const [scope, setScope] = useState(TABS.some(([v]) => v === initialScope) ? initialScope : 'site')
   const [status, setStatus] = useState('all')
@@ -38,9 +42,11 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
   const [openId, setOpenId] = useState(null)
   const [answer, setAnswer] = useState('')
   const [flash, setFlash] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  // 기준 시각(목데이터: 10월 24일 정오)부터 몇 시간 지났는지
-  const hoursSince = (at) => Math.floor((new Date(now) - new Date(at.replace(' ', 'T'))) / 36e5)
+  // 화면을 연 시각부터 몇 시간 지났는지
+  const hoursSince = (at) => Math.floor((new Date(now) - new Date(at)) / 36e5)
   const isLate = (q) => q.scope === 'seller' && q.status === 'waiting' && hoursSince(q.createdAt) > replyLimitHours
 
   const inScope = (q, s) => {
@@ -60,18 +66,34 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
   const close = () => {
     setOpenId(null)
     setAnswer('')
+    setError('')
   }
 
-  const submitAnswer = (q) => {
-    const patch = {
-      status: 'answered',
-      answer: answer.trim(),
-      answeredAt: now.replace('T', ' ').slice(0, 16),
-      answeredBy: q.scope === 'seller' ? '관리자 (판매자 대신)' : '관리자',
+  const submitAnswer = async (q) => {
+    setSaving(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/admin/inquiries/${q.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: answer.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? '답변을 저장하지 못했습니다.')
+      const patch = {
+        status: 'answered',
+        answer: answer.trim(),
+        answeredAt: new Date().toISOString(),
+        answeredBy: q.scope === 'seller' ? '관리자 (판매자 대신)' : '관리자',
+      }
+      setInquiries((list) => list.map((item) => (item.id === q.id ? { ...item, ...patch } : item)))
+      setFlash(`"${q.title}" 문의에 답변을 등록했습니다.`)
+      close()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSaving(false)
     }
-    setInquiries((list) => list.map((item) => (item.id === q.id ? { ...item, ...patch } : item)))
-    setFlash(`"${q.title}" 문의에 답변을 등록했습니다.`)
-    close()
   }
 
   const siteWaiting = inquiries.filter((q) => q.scope === 'site' && q.status === 'waiting').length
@@ -83,7 +105,11 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
         title="문의 관리"
         desc="사이트 전반 1:1 문의에 답변하고, 판매자가 답하지 않은 상품 문의를 챙깁니다."
       />
-      <MockNotice />
+      {dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>문의를 불러오지 못했습니다.</strong> {dbError}
+        </p>
+      )}
 
       <StatRow
         stats={[
@@ -158,7 +184,7 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
                     <td>{q.memberName}</td>
                     <td>{q.sellerName ?? <span className="admin-table__sub">사이트</span>}</td>
                     <td>
-                      {q.createdAt}
+                      {formatAt(q.createdAt)}
                       {isLate(q) && <span className="admin-table__sub">{hoursSince(q.createdAt)}시간 경과</span>}
                     </td>
                     <td>
@@ -178,7 +204,7 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
         onClose={close}
         footer={
           open?.status === 'waiting' && (
-            <InquiryActions inquiry={open} answer={answer} onAnswer={submitAnswer} onNotify={setFlash} />
+            <InquiryActions inquiry={open} answer={answer} saving={saving} onAnswer={submitAnswer} />
           )
         }
       >
@@ -194,7 +220,8 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
                 ['분류', open.category],
                 ['작성자', open.memberName],
                 ['받는 곳', open.scope === 'site' ? '사이트 (관리자 답변)' : `${open.sellerName} (판매자 답변)`],
-                ['작성일', open.createdAt],
+                ...(open.product ? [['상품', open.product.name]] : []),
+                ['작성일', formatAt(open.createdAt)],
               ]}
             />
 
@@ -204,7 +231,7 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
                 <div className="admin-quote">{open.answer}</div>
                 <DetailList
                   rows={[
-                    ['답변일', open.answeredAt],
+                    ['답변일', formatAt(open.answeredAt)],
                     ['답변자', open.answeredBy ?? (open.scope === 'seller' ? open.sellerName : '관리자')],
                   ]}
                 />
@@ -213,8 +240,8 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
               <>
                 {open.scope === 'seller' && (
                   <p className="admin-panel__note">
-                    판매자가 답변해야 하는 문의입니다. 답변 요청 알림을 보내거나, 급한 경우 관리자가 대신 답변할 수
-                    있습니다.
+                    판매자가 답변해야 하는 문의입니다. 판매자는 생산자 센터 → 문의·후기함에서 답합니다. 급한 경우
+                    관리자가 대신 답변할 수 있습니다.
                   </p>
                 )}
                 <label className="admin-field">
@@ -224,8 +251,14 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
                     value={answer}
                     onChange={(e) => setAnswer(e.target.value)}
                     placeholder="고객에게 보낼 답변을 입력하세요."
+                    maxLength={1000}
                   />
                 </label>
+                {error && (
+                  <p className="admin-panel__note" role="alert">
+                    {error}
+                  </p>
+                )}
               </>
             )}
           </>
@@ -235,31 +268,17 @@ export default function InquiriesManager({ initialInquiries, initialScope, now, 
   )
 }
 
-function InquiryActions({ inquiry, answer, onAnswer, onNotify }) {
+function InquiryActions({ inquiry, answer, saving, onAnswer }) {
   const needAnswer = !answer.trim()
-  const submit = (
+  return (
     <button
       type="button"
       className="admin-btn admin-btn--primary"
-      disabled={needAnswer}
+      disabled={needAnswer || saving}
       title={needAnswer ? '답변 내용을 입력하세요.' : undefined}
       onClick={() => onAnswer(inquiry)}
     >
-      {inquiry.scope === 'seller' ? '관리자가 대신 답변' : '답변 등록'}
+      {saving ? '저장 중…' : inquiry.scope === 'seller' ? '관리자가 대신 답변' : '답변 등록'}
     </button>
-  )
-
-  if (inquiry.scope === 'site') return submit
-  return (
-    <>
-      <button
-        type="button"
-        className="admin-btn"
-        onClick={() => onNotify(`${inquiry.sellerName}에 답변 요청 알림을 보냈습니다. (목데이터: 실제 발송 안 됨)`)}
-      >
-        판매자에게 답변 요청 알림
-      </button>
-      {submit}
-    </>
   )
 }

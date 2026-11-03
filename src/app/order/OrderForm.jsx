@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
-import { summarize } from '@/data/cart.js'
+import { useCartSummary } from '@/components/useCartSummary.js'
 import { formatPrice } from '@/data/products.js'
 import OrderSummary from './OrderSummary.jsx'
 
@@ -47,7 +47,7 @@ export default function OrderForm({ direct }) {
   const [form, setForm] = useState({ name: '', phone: '', address: '', detail: '', memo: '', payment: 'bank', agree: false })
   const [tried, setTried] = useState(false)
 
-  const summary = summarize(direct ? [direct] : cart.items)
+  const { summary, ready: infoReady, failed } = useCartSummary(direct ? [direct] : cart.items)
   const errors = validate(form)
   const shown = tried ? errors : {}
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
@@ -83,10 +83,18 @@ export default function OrderForm({ direct }) {
     router.push(`/order/complete?id=${id}`)
   }
 
-  if (!direct && !cart.ready) {
+  if ((!direct && !cart.ready) || !infoReady) {
     return (
       <div className="mk">
         <p className="mk-empty">주문 정보를 불러오고 있어요…</p>
+      </div>
+    )
+  }
+
+  if (failed) {
+    return (
+      <div className="mk">
+        <p className="mk-empty">상품 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       </div>
     )
   }
@@ -133,7 +141,7 @@ export default function OrderForm({ direct }) {
               <ul className="mk-lines mk-lines--compact">
                 {summary.buyable.map((l) => (
                   <li key={l.key}>
-                    <img className="mk-lines__img" src={l.product.image} alt="" />
+                    {l.product.image ? <img className="mk-lines__img" src={l.product.image} alt="" /> : <span className="mk-lines__img" />}
                     <div className="mk-lines__info">
                       <strong>{l.product.name}</strong>
                       <span>
