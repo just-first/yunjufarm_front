@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from './auth.js'
 import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
@@ -12,22 +12,43 @@ import { ChevronIcon, LeafMark } from './Icons.jsx'
 // '상품' 메뉴에 보여 줄 상품 수. 처음 메뉴를 열 때 /api/products(판매 중 상품, DB)에서 받아 옵니다.
 const MENU_PRODUCTS = 8
 
-const UTIL_LINKS = [
-  { href: '/mypage', label: '마이페이지' },
-]
+// 헤더의 펼침 메뉴(상품·내 계정) 공용. 메뉴를 연 경로를 기억해 두면 페이지를 이동했을 때 자동으로 닫히고,
+// 메뉴 바깥을 누르거나 Esc를 눌러도 닫힙니다.
+function useHeaderMenu(pathname, ref) {
+  const [openedAt, setOpenedAt] = useState(null)
+  const open = openedAt === pathname
+
+  useEffect(() => {
+    if (!open) return
+    const onClick = (e) => {
+      if (!ref.current?.contains(e.target)) setOpenedAt(null)
+    }
+    const onKey = (e) => e.key === 'Escape' && setOpenedAt(null)
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, ref])
+
+  return { open, toggle: () => setOpenedAt(open ? null : pathname), close: () => setOpenedAt(null) }
+}
 
 export default function Header() {
   const pathname = usePathname()
-  // 메뉴를 연 경로를 기억해 두면, 페이지를 이동했을 때 자동으로 닫힙니다.
-  const [openedAt, setOpenedAt] = useState(null)
-  const menuOpen = openedAt === pathname
-  const menuRef = useRef(null)
-  const { user, modalOpen, openModal, logout } = useAuth()
+  const router = useRouter()
+  const productMenuRef = useRef(null)
+  const productMenu = useHeaderMenu(pathname, productMenuRef)
+  const menuOpen = productMenu.open
+  const userMenuRef = useRef(null)
+  const userMenu = useHeaderMenu(pathname, userMenuRef)
+  const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
   const [menuProducts, setMenuProducts] = useState(null)
 
   const toggleMenu = () => {
-    setOpenedAt(menuOpen ? null : pathname)
+    productMenu.toggle()
     if (menuProducts) return
     fetch('/api/products?status=active')
       .then((res) => (res.ok ? res.json() : { products: [] }))
@@ -44,19 +65,12 @@ export default function Header() {
       .catch(() => setMenuProducts([]))
   }
 
-  useEffect(() => {
-    if (!menuOpen) return
-    const onClick = (e) => {
-      if (!menuRef.current?.contains(e.target)) setOpenedAt(null)
-    }
-    const onKey = (e) => e.key === 'Escape' && setOpenedAt(null)
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
+  // 로그아웃한 뒤 화면을 서버에서 다시 그려, 마이페이지·판매자 페이지처럼 로그인이 필요한 화면이면 밖으로 내보냅니다.
+  const handleLogout = async () => {
+    userMenu.close()
+    await logout()
+    router.refresh()
+  }
 
   return (
     <header className="header">
@@ -72,7 +86,7 @@ export default function Header() {
             </span>
           </Link>
 
-          <div className="nav__item" ref={menuRef}>
+          <div className="nav__item" ref={productMenuRef}>
             <button
               type="button"
               className={`nav__link ${pathname.startsWith('/products') ? 'is-active' : ''}`}
@@ -118,18 +132,34 @@ export default function Header() {
 
         <ul className="util-links">
           {user ? (
-            <>
-              <li>
-                <button type="button" onClick={() => openModal()}>
-                  {user.name}님
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={logout}>
-                  로그아웃
-                </button>
-              </li>
-            </>
+            // 관리자는 회사 판매자 역할도 갖고 있어서 두 링크가 함께 보입니다.
+            // 링크를 숨기는 것일 뿐이고, /seller·/admin은 서버에서 권한을 다시 확인합니다.
+            <li className="user-menu" ref={userMenuRef}>
+              <button type="button" aria-expanded={userMenu.open} aria-haspopup="true" onClick={userMenu.toggle}>
+                {user.name || '회원'}님
+                <ChevronIcon className={`nav__chevron user-menu__chevron ${userMenu.open ? 'is-open' : ''}`} />
+              </button>
+              {userMenu.open && (
+                <div className="user-menu__list" role="menu">
+                  <Link href="/mypage" role="menuitem">
+                    마이페이지
+                  </Link>
+                  {roles.includes('seller') && (
+                    <Link href="/seller" role="menuitem">
+                      판매자 페이지로 가기
+                    </Link>
+                  )}
+                  {roles.includes('admin') && (
+                    <Link href="/admin" role="menuitem">
+                      관리자 페이지로 가기
+                    </Link>
+                  )}
+                  <button type="button" role="menuitem" className="user-menu__logout" onClick={handleLogout}>
+                    로그아웃
+                  </button>
+                </div>
+              )}
+            </li>
           ) : (
             <>
               <li>
@@ -144,13 +174,6 @@ export default function Header() {
               </li>
             </>
           )}
-          {UTIL_LINKS.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} aria-current={pathname === l.href ? 'page' : undefined}>
-                {l.label}
-              </Link>
-            </li>
-          ))}
         </ul>
         <Link href="/cart" className="cart-link" aria-label={`장바구니, ${count}개 담김`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 import { policyDoc } from '@/data/policies.js'
 import { getPolicyPage } from '@/lib/content/policies.js'
 
-// 약관·방침 (/policy/terms · /policy/privacy · /policy/noemail)
+// 약관·방침 (/policy/terms · /policy/privacy · /policy/noemail · /policy/marketing)
 // 본문은 관리자 화면에서 입력한 그대로(줄바꿈 포함) 보여 줍니다. ?v=v1.0 으로 지난 버전도 볼 수 있습니다.
 
 const koreaDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })

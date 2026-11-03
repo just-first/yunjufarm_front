@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { ADMIN_ACCESS_COOKIE, ADMIN_REFRESH_COOKIE, adminSessionCookies, unsealAdminCookie } from '@/lib/admin/cookies.js'
+import { KEEP_LOGIN_COOKIE, applyKeepLogin } from '@/lib/auth/keepLogin.js'
 
 // 매 요청마다 로그인 세션 두 가지를 연장합니다. Next.js 16부터 middleware.js는 proxy.js로 이름이 바뀌었을 뿐 동작은 같습니다.
 //
@@ -19,6 +20,9 @@ function authKeys() {
   return url && key ? { url, key } : null
 }
 
+// "로그인 상태 유지"를 체크하지 않았으면 다시 심는 로그인 쿠키에서 만료일을 뺍니다. (src/lib/auth/keepLogin.js)
+const keepLogin = (request) => request.cookies.get(KEEP_LOGIN_COOKIE)?.value === '1'
+
 /** 관리자 세션을 연장해야 하면 심을 쿠키 목록, 아니면 null */
 async function refreshAdminSession(request, { url, key }) {
   if (request.cookies.has(ADMIN_ACCESS_COOKIE)) return null
@@ -31,7 +35,7 @@ async function refreshAdminSession(request, { url, key }) {
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await client.auth.refreshSession({ refresh_token: refreshToken })
   // 만료·로그아웃된 refresh 토큰이면 쿠키를 지워 다음 요청부터 다시 묻지 않게 합니다. (/admin은 로그인 화면으로 갑니다)
-  return adminSessionCookies(error || !data.session ? null : data.session)
+  return adminSessionCookies(error || !data.session ? null : data.session, keepLogin(request))
 }
 
 export async function proxy(request) {
@@ -54,7 +58,8 @@ export async function proxy(request) {
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         response = NextResponse.next({ request })
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+        const keep = keepLogin(request)
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, applyKeepLogin(options, keep, value)))
       },
     },
   })

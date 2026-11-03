@@ -1,6 +1,7 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
+import { KEEP_LOGIN_COOKIE, applyKeepLogin } from '@/lib/auth/keepLogin.js'
 
 // Server Component · Route Handler에서 "요청을 보낸 사람이 누구인지" 확인할 때 쓰는
 // 클라이언트입니다. publishable key만 쓰고, 그 사람이 보낸 쿠키(next/headers의 cookies())
@@ -31,7 +32,9 @@ export async function createSupabaseServerClient() {
       },
       setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
+          // "로그인 상태 유지"를 체크하지 않았으면 만료일을 빼서 세션 쿠키로 씁니다. (src/lib/auth/keepLogin.js)
+          const keep = cookieStore.get(KEEP_LOGIN_COOKIE)?.value === '1'
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, applyKeepLogin(options, keep, value)))
         } catch {
           // Server Component에서의 호출 — 위 주석 참고, 무시해도 안전합니다.
         }

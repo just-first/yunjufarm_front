@@ -30,6 +30,30 @@ export async function getPolicyPage(kind) {
   }
 }
 
+/**
+ * 회원가입 동의 화면용: 문서마다 지금 시행 중인 버전 하나씩. 아직 등록된 버전이 없으면 null입니다.
+ * @param {string[]} kinds
+ * @returns {Promise<Record<string, {version: string, body: string, effective_at: string} | null>>}
+ */
+export async function currentPolicies(kinds) {
+  const wanted = kinds.filter((k) => policyDoc(k))
+  if (!wanted.length) return {}
+  const rows = must(
+    await db()
+      .from('policies')
+      .select('kind, version, body, effective_at')
+      .in('kind', wanted)
+      .lte('effective_at', new Date().toISOString())
+      .order('effective_at', { ascending: false }),
+  )
+  return Object.fromEntries(
+    wanted.map((kind) => {
+      const row = rows.find((r) => r.kind === kind)
+      return [kind, row ? { version: row.version, body: row.body, effective_at: row.effective_at } : null]
+    }),
+  )
+}
+
 /** 관리자 화면용: 문서마다 가장 최근에 저장한 버전 */
 export async function listLatestPolicies() {
   const rows = must(await db().from('policies').select(COLUMNS).order('effective_at', { ascending: false }))

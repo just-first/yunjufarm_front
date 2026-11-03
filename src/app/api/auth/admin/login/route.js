@@ -5,14 +5,16 @@ import { handle } from '@/lib/api/handle.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { isValidUsername, isSchemaNotReadyError, LOGIN_FAILED_MESSAGE } from '@/lib/auth/username.js'
 import { writeAdminSession } from '@/lib/admin/cookies.js'
+import { KEEP_LOGIN_COOKIE } from '@/lib/auth/keepLogin.js'
 import { registerAdminSession } from '@/lib/admin/session.js'
 
 // 관리자 전용 아이디(admin_profiles.login_id) + 비밀번호 로그인입니다. 일반 회원 로그인
 // (/api/auth/username/login)과는 완전히 분리된 경로이며, 서로 다른 테이블·함수를 씁니다
 // (admin_profiles / resolve_admin_login_email — supabase/migrations/0021, 0022 참고).
 //
-// POST /api/auth/admin/login  { login_id, password }
+// POST /api/auth/admin/login  { login_id, password, shop? }
 // → 성공: { ok: true } + HttpOnly 쿠키(admin_sb_access_token, admin_sb_refresh_token)
+//   shop: true(홈페이지 로그인 창)이면 쇼핑몰용 세션 토큰도 함께: { ok: true, session: { access_token, refresh_token } }
 // → 실패: { error } — 아이디가 없을 때·비밀번호가 틀렸을 때·관리자 권한이 없을 때
 //   전부 같은 메시지와 상태코드를 돌려줘서, 이 아이디가 존재하는지·관리자인지를
 //   밖에서 알아낼 수 없게 합니다(계정 열거 방지).
@@ -82,6 +84,19 @@ export const POST = handle(async (request) => {
   // 이 세션만 DB에서 관리자로 인정받게 기록합니다(0023). 같은 계정의 쇼핑몰 세션은 관리자 권한이 없습니다.
   await registerAdminSession(session.access_token, user.id)
 
+  // 홈페이지 로그인 창에서 아이디로 들어온 경우(shop: true)에는 쇼핑몰용 세션을 하나 더 만들어 돌려줍니다.
+  // 위 관리자 세션과 session_id가 다른 별개 세션이라 admin_sessions에 없고, 그래서 관리자 권한이 없습니다.
+  // 브라우저는 이 토큰을 supabase.auth.setSession()으로 반영합니다(AuthContext의 login).
+  let shopSession = null
+  if (body?.shop === true) {
+    const shop = await authClient().auth.signInWithPassword({ email, password })
+    if (shop.data?.session) {
+      shopSession = { access_token: shop.data.session.access_token, refresh_token: shop.data.session.refresh_token }
+    }
+  }
+
   // 쿠키는 HttpOnly + 서버 서명(src/lib/admin/cookies.js). 접근 토큰이 만료되면 src/proxy.js가 연장합니다.
-  return writeAdminSession(NextResponse.json({ ok: true }), session)
+  // "로그인 상태 유지" 표시 쿠키는 브라우저가 이 요청 전에 남깁니다(홈페이지 로그인 창). (src/lib/auth/keepLogin.js)
+  const keep = request.cookies.get(KEEP_LOGIN_COOKIE)?.value === '1'
+  return writeAdminSession(NextResponse.json({ ok: true, ...(shopSession && { session: shopSession }) }), session, keep)
 })
