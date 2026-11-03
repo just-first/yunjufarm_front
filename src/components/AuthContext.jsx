@@ -168,8 +168,17 @@ export function AuthProvider({ children }) {
     setModalOpen(true)
   }, [user?.needsConsent])
 
+  // 가입 동의가 있는 계정으로 로그인되면 서버가 consents 테이블에 옮겨 적습니다(이미 있으면 그대로). 계정마다 한 번만 부릅니다.
+  const [syncedConsentFor, setSyncedConsentFor] = useState(null)
+  useEffect(() => {
+    if (!user?.id || user.needsConsent || syncedConsentFor === user.id) return
+    // oxlint-disable-next-line react/set-state-in-effect
+    setSyncedConsentFor(user.id)
+    fetch('/api/account/consents', { method: 'POST' }).catch(() => {})
+  }, [user?.id, user?.needsConsent, syncedConsentFor])
+
   // 약관 동의([{ kind, agreed, version }])는 가입 정보(user_metadata.consents)에 함께 실어 보냅니다.
-  // DB 쪽에서 consents 테이블 기록으로 옮깁니다.
+  // 로그인되면 위 효과가 /api/account/consents로 consents 테이블에 기록합니다.
   const signup = async ({ name, email, password, consents }) => {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
@@ -220,6 +229,7 @@ export function AuthProvider({ children }) {
 
   // 동의 기록이 없는 계정이 동의 화면에서 동의했을 때 남깁니다.
   const saveConsents = async (consents) => {
+    // needsConsent가 false로 바뀌면 위 효과가 consents 테이블에 기록합니다.
     const { error } = await supabase.auth.updateUser({ data: { consents } })
     return error ? { ok: false, message: translateError(error.message) } : { ok: true }
   }
