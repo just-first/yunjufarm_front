@@ -5,6 +5,7 @@ import { handle } from '@/lib/api/handle.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { isValidUsername, isSchemaNotReadyError, LOGIN_FAILED_MESSAGE } from '@/lib/auth/username.js'
 import { writeAdminSession } from '@/lib/admin/cookies.js'
+import { registerAdminSession } from '@/lib/admin/session.js'
 
 // 관리자 전용 아이디(admin_profiles.login_id) + 비밀번호 로그인입니다. 일반 회원 로그인
 // (/api/auth/username/login)과는 완전히 분리된 경로이며, 서로 다른 테이블·함수를 씁니다
@@ -77,6 +78,9 @@ export const POST = handle(async (request) => {
     await db().auth.admin.signOut(session.access_token, 'local').catch(() => {})
     return Response.json({ error: LOGIN_FAILED_MESSAGE }, { status: 401 })
   }
+
+  // 이 세션만 DB에서 관리자로 인정받게 기록합니다(0023). 같은 계정의 쇼핑몰 세션은 관리자 권한이 없습니다.
+  await registerAdminSession(session.access_token, user.id)
 
   // 쿠키는 HttpOnly + 서버 서명(src/lib/admin/cookies.js). 접근 토큰이 만료되면 src/proxy.js가 연장합니다.
   return writeAdminSession(NextResponse.json({ ok: true }), session)

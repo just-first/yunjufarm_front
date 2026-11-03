@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { handle } from '@/lib/api/handle.js'
 import { db } from '@/lib/db/supabase.js'
 import { ADMIN_ACCESS_COOKIE, unsealAdminCookie, writeAdminSession } from '@/lib/admin/cookies.js'
+import { forgetAdminSession } from '@/lib/admin/session.js'
 
 // 관리자 로그아웃입니다. /api/auth/admin/login이 심어준 쿠키 두 개를 지우고, 가능하면
 // Supabase Auth 쪽 세션(리프레시 토큰)도 함께 끊습니다. 일반 회원(이메일·구글) 로그인은
@@ -36,6 +37,7 @@ export const POST = handle(async (request) => {
   // null = 애초에 쿠키가 없어 끊을 세션이 없었음. true/false = 실제로 시도한 결과.
   let sessionRevoked = null
   if (accessToken) {
+    await forgetAdminSession(accessToken).catch(() => {})
     try {
       const { error } = await db().auth.admin.signOut(accessToken, 'local')
       sessionRevoked = !error

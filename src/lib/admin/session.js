@@ -46,3 +46,30 @@ export async function getAdminUser(cookieValue) {
 
   return data.user
 }
+
+// 접근 토큰(JWT) 안의 session_id. 서명 검증은 하지 않습니다 — 방금 Supabase에서 받은 토큰이나
+// 서버 서명 쿠키에서 꺼낸 토큰에만 씁니다.
+function sessionIdOf(accessToken) {
+  try {
+    const payload = JSON.parse(Buffer.from(String(accessToken).split('.')[1], 'base64url').toString('utf8'))
+    return typeof payload.session_id === 'string' ? payload.session_id : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 관리자 로그인으로 만든 세션을 기록합니다. DB의 is_admin()은 이 세션의 토큰에만 true라서(0023),
+ * 같은 계정으로 쇼핑몰에 로그인한 세션은 DB에서 관리자 권한이 없습니다.
+ */
+export async function registerAdminSession(accessToken, userId) {
+  const sessionId = sessionIdOf(accessToken)
+  if (!sessionId) throw new Error('관리자 세션 번호를 읽지 못했습니다.')
+  must(await db().from('admin_sessions').upsert({ session_id: sessionId, user_id: userId }))
+}
+
+/** 로그아웃할 때 기록을 지웁니다. (세션이 지워지면 DB에서도 함께 지워지지만, 끊기 실패에 대비) */
+export async function forgetAdminSession(accessToken) {
+  const sessionId = sessionIdOf(accessToken)
+  if (sessionId) await db().from('admin_sessions').delete().eq('session_id', sessionId)
+}
