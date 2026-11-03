@@ -18,10 +18,19 @@ const WISH_KEY = 'yunju-wish'
 
 const sameLine = (a, b) => a.productId === b.productId && a.option === b.option
 
-// cart에서 taken(이미 서버로 옮긴 줄)의 수량만큼 뺍니다. 그 뒤에 더 담은 상품·수량은 남습니다.
+// 새로 담는 줄마다 붙이는 식별자(lineId). 지웠다가 같은 상품을 다시 담으면 다른 줄로 구분됩니다.
+// 서버는 이 칸을 무시하고 저장하므로 비로그인 장바구니에서만 의미가 있습니다.
+let lineSeq = 0
+const newLineId = () => `${Date.now().toString(36)}-${(lineSeq++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+// 같은 줄인지: lineId가 있으면 lineId로, 없으면(이전 버전에서 담은 줄) 상품·단위로 봅니다.
+const sameEntry = (a, b) => (a.lineId || b.lineId ? a.lineId === b.lineId : sameLine(a, b))
+
+// cart에서 taken(이미 서버로 옮긴 줄)을 그 수량만큼 뺍니다.
+// 그 뒤에 더 담은 수량, 지웠다가 다시 담은 줄(새 lineId)은 남습니다.
 const withoutLines = (cart, taken) =>
   cart.flatMap((it) => {
-    const t = taken.find((x) => sameLine(x, it))
+    const t = taken.find((x) => sameEntry(x, it))
     if (!t) return [it]
     const qty = it.qty - t.qty
     return qty > 0 ? [{ ...it, qty }] : []
@@ -181,7 +190,7 @@ export function CartProvider({ children }) {
     save(
       found
         ? items.map((it) => (it === found ? { ...it, qty: it.qty + qty } : it))
-        : [...items, { productId, option, qty }],
+        : [...items, { productId, option, qty, lineId: newLineId() }],
     )
   }
 
