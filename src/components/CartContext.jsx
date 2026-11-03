@@ -62,17 +62,24 @@ export function CartProvider({ children }) {
 
     setReady(false)
     ;(async () => {
+      // 기다리는 사이 계정이 바뀌면(로그아웃·다른 계정 로그인) 다음 요청을 보내지 않고 멈춥니다.
+      // 요청은 그때의 로그인 쿠키로 가므로, 안 그러면 A의 장바구니·찜을 B 계정에 저장합니다.
       // 비로그인 때 담은 장바구니는 서버 장바구니 뒤에 붙입니다(같은 상품·단위는 수량을 합칩니다).
-      const local = read(CART_KEY, [])
       let cart
       try {
         cart = (await api('/api/cart')).items
+        if (!active) return
+        // 합치기 직전에 다시 읽습니다. 멈춘 이전 작업이 비우지 않은 장바구니를 이 계정이 이어받습니다.
+        const local = read(CART_KEY, [])
         if (local.length) {
           cart = (await api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: [...cart, ...local] }) })).items
+          // 보낸 때의 계정에 이미 저장됐으니 계정이 바뀌었어도 비웁니다. (다음 계정에 또 합치지 않게)
           write(CART_KEY, [])
+          if (!active) return
         }
       } catch {
-        cart = local
+        if (!active) return
+        cart = read(CART_KEY, [])
       }
 
       let ids = []
@@ -80,6 +87,7 @@ export function CartProvider({ children }) {
         const oldWish = read(WISH_KEY, [])
         for (const productId of oldWish.slice().reverse()) {
           await api('/api/wishlist', { method: 'POST', body: JSON.stringify({ productId, on: true }) }).catch(() => null)
+          if (!active) return
         }
         if (oldWish.length) write(WISH_KEY, [])
         ids = (await api('/api/wishlist')).ids
@@ -145,9 +153,11 @@ export function CartProvider({ children }) {
     const on = !wish.includes(productId)
     const before = wish
     setWish(on ? [productId, ...wish] : wish.filter((id) => id !== productId))
+    // 응답이 오기 전에 계정이 바뀌면 이전 계정의 찜 목록으로 덮어쓰지 않습니다.
+    const queue = saveQueue.current
     api('/api/wishlist', { method: 'POST', body: JSON.stringify({ productId, on }) })
-      .then((data) => setWish(data.ids))
-      .catch(() => setWish(before))
+      .then((data) => saveQueue.current === queue && setWish(data.ids))
+      .catch(() => saveQueue.current === queue && setWish(before))
     return true
   }
 
