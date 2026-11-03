@@ -18,6 +18,15 @@ const WISH_KEY = 'yunju-wish'
 
 const sameLine = (a, b) => a.productId === b.productId && a.option === b.option
 
+// cart에서 taken(이미 서버로 옮긴 줄)의 수량만큼 뺍니다. 그 뒤에 더 담은 상품·수량은 남습니다.
+const withoutLines = (cart, taken) =>
+  cart.flatMap((it) => {
+    const t = taken.find((x) => sameLine(x, it))
+    if (!t) return [it]
+    const qty = it.qty - t.qty
+    return qty > 0 ? [{ ...it, qty }] : []
+  })
+
 const api = async (url, init) => {
   const res = await fetch(url, init && { ...init, headers: { 'Content-Type': 'application/json' } })
   const data = await res.json().catch(() => ({}))
@@ -73,9 +82,15 @@ export function CartProvider({ children }) {
         const local = read(CART_KEY, [])
         if (local.length) {
           cart = (await api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: [...cart, ...local] }) })).items
-          // 보낸 때의 계정에 이미 저장됐으니 계정이 바뀌었어도 비웁니다. (다음 계정에 또 합치지 않게)
-          write(CART_KEY, [])
-          if (!active) return
+          // 보낸 때의 계정에 이미 저장됐으니 계정이 바뀌었어도 옮긴 줄은 뺍니다. (다음 계정에 또 합치지 않게)
+          // 응답을 기다리는 사이 로그아웃하고 새로 담은 상품은 남깁니다.
+          const rest = withoutLines(read(CART_KEY, []), local)
+          write(CART_KEY, rest)
+          if (!active) {
+            // 지금 비회원이면 화면도 남은 장바구니로 맞춥니다. (안 그러면 다음 저장 때 옮긴 줄이 되살아납니다)
+            if (saveQueue.current.owner === null) setItems(rest)
+            return
+          }
         }
       } catch {
         if (!active) return
