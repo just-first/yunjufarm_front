@@ -40,7 +40,7 @@ export default function CartView() {
                     <strong>{g.name}</strong>
                     <span>
                       배송비 {g.shipping === 0 ? '무료' : formatPrice(g.shipping)}
-                      {g.shipping > 0 && ` · ${formatPrice(g.freeOver - g.subtotal)} 더 담으면 무료`}
+                      {g.shipping > 0 && g.freeOver != null && ` · ${formatPrice(g.freeOver - g.subtotal)} 더 담으면 무료`}
                     </span>
                   </header>
                   <ul className="mk-lines">

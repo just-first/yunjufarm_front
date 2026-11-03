@@ -41,6 +41,7 @@ export default function ProductDetailView({
   market,
   reviews = [],
   related = [],
+  shipping,
   preview = false,
   previewRecipes = [],
 }) {
@@ -465,7 +466,7 @@ export default function ProductDetailView({
         {/* ---------- 배송·소비기한 ---------- */}
         <section id="shipping" className="detail-sec">
           <h2 className="detail-sec__title">배송 · 소비기한</h2>
-          <ShippingSchedule detail={detail} />
+          <ShippingSchedule detail={detail} rules={shipping} />
           <ul className="bullet detail-sec__muted">
             <li>신선식품 특성상 단순 변심에 의한 교환·반품은 어려운 점 양해 부탁드립니다.</li>
             <li>상품에 문제가 있다면 수령 후 24시간 이내 사진과 함께 고객센터로 연락해주세요.</li>

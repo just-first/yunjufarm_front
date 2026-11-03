@@ -26,7 +26,7 @@ const LOCAL_TABS = ['orders', 'delivery', 'claims']
 const nowIso = () => new Date().toISOString()
 const currentTime = () => new Date()
 
-export default function MyPageView() {
+export default function MyPageView({ shipping }) {
   const { user } = useAuth()
   const { wish, ready } = useCart()
   const [tab, setTab] = useState('orders')
@@ -128,7 +128,7 @@ export default function MyPageView() {
               }
             />
           ) : tab === 'delivery' ? (
-            <DeliveryList orders={active} now={now} empty={<p className="mk-empty">배송 중인 주문이 없어요.</p>} />
+            <DeliveryList orders={active} now={now} rules={shipping} empty={<p className="mk-empty">배송 중인 주문이 없어요.</p>} />
           ) : (
             <>
               <p className="mk-shop__hint">

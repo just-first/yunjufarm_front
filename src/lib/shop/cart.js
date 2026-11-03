@@ -39,9 +39,8 @@ export async function saveCart(userId, items) {
     byOption.set(option.id, Math.min(MAX_QTY, (byOption.get(option.id) ?? 0) + qty))
   }
 
-  const current = must(await db().from('cart_items').select('id, option_id').eq('user_id', userId))
-  const removed = current.filter((r) => !byOption.has(r.option_id)).map((r) => r.id)
-  if (removed.length) must(await db().from('cart_items').delete().in('id', removed))
+  // 화면(CartContext)이 저장 요청을 한 번에 하나씩 순서대로 보냅니다.
+  // 담을 줄을 먼저 저장하고 빠진 줄을 지웁니다. 중간에 실패해도 담은 상품이 사라지지 않게요.
   if (byOption.size) {
     must(
       await db()
@@ -52,5 +51,8 @@ export async function saveCart(userId, items) {
         ),
     )
   }
+  const current = must(await db().from('cart_items').select('id, option_id').eq('user_id', userId))
+  const removed = current.filter((r) => !byOption.has(r.option_id)).map((r) => r.id)
+  if (removed.length) must(await db().from('cart_items').delete().in('id', removed))
   return getCart(userId)
 }

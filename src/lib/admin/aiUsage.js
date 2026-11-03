@@ -13,7 +13,8 @@ import { db, must } from '@/lib/db/supabase.js'
 //
 //   비용   OpenRouter 키 사용 금액(실제 청구, 달러) → 원으로 환산. 월·일은 OpenRouter 기준(UTC)입니다.
 //   호출   상추봇 상담은 chat_messages(source: ai = AI가 답함, cache·knowledge = 저장된 답으로 무료),
-//          상품 소개 문구·표시사항 읽기·레시피는 호출 한도 기록(api_quota의 '기능:all' 하루 칸)에서 셉니다.
+//          상품 소개 문구·표시사항 읽기·레시피는 하루 호출 통계(ai_usage_daily, 0026)에서 셉니다.
+//          (호출 한도 칸 api_quota는 2일 뒤 지워져 달 단위로 셀 수 없습니다)
 //
 // 예산·환율은 .env.local에서 바꿀 수 있습니다.
 //   AI_MONTHLY_BUDGET_KRW (기본 150000) · AI_USD_KRW (기본 1400) · AI_BUDGET_WARN_AT (기본 0.8)
@@ -117,16 +118,16 @@ async function readCounts(since) {
   const [chats, quotas] = await Promise.all([
     db().from('chat_messages').select('source, created_at').gte('created_at', since.toISOString()).then(must),
     db()
-      .from('api_quota')
-      .select('key, window_start, hits')
-      .in('key', QUOTA_FEATURES.map((f) => `${f}:all`))
-      // 하루 칸은 한국 자정(UTC 15시)에 시작해서, 기간 첫날 칸이 하루 앞에 걸칠 수 있습니다.
-      .gte('window_start', new Date(since.getTime() - 86_400_000).toISOString())
+      .from('ai_usage_daily')
+      .select('day, feature, calls')
+      .in('feature', QUOTA_FEATURES)
+      .gte('day', koreaDay(since))
       .then(must),
   ])
   const events = [
     ...chats.map((c) => ({ at: c.created_at, key: c.source === 'ai' ? 'chatAi' : 'chatSaved', n: 1 })),
-    ...quotas.map((q) => ({ at: q.window_start, key: q.key.split(':')[0], n: q.hits })),
+    // day는 한국 날짜라 그날 0시(한국)로 바꿉니다.
+    ...quotas.map((q) => ({ at: `${q.day}T00:00:00+09:00`, key: q.feature, n: q.calls })),
   ]
   return events
 }
@@ -152,7 +153,6 @@ export async function getAiUsageReport(now = new Date()) {
   for (let i = 0; i < 14; i += 1) days.set(koreaDay(new Date(r.daysStart.getTime() + i * 86_400_000)), emptyCounts())
   for (const e of events) {
     const t = new Date(e.at).getTime()
-    // api_quota 하루 칸은 시작 시각이 그날 0시(한국)라 그대로 날짜가 맞습니다.
     if (t >= r.monthStart.getTime()) month[e.key] += e.n
     else if (t >= r.lastMonthStart.getTime()) lastMonth[e.key] += e.n
     const day = days.get(koreaDay(e.at))

@@ -1,4 +1,5 @@
 import 'server-only'
+import { normalizeBizNumber } from '@/lib/biz/businessNumber.js'
 import { farmerNo, farmerUuid } from '@/lib/db/ids.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { findBannedWords } from './bannedWords.js'
@@ -91,8 +92,14 @@ export async function updateSellerProfile(farmerId, body) {
   const values = Object.fromEntries(Object.keys(PROFILE_COLUMNS).map((key) => [key, String(body?.[key] ?? '').trim().slice(0, 200)]))
   const missing = Object.entries(REQUIRED).filter(([key]) => !values[key]).map(([, label]) => label)
   if (missing.length) return { error: `다음 항목을 적어 주세요: ${missing.join(', ')}` }
+  // 사업자등록번호는 입점 신청 때 국세청 확인·관리자 승인을 거친 값입니다. 서버 키로 쓰면 DB 트리거
+  // (seller_profiles_guard)를 건너뛰므로 여기서 막습니다. 바꾸려면 관리자에게 다시 확인받아야 합니다.
+  if (normalizeBizNumber(values.bizNumber) !== normalizeBizNumber(account.profile.bizNumber)) {
+    return { error: '사업자등록번호는 여기서 바꿀 수 없어요. 바뀌었다면 관리자에게 문의해 주세요.' }
+  }
 
-  const row = Object.fromEntries(Object.entries(PROFILE_COLUMNS).map(([key, column]) => [column, values[key] || null]))
+  const { bizNumber: _biz, ...editable } = PROFILE_COLUMNS
+  const row = Object.fromEntries(Object.entries(editable).map(([key, column]) => [column, values[key] || null]))
   const columns = Object.values(PROFILE_COLUMNS).join(', ')
   const saved = must(await db().from('seller_profiles').update(row).eq('user_id', account.farmer.sellerId).select(columns).maybeSingle())
   if (!saved) return { error: '판매자 정보가 DB에 없습니다. 관리자에게 문의해 주세요.', status: 404 }

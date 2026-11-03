@@ -33,10 +33,22 @@ export function CartProvider({ children }) {
   const [wish, setWish] = useState([])
   // 저장된 장바구니를 불러오기 전에는 '비어 있음'으로 잘못 보이지 않도록 ready로 구분합니다.
   const [ready, setReady] = useState(false)
-  // 서버 저장이 여러 번 겹치면 마지막 요청의 결과만 반영합니다.
-  const saveSeq = useRef(0)
+  // 서버 저장은 한 번에 하나씩 보냅니다. 보내는 중에 또 바뀌면 마지막 상태만 기다렸다가 이어서 보냅니다.
+  // (동시에 보내면 서버에 늦게 도착한 옛 장바구니가 최종 저장값이 될 수 있습니다)
+  // 대기열은 계정(owner)마다 새로 만듭니다. 계정이 바뀌면 이전 계정의 남은 변경·늦은 응답은 버립니다.
+  // (안 그러면 A 계정의 변경이 B 계정 세션으로 저장됩니다)
+  const saveQueue = useRef({ owner: null, busy: false, pending: null })
+  // 저장에 실패하면 화면 아래에 잠깐 알립니다.
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
+    if (!saveError) return
+    const timer = setTimeout(() => setSaveError(''), 4000)
+    return () => clearTimeout(timer)
+  }, [saveError])
+
+  useEffect(() => {
+    saveQueue.current = { owner: userId, busy: false, pending: null }
     if (!authReady) return
     let active = true
 
@@ -92,10 +104,36 @@ export function CartProvider({ children }) {
       write(CART_KEY, next)
       return
     }
-    const seq = ++saveSeq.current
-    api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: next }) })
-      .then((data) => seq === saveSeq.current && setItems(data.items))
-      .catch(() => null)
+    const queue = saveQueue.current
+    // 계정이 바뀌는 중이면(이전 화면에서 누른 것) 저장하지 않습니다.
+    if (queue.owner !== userId) return
+    queue.pending = next
+    flushSaves(queue)
+  }
+
+  const flushSaves = async (queue) => {
+    if (queue.busy) return
+    queue.busy = true
+    // 기다리는 사이 계정이 바뀌면 대기열이 새것으로 바뀝니다. 그때부터는 아무것도 보내거나 반영하지 않습니다.
+    const stale = () => saveQueue.current !== queue
+    while (queue.pending && !stale()) {
+      const body = queue.pending
+      queue.pending = null
+      try {
+        const data = await api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: body }) })
+        if (stale()) break
+        // 기다리는 변경이 있으면 그걸 보낸 결과로 맞춥니다. (화면이 잠깐 옛 값으로 돌아가지 않게)
+        if (!queue.pending) setItems(data.items)
+      } catch (error) {
+        if (stale()) break
+        if (queue.pending) continue
+        setSaveError(`장바구니를 저장하지 못했어요. ${error.message}`)
+        // 실제로 저장된 장바구니로 되돌립니다. 그것도 못 읽으면 화면 값을 그대로 둡니다.
+        const saved = await api('/api/cart').catch(() => null)
+        if (saved && !queue.pending && !stale()) setItems(saved.items)
+      }
+    }
+    queue.busy = false
   }
 
   /** 찜하기·풀기. 비로그인이면 로그인 창을 띄우고 false를 돌려줍니다. */
@@ -138,6 +176,11 @@ export function CartProvider({ children }) {
   return (
     <CartContext.Provider value={{ items, ready, count, add, setQty, remove, placeOrder, wish, toggleWish }}>
       {children}
+      {saveError && (
+        <div className="toast" role="alert">
+          {saveError}
+        </div>
+      )}
     </CartContext.Provider>
   )
 }

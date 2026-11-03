@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { getLatestMarketPrices } from '@/lib/prices/market.js'
 import { listProductReviews } from '@/lib/shop/reviews.js'
+import { getSellerShipping, sellerShipping } from '@/lib/shop/shippingRules.js'
 import { toPage, toProduct } from './productView.js'
 import { recipeTitlesFor } from './recipes.js'
 import { getSellerAccount } from './sellerAccount.js'
@@ -29,24 +30,27 @@ async function marketOf(produceItem) {
  * 함께 부르므로 cache()로 묶어 DB를 한 번만 읽습니다.
  *
  * @param {string} slug products.slug (또는 uuid)
- * @returns {Promise<null | {product, detail, farmer, seller, market, reviews, related}>} 손님에게 안 보이는 상품(작성 중·숨김)이면 null
+ * @returns {Promise<null | {product, detail, farmer, seller, market, reviews, related, shipping}>} 손님에게 안 보이는 상품(작성 중·숨김)이면 null
  */
 export const getProductPage = cache(async (slug) => {
   const row = await findSellerProduct(slug, { publicOnly: true })
   if (!row) return null
 
-  const [account, reviews, others, recipeTitles, market] = await Promise.all([
+  const [account, reviews, others, recipeTitles, market, shipping] = await Promise.all([
     getSellerAccount(row.farmer_id),
     listProductReviews(row.id),
     listSellerProducts({ status: 'active', limit: RELATED_COUNT + 1 }),
     recipeTitlesFor(row),
     marketOf(row.produce_item),
+    // 발송 일정은 관리자 설정, 배송비는 이 상품 판매자의 설정
+    getSellerShipping([row.seller_id]).then((s) => sellerShipping(s, row.seller_id)),
   ])
-  return toPage(row, {
+  const page = toPage(row, {
     account,
     recipeTitles,
     reviews,
     market,
     related: others.filter((p) => p.id !== row.id).slice(0, RELATED_COUNT).map(toProduct),
   })
+  return { ...page, shipping }
 })

@@ -58,11 +58,11 @@ export function buildDocuments({ sellerProducts = [], cached = [], knowledge = [
     sourceType: 'product',
     section: '생산자 등록 상품',
     search: sellerSearchText(p),
-    render: ({ month }) => sellerProductBlock(p, month),
+    render: ({ month, shippingOf }) => sellerProductBlock(p, month, shippingOf?.(p.seller_id)),
   }))
 
   const policies = [
-    ['shipping', '배송', '배송 발송 요일 도착 언제 와요 택배 배송비 무료배송 제주 도서산간', ({ now }) => shippingBlock(now)],
+    ['shipping', '배송', '배송 발송 요일 도착 언제 와요 택배 배송비 무료배송 제주 도서산간', ({ now, rules }) => shippingBlock(now, rules)],
     ['order', '주문·결제', '주문 결제 무통장입금 카드 계좌 입금 주문 취소 배송 조회 마이페이지', orderBlock],
     ['refund', '교환·환불', '교환 환불 반품 상한 상품 파손 불량 단순 변심', refundBlock],
     ['company', '회사·고객센터', '회사 소개 윤주 고객센터 전화번호 운영 시간 주소 이메일 문의 생산자', companyBlock],

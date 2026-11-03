@@ -1,6 +1,7 @@
 import 'server-only'
 import { getShippingSchedule } from '@/data/shipping.js'
 import { listSellerProducts } from '@/lib/catalog/sellerProducts.js'
+import { getSellerShipping, sellerShipping } from '@/lib/shop/shippingRules.js'
 import { productIndex } from './documents.js'
 import { formatFaq } from './faq.js'
 import { listCachedAnswers } from './faqStore.js'
@@ -62,11 +63,11 @@ const VERIFIED_HEADING =
   '[관리자가 확인한 답변 — 표현이 달라도 같은 뜻의 질문이면 이 답변 내용대로 답한다. 단, 가격·재고·배송일은 매번 새로 계산한 [사이트 정보]를 따른다]'
 
 /** 검색을 못 쓸 때: 사이트 정보 전체를 넣습니다. */
-function fullPrompt(now, { sellerProducts, cached, knowledge, siteFaqs }) {
+function fullPrompt(now, { sellerProducts, cached, knowledge, siteFaqs, shipping }) {
   return `${RULES}
 
 [사이트 정보]
-${buildKnowledge(now, sellerProducts)}
+${buildKnowledge(now, sellerProducts, shipping)}
 
 ${KNOWLEDGE_HEADING}
 ${listOr(knowledge, knowledgeBlock, '(아직 없음)')}
@@ -80,8 +81,8 @@ ${verifiedText(cached)}`
 }
 
 /** 검색에 걸린 문서(found)만 넣습니다. */
-function ragPrompt(now, { sellerProducts }, found) {
-  const ctx = { now, month: now.getMonth() + 1, schedule: getShippingSchedule(now) }
+function ragPrompt(now, { sellerProducts, shipping }, found) {
+  const ctx = { now, month: now.getMonth() + 1, schedule: getShippingSchedule(now, shipping.rules), ...shipping }
   const pick = (...types) => found.filter((d) => types.includes(d.sourceType) && d.key !== 'policy:company')
   const render = (docs, empty) => (docs.length ? docs.map((d) => d.render(ctx)).join('\n') : empty)
 
@@ -137,7 +138,15 @@ export async function buildSupportPrompt(now = new Date(), { query, signal } = {
     orEmpty(listActiveKnowledge(), '공통 지식'),
     orEmpty(listSiteFaqs(), '고객센터 FAQ'),
   ])
-  const sources = { sellerProducts, cached, knowledge, siteFaqs }
+  // 발송 요일·마감 시각은 관리자 설정, 배송비는 상품마다 그 판매자 설정으로 안내합니다.
+  const sellerRules = await getSellerShipping(sellerProducts.map((p) => p.seller_id)).catch((error) => {
+    console.error('[상추봇] 판매자 배송비를 읽지 못해 기본 배송 규칙으로 답합니다', error.message)
+    return null
+  })
+  const shipping = sellerRules
+    ? { rules: sellerRules.defaults, shippingOf: (sellerId) => sellerShipping(sellerRules, sellerId) }
+    : { rules: undefined, shippingOf: undefined }
+  const sources = { sellerProducts, cached, knowledge, siteFaqs, shipping }
 
   const found = query ? await retrieve(query, sources, { signal }) : null
   if (!found) return { system: fullPrompt(now, sources), mode: 'full', found: 0 }

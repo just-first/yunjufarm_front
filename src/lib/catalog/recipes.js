@@ -11,10 +11,12 @@ import { findBannedWords } from './bannedWords.js'
 // AI 레시피는 생산자 센터에서 상품을 올릴 때 씁니다(/api/products/recipes). 생산자가 읽고 고친 것을 상품과 함께
 // 저장합니다(source = 'ai'). 상품 상세는 저장된 레시피만 보여 주고, 손님이 누를 때 새로 쓰지 않습니다.
 // 관리자가 고친 레시피(source = 'admin')가 있으면 그것을 먼저 씁니다.
+// AI 레시피는 저장한 생산자(seller_id)가 있어, 생산자는 자기 레시피만 고치거나 지울 수 있습니다. (0026)
 //
 // 이 파일은 sellerProducts.js를 가져오지 않습니다. sellerProducts.js가 저장 때 이 파일을 쓰므로 순환을 피합니다.
 
-const COLUMNS = 'id, produce_item, title, summary, cook_minutes, difficulty, ingredients, steps, image_url, source, source_note'
+const COLUMNS =
+  'id, produce_item, title, summary, cook_minutes, difficulty, ingredients, steps, image_url, source, source_note, seller_id, created_at'
 const MAX_TITLES = 8
 // 한 상품에 저장하는 레시피 수. '이렇게 드세요'가 3개까지라 같게 둡니다.
 export const MAX_RECIPES = 3
@@ -36,19 +38,26 @@ export async function recipeTitlesFor(product) {
  * @returns {Promise<{error: string, status: number} | {recipe: object}>}
  */
 export async function getRecipe(product, title) {
-  const rows = must(
-    await db()
+  const base = () =>
+    db()
       .from('recipes')
       .select(COLUMNS)
       .eq('produce_item', recipeKeyOf(product))
       .eq('title', String(title ?? '').trim())
       .eq('published', true)
-      // 관리자가 손본 레시피가 AI 레시피보다 먼저
-      .order('source', { ascending: true })
       .order('created_at', { ascending: true })
-      .limit(1),
-  )
-  return rows[0] ? { recipe: rows[0] } : { error: '아직 레시피가 없어요.', status: 404 }
+      .limit(1)
+  // 관리자가 손본 레시피 → 이 상품 생산자의 AI 레시피 → 먼저 저장된 AI 레시피.
+  // 순위마다 따로 찾습니다. 한꺼번에 몇 개만 읽고 고르면 앞 순위 레시피가 읽은 범위 밖에 있을 수 있습니다.
+  const tiers = await Promise.all([
+    base().neq('source', 'ai'),
+    product.seller_id ? base().eq('source', 'ai').eq('seller_id', product.seller_id) : { data: [], error: null },
+    base().eq('source', 'ai'),
+  ])
+  const best = tiers.map(must).find((rows) => rows.length)?.[0]
+  if (!best) return { error: '아직 레시피가 없어요.', status: 404 }
+  const { seller_id: _seller, created_at: _created, ...recipe } = best
+  return { recipe }
 }
 
 /** 생산자 센터 '고치기'에서 보여 줄, 이 상품의 요리로 저장된 AI 레시피 */
@@ -61,12 +70,16 @@ export async function savedRecipesFor(product) {
       .select(COLUMNS)
       .eq('produce_item', recipeKeyOf(product))
       .eq('source', 'ai')
+      .eq('seller_id', product.seller_id)
       .eq('published', true)
       .in('title', dishes)
       .order('created_at', { ascending: true }),
   )
   // 같은 요리가 둘 이상 남아 있으면(예전 방식으로 쓴 것) 최근 것 하나만
-  return dishes.map((d) => rows.findLast((r) => r.title === d)).filter(Boolean)
+  return dishes
+    .map((d) => rows.findLast((r) => r.title === d))
+    .filter(Boolean)
+    .map(({ seller_id: _seller, created_at: _created, ...r }) => r)
 }
 
 /**
@@ -146,25 +159,35 @@ export async function reviewRecipes(body, facts, dishes = []) {
 }
 
 /**
- * 검사한 레시피를 저장합니다. 같은 원물·요리의 AI 레시피는 지우고 새로 넣어, 다시 저장해도 겹치지 않습니다.
- * 관리자 레시피(admin·public)는 건드리지 않습니다.
- * @param {string} key recipeKeyOf(상품)
+ * DB 함수(save_seller_recipes·edit_seller_product)에 넘길 레시피 교체 내용. 바꿀 것이 없으면 null.
+ * 원물·생산자·source는 DB 함수가 정합니다.
  * @param {{recipes: object[], removed: string[]}} reviewed reviewRecipes 결과
  */
-export async function saveRecipes(key, { recipes, removed }) {
+export function recipePayload({ recipes, removed }) {
   const titles = [...recipes.map((r) => r.title), ...removed]
-  if (!titles.length) return
-  must(await db().from('recipes').delete().eq('produce_item', key).eq('source', 'ai').in('title', titles))
-  if (!recipes.length) return
+  if (!titles.length) return null
   const now = new Date().toISOString()
   const rows = recipes.map((r) => ({
     ...r,
-    produce_item: key,
-    source: 'ai',
     source_note: `AI(${RECIPE_MODEL_ID}) 작성 · 생산자 확인`,
     published: true,
     created_at: now,
     updated_at: now,
   }))
-  must(await db().from('recipes').insert(rows))
+  return { titles, rows }
+}
+
+/**
+ * 검사한 레시피를 저장합니다. 이 생산자가 저장한 같은 원물·요리의 AI 레시피는 지우고 새로 넣어, 다시 저장해도 겹치지 않습니다.
+ * 다른 생산자의 레시피와 관리자 레시피(admin·public)는 건드리지 않습니다.
+ * 지우기·넣기는 DB 함수 하나(한 트랜잭션)라, 넣기가 실패하면 지운 레시피도 되돌아갑니다. (0027)
+ * @param {string} key recipeKeyOf(상품)
+ * @param {{recipes: object[], removed: string[]}} reviewed reviewRecipes 결과
+ * @param {string} sellerId 상품의 seller_id
+ */
+export async function saveRecipes(key, reviewed, sellerId) {
+  if (!sellerId) throw new Error('레시피를 저장할 생산자가 없습니다.')
+  const payload = recipePayload(reviewed)
+  if (!payload) return
+  must(await db().rpc('save_seller_recipes', { p_seller: sellerId, p_key: key, p_recipes: payload }))
 }

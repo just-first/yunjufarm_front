@@ -22,7 +22,7 @@ import { findBannedWords } from './bannedWords.js'
 import { getSellerAccount } from './sellerAccount.js'
 import { isProductImageUrl } from './productImages.js'
 import { optionName } from './productView.js'
-import { recipeKeyOf, reviewRecipes, saveRecipes } from './recipes.js'
+import { recipeKeyOf, recipePayload, reviewRecipes, saveRecipes } from './recipes.js'
 
 // 생산자 센터(/seller)에서 올린 상품을 Supabase에 저장합니다.
 //   public.products · public.product_options · public.product_facts (0003_catalog.sql)
@@ -55,8 +55,6 @@ const MAX_PRICE = 10_000_000
 const MAX_STOCK = 9999
 const MAX_SHELF_DAYS = 3650
 const LIMITS = { name: 40, harvest_note: 300, seller_note: 800, fact: 500 }
-// 이 상태의 주문이 아닌 게 남아 있으면 '진행 중'으로 봅니다. (0016 purge_retired_options와 같은 기준)
-const DONE_ORDER = ['delivered', 'confirmed', 'cancelled']
 
 const clean = (value, max) => String(value ?? '').trim().slice(0, max)
 
@@ -382,9 +380,9 @@ export async function listSellerProducts({ status, farmerId, sellerId, ids, slug
 const adminHiddenMessage = (product) =>
   `관리자가 숨긴 상품이라 판매로 바꿀 수 없어요. (사유: ${product.hidden_reason}) 관리자에게 문의해 주세요.`
 
-// DB 트리거(products_publishable)가 거절한 이유를 고객용 문장 그대로 꺼냅니다.
+// DB 트리거(products_publishable)·edit_seller_product가 거절한 이유를 고객용 문장 그대로 꺼냅니다.
 const triggerMessage = (error) =>
-  /표시 의무 항목/.test(error.message) ? error.message.replace(/^Supabase: /, '') : null
+  /표시 의무 항목|관리자가 숨긴 상품/.test(error.message) ? error.message.replace(/^Supabase: /, '') : null
 
 /**
  * @param {object} body
@@ -401,7 +399,12 @@ export async function addSellerProduct(body, account) {
   const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
   if (recipes?.error) return recipes
 
-  const { count } = await db().from('products').select('id', { count: 'exact', head: true })
+  // 판매자 한 명당 상한입니다. (전체 상품 수로 세면 다른 판매자 때문에 못 올리게 됩니다)
+  const { count, error: countError } = await db()
+    .from('products')
+    .select('id', { count: 'exact', head: true })
+    .eq('seller_id', rows.product.seller_id)
+  must({ error: countError })
   if (count >= MAX_PRODUCTS) {
     return { error: `상품은 ${MAX_PRODUCTS}개까지 올릴 수 있어요. 안 파는 상품을 지워 주세요.` }
   }
@@ -417,7 +420,7 @@ export async function addSellerProduct(body, account) {
     must(await db().from('product_options').insert(rows.options.map((o) => ({ ...o, id: randomUUID() }))))
     if (status !== 'draft') must(await db().from('products').update({ status }).eq('id', rows.product.id))
     // 레시피는 상품 행이 아니라 원물에 붙어 cascade로 안 지워지므로, 상품이 다 저장된 뒤 마지막에 넣습니다.
-    if (recipes) await saveRecipes(recipeKeyOf(rows.product), recipes)
+    if (recipes) await saveRecipes(recipeKeyOf(rows.product), recipes, rows.product.seller_id)
   } catch (error) {
     await db().from('products').delete().eq('id', rows.product.id)
     const message = triggerMessage(error)
@@ -428,14 +431,9 @@ export async function addSellerProduct(body, account) {
   return { product: await getProduct(rows.product.id) }
 }
 
-// facts·사진·문구를 상품에 맞춰 통째로 바꿉니다. (새로 올릴 때·고칠 때 같이 씀)
-async function writeChildren(rows, { replace = false } = {}) {
-  const id = rows.product.id
+// 새 상품의 facts·사진·문구를 넣습니다. (고칠 때는 DB 함수 edit_seller_product가 한 번에 바꿉니다)
+async function writeChildren(rows) {
   must(await db().from('product_facts').upsert(rows.facts, { onConflict: 'product_id' }))
-  if (replace) {
-    must(await db().from('product_images').delete().eq('product_id', id))
-    must(await db().from('product_copy').delete().eq('product_id', id))
-  }
   if (rows.images.length) must(await db().from('product_images').insert(rows.images))
   if (rows.copy) must(await db().from('product_copy').insert(rows.copy))
 }
@@ -467,14 +465,21 @@ export async function editSellerProduct(id, body) {
   const patch = { ...fields, ...(priceChanged && { price_updated_at: fields.updated_at }) }
   let retired = 0
   try {
-    // 작성 중으로 저장할 때만 먼저 숨깁니다. 판매 중인 상품은 중간에 실패해도 가게에서 사라지지 않게
-    // 판매 단위·facts·사진·문구를 먼저 바꾸고, 상품 행(이름·가격·상태)은 마지막에 한 번에 바꿉니다.
-    // 판매 시작 검사 트리거는 이 마지막 update에서 새 facts로 돕니다.
-    if (status === 'draft') must(await db().from('products').update({ status: 'draft' }).eq('id', id))
-    retired = await saveOptions(id, rows.options)
-    await writeChildren(rows, { replace: true })
-    must(await db().from('products').update({ ...patch, status, stock }).eq('id', id))
-    if (recipes) await saveRecipes(recipeKeyOf(rows.product), recipes)
+    // 판매 단위·facts·사진·문구·상품 행·레시피를 DB 함수 하나(한 트랜잭션)로 바꿉니다. 중간에 실패하면 전부 되돌아갑니다.
+    // 위의 숨김 검사는 쉬운 안내용이고, 그사이 관리자가 숨겼는지는 DB 함수가 상품을 잠근 뒤 다시 봅니다. (0027)
+    // 빠진 단위는 진행 중 주문이 있으면 판매중단으로 남기고(이름 뒤에 ' (판매중단 …)'), 없으면 지웁니다.
+    // 판매중단 단위는 주문이 모두 끝나면 DB 트리거(orders_purge_retired_options)가 지웁니다. (0026)
+    retired = must(
+      await db().rpc('edit_seller_product', {
+        p_id: id,
+        p_product: { ...patch, status, stock },
+        p_options: rows.options.map(({ product_id: _product, ...o }) => o),
+        p_facts: rows.facts,
+        p_images: rows.images,
+        p_copy: rows.copy,
+        p_recipes: recipes ? recipePayload(recipes) : null,
+      }),
+    )
   } catch (error) {
     const message = triggerMessage(error)
     if (message) return { error: message }
@@ -482,61 +487,6 @@ export async function editSellerProduct(id, body) {
   }
 
   return { product: await getProduct(id), retired }
-}
-
-// 진행 중인 주문(배송완료·구매확정·취소 전)이 걸린 단위 id
-async function busyOptionIds(optionIds) {
-  if (!optionIds.length) return new Set()
-  const items = must(await db().from('order_items').select('option_id, order_id').in('option_id', optionIds))
-  if (!items.length) return new Set()
-  const open = must(
-    await db()
-      .from('orders')
-      .select('id')
-      .in('id', [...new Set(items.map((i) => i.order_id))])
-      .not('status', 'in', `(${DONE_ORDER.join(',')})`),
-  )
-  const openIds = new Set(open.map((o) => o.id))
-  return new Set(items.filter((i) => openIds.has(i.order_id)).map((i) => i.option_id))
-}
-
-/**
- * 고친 판매 단위를 반영합니다. 있던 단위는 고치고(주문 기록이 같은 id를 가리키게), 새 단위는 넣고,
- * 빠진 단위는 진행 중 주문이 있으면 판매중단(is_active = false, stock = 0), 없으면 지웁니다.
- * 판매중단 단위는 주문이 모두 끝나면 DB 트리거(orders_purge_retired_options)가 지웁니다.
- *
- * @returns {Promise<number>} 판매중단으로 남긴 단위 수
- */
-// 판매중단 단위의 이름 뒤에 붙이는 표시. 같은 이름(5kg)을 새 단위로 다시 쓸 수 있게 비켜 둡니다.
-// (product_options는 상품 안에서 이름이 겹치면 안 됩니다. 주문 기록은 따로 저장한 이름을 쓰므로 영향 없음)
-const RETIRED_MARK = ' (판매중단 '
-
-async function saveOptions(productId, options) {
-  const existing = must(await db().from('product_options').select('id, label').eq('product_id', productId))
-  const known = new Map(existing.map((o) => [o.id, o.label]))
-  const keep = new Set(options.filter((o) => o.id && known.has(o.id)).map((o) => o.id))
-
-  // 1) 빠진 단위부터 정리합니다. 진행 중 주문이 있으면 판매중단으로 두고 이름을 비켜 두고, 없으면 지웁니다.
-  //    전에 판매중단으로 둔 단위도 여기 들어오며, 그사이 주문이 끝났으면 이번에 지워집니다.
-  const removed = [...known.keys()].filter((oid) => !keep.has(oid))
-  const busy = await busyOptionIds(removed)
-  const free = removed.filter((oid) => !busy.has(oid))
-  if (free.length) must(await db().from('product_options').delete().in('id', free))
-  for (const oid of busy) {
-    const label = known.get(oid)
-    const retired = label.includes(RETIRED_MARK) ? label : `${label}${RETIRED_MARK}${oid.slice(0, 4)})`
-    must(await db().from('product_options').update({ is_active: false, stock: 0, label: retired }).eq('id', oid))
-  }
-
-  // 2) 남길 단위의 이름을 잠시 임시 이름으로 바꿉니다. 5kg↔10kg처럼 서로 이름을 맞바꿔도 겹치지 않게요.
-  for (const oid of keep) must(await db().from('product_options').update({ label: `__${oid}` }).eq('id', oid))
-
-  // 3) 최종 값으로 고치고, 새 단위를 넣습니다.
-  for (const { id, ...option } of options) {
-    if (id && keep.has(id)) must(await db().from('product_options').update(option).eq('id', id))
-    else must(await db().from('product_options').insert({ ...option, id: randomUUID() }))
-  }
-  return busy.size
 }
 
 /**
@@ -587,11 +537,21 @@ export async function updateSellerProduct(id, body, { admin = false } = {}) {
     if (missing.length) return { error: `판매를 시작하려면 표시 의무 항목을 채워야 합니다: ${missing.join(', ')}` }
   }
 
-  const { error } = await db().from('products').update(next).eq('id', id)
+  let query = db().from('products').update(next).eq('id', id)
+  // 위 검사 뒤에 관리자가 숨겼을 수 있으므로, 판매로 바꿀 때는 '숨김 사유 없음'을 조건으로 겁니다.
+  // (서버 키는 숨김 잠금 트리거를 통과합니다)
+  const guarded = !admin && PUBLIC_STATUS.includes(status)
+  if (guarded) query = query.is('hidden_reason', null)
+  const { data: updated, error } = await query.select('id')
   if (error) {
     const message = triggerMessage(error)
     if (message) return { error: message }
     must({ error })
+  }
+  if (guarded && !updated.length) {
+    const latest = await getProduct(id)
+    if (!latest) return { error: '상품을 찾을 수 없습니다.', status: 404 }
+    return { error: adminHiddenMessage(latest) }
   }
   // 수량은 판매 중인 모든 단위에(품절 처리), 가격은 대표 단위에만 반영합니다.
   if (patch.stock !== undefined) {

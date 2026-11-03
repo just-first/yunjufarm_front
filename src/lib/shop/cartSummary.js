@@ -57,7 +57,7 @@ export function summarize(items, products) {
         id,
         name: seller?.name ?? '판매하지 않는 상품',
         fee: seller?.fee ?? 0,
-        freeOver: seller?.freeOver ?? 0,
+        freeOver: seller ? seller.freeOver : null, // null = 무료배송 없음
         lines: [],
         subtotal: 0,
         shipping: 0,
@@ -68,7 +68,8 @@ export function summarize(items, products) {
   }
   for (const g of groups) {
     g.subtotal = g.lines.filter((l) => buyable.includes(l)).reduce((sum, l) => sum + l.total, 0)
-    g.shipping = g.subtotal === 0 || g.subtotal >= g.freeOver ? 0 : g.fee
+    const free = g.freeOver != null && g.subtotal >= g.freeOver
+    g.shipping = g.subtotal === 0 || free ? 0 : g.fee
   }
 
   const subtotal = groups.reduce((sum, g) => sum + g.subtotal, 0)
