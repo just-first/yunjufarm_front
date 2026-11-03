@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { getAlerts } from '@/lib/admin/alerts.js'
 import { getSalesStats } from '@/lib/admin/repo.js'
 import DashboardStats from './DashboardStats.jsx'
@@ -7,6 +8,8 @@ import './dashboard.css'
 export const metadata = { title: '대시보드' }
 
 export default async function AdminDashboardPage() {
+  // 처리할 일 건수(DB·AI 사용량)는 열 때마다 읽습니다.
+  await connection()
   const [alerts, stats] = await Promise.all([getAlerts(), getSalesStats()])
 
   const pending = alerts.filter((a) => a.count > 0)

@@ -1,5 +1,6 @@
 import 'server-only'
 import { STORAGE_TYPES } from '@/app/seller/productForm.js'
+import { FEATURE_MODELS } from './models.js'
 import { chat } from './openrouter.js'
 
 // 가공식품 포장 뒷면의 '표시사항' 사진을 읽어 상품 등록 폼 칸에 넣을 값을 돌려줍니다. (Claude Sonnet, 사진 입력)
@@ -67,7 +68,7 @@ export async function readFoodLabel(dataUrl) {
         ],
       },
     ],
-    { system: SYSTEM, model: 'smart', maxTokens: 3000, responseFormat: schema, signal: AbortSignal.timeout(60_000) },
+    { system: SYSTEM, model: FEATURE_MODELS.label, maxTokens: 3000, responseFormat: schema, signal: AbortSignal.timeout(60_000) },
   )
   const raw = JSON.parse(String(answer).replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''))
 

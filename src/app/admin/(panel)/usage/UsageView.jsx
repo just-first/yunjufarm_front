@@ -6,6 +6,67 @@ import { Badge, BarList, PageHead, StatRow } from '../_ui/ui.jsx'
 
 const usd = (v) => `$${v.toFixed(2)}`
 
+// 100만 토큰당 가격: 달러 (원)
+function Price({ value, usdKrw }) {
+  if (value == null) return '-'
+  if (value === 0) return '무료'
+  return (
+    <>
+      {usd(value)} <small>({won(Math.round(value * usdKrw))})</small>
+    </>
+  )
+}
+
+function PricingPanel({ usage }) {
+  const { pricing, usdKrw, priceError } = usage
+  return (
+    <section className="admin-panel">
+      <h2>기능별 모델·요금</h2>
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>기능</th>
+              <th>모델</th>
+              <th className="admin-table__num">입력 100만 토큰</th>
+              <th className="admin-table__num">출력 100만 토큰</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pricing.map((p) => (
+              <tr key={p.key}>
+                <td>{p.label}</td>
+                <td className="admin-table__wrap-cell">
+                  <strong>{p.modelName}</strong> <Badge>{p.aliasLabel}</Badge>
+                  {p.fallbacks.length > 0 && (
+                    <small className="usage-fallbacks">
+                      막히면 대체:{' '}
+                      {p.fallbacks
+                        .map((f) => `${f.modelName} (${f.inputUsd != null ? `${usd(f.inputUsd)} / ${usd(f.outputUsd)}` : '가격 모름'})`)
+                        .join(', ')}
+                    </small>
+                  )}
+                </td>
+                <td className="admin-table__num">
+                  <Price value={p.inputUsd} usdKrw={usdKrw} />
+                </td>
+                <td className="admin-table__num">{p.embedding ? '없음' : <Price value={p.outputUsd} usdKrw={usdKrw} />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="admin-panel__note">
+        {priceError || pricing.some((p) => !p.live)
+          ? 'OpenRouter 가격을 받지 못해 src/lib/ai/models.js에 적어 둔 가격을 보여줍니다.'
+          : 'OpenRouter 실시간 가격입니다. (하루 한 번 갱신)'}{' '}
+        한글은 대략 1~2글자가 1토큰입니다. 사진 읽기는 사진도 입력 토큰으로 계산됩니다. 기능별 모델은
+        src/lib/ai/models.js의 FEATURE_MODELS에서 바꿉니다.
+      </p>
+    </section>
+  )
+}
+
 function BudgetPanel({ usage }) {
   const { monthlyBudget, warnAt, projectedCost, cost } = usage
   const ratio = projectedCost / monthlyBudget
@@ -80,7 +141,9 @@ export default function UsageView({ usage, dbError }) {
           {
             label: '이번 달 비용',
             value: cost ? won(cost.monthKrw) : '-',
-            hint: cost ? `${usd(cost.monthUsd)} · 오늘 ${won(cost.todayKrw)}` : '비용을 읽지 못함',
+            hint: cost
+              ? `${usd(cost.monthUsd)} · 오늘 ${won(cost.todayKrw)}${usage.costPerCall != null ? ` · 호출당 평균 ${won(usage.costPerCall)}` : ''}`
+              : '비용을 읽지 못함',
           },
           {
             label: '월말 예상 비용',
@@ -97,6 +160,8 @@ export default function UsageView({ usage, dbError }) {
       />
 
       {cost && <BudgetPanel usage={usage} />}
+
+      <PricingPanel usage={usage} />
 
       <section className="admin-panel">
         <h2>최근 14일 AI 호출 수</h2>

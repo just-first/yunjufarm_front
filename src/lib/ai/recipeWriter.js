@@ -1,13 +1,13 @@
 import 'server-only'
 import { findBannedWords } from '@/lib/catalog/bannedWords.js'
-import { resolveModel } from './models.js'
+import { FEATURE_MODELS, resolveModel } from './models.js'
 import { chat } from './openrouter.js'
 
 // 상품 소개의 '이렇게 드세요' 요리마다 레시피를 씁니다. (Claude Sonnet)
 // 생산자 센터에서 상품을 올릴 때만 부릅니다(/api/products/recipes). 생산자가 읽고 고친 뒤 상품과 함께 저장하고,
 // 상품 상세는 저장된 레시피만 보여 줍니다(src/lib/catalog/recipes.js). 화면에는 'AI가 쓴 참고 레시피'로 표시합니다.
 
-const MODEL = 'smart'
+const MODEL = FEATURE_MODELS.recipe
 export const RECIPE_MODEL_ID = resolveModel(MODEL).model
 export const RECIPE_LIMITS = { title: 40, summary: 80, ingredient: 30, amount: 20, step: 200 }
 
