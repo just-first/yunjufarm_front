@@ -9,7 +9,7 @@ import { savePolicy } from '@/lib/content/policies.js'
 // 손님 화면(/policy/{kind})은 DB를 직접 읽으므로 조회 API는 두지 않습니다.
 
 export const POST = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   let body

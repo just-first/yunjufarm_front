@@ -6,8 +6,8 @@ import { isProductImageUrl } from './productImages.js'
 
 // 생산자 센터가 쓰는 농가·판매자 정보입니다. public.farmers · public.seller_profiles
 //
-// 생산자 로그인이 붙기 전이라 화면은 1번 농가로 로그인한 것처럼 봅니다.
-// 로그인이 생기면 farmerId 대신 auth.uid()로 seller_profiles·farmers를 찾으세요.
+// 생산자 센터(화면·API)는 getSellerAccountFor(로그인한 판매자 id)로 본인 농가만 찾습니다.
+// getSellerAccount(farmerId)는 소유자 확인 없이 아무 농가나 읽으므로 손님용 화면(상품 상세)에만 씁니다.
 export const DEFAULT_FARMER = 1
 
 // 화면(camelCase) ↔ DB 컬럼. 화면 키는 src/data/sellerProfile.js의 INHERITED_FIELDS가 읽는 이름과 같습니다.
@@ -51,7 +51,28 @@ const toFarmer = (row) => ({
 export async function getSellerAccount(farmerId = DEFAULT_FARMER) {
   const uuid = toUuid(farmerId ?? DEFAULT_FARMER)
   const farmer = must(await db().from('farmers').select(FARMER_COLUMNS).eq('id', uuid).maybeSingle())
-  if (!farmer) return null
+  return farmer && withProfile(farmer)
+}
+
+/**
+ * 로그인한 판매자 본인의 농가·판매자 정보. 다른 판매자의 농가는 farmerId를 줘도 찾지 않습니다.
+ *
+ * @param {string} sellerId 세션으로 확인된 auth.users.id
+ * @param {number | string} [farmerId] 판매자가 농가를 여럿 둔 경우 고를 농가. 없으면 가장 먼저 만든 농가
+ * @returns {Promise<{farmer: object, profile: Record<string, string>} | null>}
+ */
+export async function getSellerAccountFor(sellerId, farmerId) {
+  let query = db().from('farmers').select(FARMER_COLUMNS).eq('seller_id', sellerId)
+  if (farmerId != null && farmerId !== '') {
+    const uuid = toUuid(farmerId)
+    if (!UUID.test(uuid)) return null
+    query = query.eq('id', uuid)
+  }
+  const [farmer] = must(await query.order('created_at').limit(1))
+  return farmer ? withProfile(farmer) : null
+}
+
+async function withProfile(farmer) {
   const columns = Object.values(PROFILE_COLUMNS).join(', ')
   const row = must(await db().from('seller_profiles').select(columns).eq('user_id', farmer.seller_id).maybeSingle())
   return { farmer: toFarmer(farmer), profile: toProfile(row) }

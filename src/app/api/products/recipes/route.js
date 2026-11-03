@@ -2,7 +2,7 @@ import { handle } from '@/lib/api/handle.js'
 import { takeQuota } from '@/lib/api/quota.js'
 import { RECIPE_LIMITS, RECIPE_MODEL_ID, writeRecipe } from '@/lib/ai/recipeWriter.js'
 import { MAX_RECIPES, recipeKeyOf, savedRecipesByKey, savedRecipesFor } from '@/lib/catalog/recipes.js'
-import { getSellerAccount } from '@/lib/catalog/sellerAccount.js'
+import { requireProductOwner, requireSeller, requireSellerAccount } from '@/lib/catalog/sellerAuth.js'
 import { findSellerProduct, toRows } from '@/lib/catalog/sellerProducts.js'
 
 // 상품 등록 폼의 '이렇게 드세요' 요리마다 레시피를 채웁니다. 'AI로 채우기' 뒤에 화면이 바로 부르고,
@@ -20,8 +20,13 @@ import { findSellerProduct, toRows } from '@/lib/catalog/sellerProducts.js'
 //   생산자 센터 '고치기'에서 이 상품 요리로 저장된 AI 레시피를 불러옵니다. 응답: { key, recipes: [...] }
 // GET /api/products/recipes?produce={원물 키}
 //   '저장된 레시피에서 고르기' 목록. 그 원물로 저장된 레시피(관리자·공공 포함)를 요리마다 하나씩. 응답: { key, recipes: [...] }
+//
+// 모두 판매자 로그인이 필요합니다. ?product=는 본인 상품만, POST의 farmerId는 본인 농가만 받습니다.
 
 export const POST = handle(async (request) => {
+  const login = await requireSeller()
+  if (login.error) return login.error
+
   let body
   try {
     body = await request.json()
@@ -35,9 +40,9 @@ export const POST = handle(async (request) => {
   if (!dishes.length) return Response.json({ error: '‘이렇게 드세요’에 요리 이름을 먼저 적어 주세요.' }, { status: 400 })
 
   // 저장과 같은 검사를 거쳐 상품 행을 만듭니다. 판매 시작 검사는 저장 때 하므로 여기선 뺍니다.
-  const account = await getSellerAccount(body?.farmerId ?? undefined)
-  if (!account) return Response.json({ error: '농가 정보를 찾을 수 없습니다.' }, { status: 404 })
-  const rows = toRows({ ...body, publish: false, images: [] }, account)
+  const gate = await requireSellerAccount(body?.farmerId)
+  if (gate.error) return gate.error
+  const rows = toRows({ ...body, publish: false, images: [] }, gate.account)
   if (rows.error) return Response.json({ error: rows.error }, { status: 400 })
 
   const product = {
@@ -74,12 +79,17 @@ export const POST = handle(async (request) => {
 })
 
 export const GET = handle(async (request) => {
+  const login = await requireSeller()
+  if (login.error) return login.error
+
   const params = new URL(request.url).searchParams
   const produce = params.get('produce')?.trim().slice(0, 40)
   if (produce) return Response.json({ key: produce, recipes: await savedRecipesByKey(produce) })
 
   const id = params.get('product')
   if (!id) return Response.json({ error: 'product나 produce가 필요합니다.' }, { status: 400 })
+  const owner = await requireProductOwner(id)
+  if (owner.error) return owner.error
   const product = await findSellerProduct(id)
   if (!product) return Response.json({ error: '상품을 찾을 수 없습니다.' }, { status: 404 })
   return Response.json({ key: recipeKeyOf(product), recipes: await savedRecipesFor(product) })

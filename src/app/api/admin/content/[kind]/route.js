@@ -7,7 +7,7 @@ import { handle } from '@/lib/api/handle.js'
 // PATCH /api/admin/content/:kind   순서 바꾸기 { ids: [...] }    → { items }
 
 async function readRequest(request, params) {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return { response: denied }
   const { kind } = await params
   if (!isContentKind(kind)) return { response: Response.json({ error: '없는 콘텐츠 종류입니다.' }, { status: 404 }) }

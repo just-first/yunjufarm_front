@@ -11,7 +11,7 @@ import { db, must } from '@/lib/db/supabase.js'
 //   처음 넣었을 때나 색인이 비어 "전체 정보로 답합니다" 로그가 계속 보일 때 부르세요.
 
 export const GET = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const rows = must(await db().from('knowledge_chunks').select('source_type, is_active'))
@@ -22,7 +22,7 @@ export const GET = handle(async (request) => {
 })
 
 export const POST = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const result = await refreshKnowledge({ force: true })

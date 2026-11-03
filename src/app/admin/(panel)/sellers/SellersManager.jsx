@@ -7,7 +7,6 @@ import {
   Drawer,
   Empty,
   Flash,
-  MockNotice,
   PageHead,
   SearchInput,
   StatRow,
@@ -15,6 +14,9 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+
+// 입점 승인·반려, 판매 정지·해제는 PATCH /api/admin/sellers/:id로 DB(seller_profiles)에 저장됩니다.
+// 승인하면 그 계정에 생산자 센터가 바로 열리고, 정지하면 생산자 센터가 막히고 상품이 손님 화면에서 빠집니다.
 
 const TABS = [
   ['all', '전체'],
@@ -24,24 +26,47 @@ const TABS = [
   ['rejected', '반려'],
 ]
 
-export default function SellersManager({ initialSellers, initialStatus }) {
+// 실패하면 서버가 보낸 이유를 담아 throw 합니다.
+async function patch(id, body) {
+  const res = await fetch(`/api/admin/sellers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `저장하지 못했습니다. (${res.status})`)
+  return data.item
+}
+
+export default function SellersManager({ initialSellers, initialStatus, dbError }) {
   const [sellers, setSellers] = useState(initialSellers)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'all')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState(null)
   const [reason, setReason] = useState('')
   const [flash, setFlash] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const open = sellers.find((s) => s.id === openId)
   const visible = sellers
     .filter((s) => status === 'all' || s.status === status)
     .filter((s) => matches(s, query, ['name', 'owner', 'region', 'bizNumber']))
 
-  const update = (id, patch, message) => {
-    setSellers((list) => list.map((s) => (s.id === id ? { ...s, ...patch } : s)))
-    setFlash(message)
-    setOpenId(null)
-    setReason('')
+  const update = async (id, action, message) => {
+    setSaving(true)
+    setError('')
+    try {
+      const item = await patch(id, { action, reason: reason.trim() })
+      setSellers((list) => list.map((s) => (s.id === id ? item : s)))
+      setFlash(message)
+      setOpenId(null)
+      setReason('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const active = sellers.filter((s) => s.status === 'active')
@@ -49,7 +74,11 @@ export default function SellersManager({ initialSellers, initialStatus }) {
   return (
     <>
       <PageHead title="판매자 관리" desc="입점 신청을 승인·반려하고, 운영 중인 판매자의 실적을 확인합니다." />
-      <MockNotice />
+      {dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>판매자 데이터를 불러오지 못했습니다.</strong> {dbError}
+        </p>
+      )}
 
       <StatRow
         stats={[
@@ -132,8 +161,9 @@ export default function SellersManager({ initialSellers, initialStatus }) {
         onClose={() => {
           setOpenId(null)
           setReason('')
+          setError('')
         }}
-        footer={open && <SellerActions seller={open} reason={reason} onUpdate={update} />}
+        footer={open && <SellerActions seller={open} reason={reason} saving={saving} onUpdate={update} />}
       >
         {open && (
           <>
@@ -144,11 +174,15 @@ export default function SellersManager({ initialSellers, initialStatus }) {
               rows={[
                 ['대표자', open.owner],
                 ['연락처', open.phone],
+                ['이메일', open.email],
                 ['지역', open.region],
+                ['사업장 소재지', open.address],
                 ['사업자번호', open.bizNumber],
+                ['개업일자', open.bizOpenDate],
+                ['사업자 확인', open.bizCheck],
+                ['통신판매업신고번호', open.mailOrderNumber],
                 ['신청일', open.appliedAt],
                 ['승인일', open.approvedAt],
-                ['신청 메모', open.note],
                 ['정지 사유', open.suspendReason],
                 ['반려 사유', open.rejectReason],
               ].filter(([, v]) => v != null)}
@@ -166,6 +200,11 @@ export default function SellersManager({ initialSellers, initialStatus }) {
                   ]}
                 />
               </>
+            )}
+            {error && (
+              <p className="admin-mock" role="alert">
+                {error}
+              </p>
             )}
             {(open.status === 'pending' || open.status === 'active') && (
               <label className="admin-field">
@@ -185,7 +224,7 @@ export default function SellersManager({ initialSellers, initialStatus }) {
   )
 }
 
-function SellerActions({ seller, reason, onUpdate }) {
+function SellerActions({ seller, reason, saving, onUpdate }) {
   const needReason = !reason.trim()
 
   if (seller.status === 'pending') {
@@ -194,20 +233,17 @@ function SellerActions({ seller, reason, onUpdate }) {
         <button
           type="button"
           className="admin-btn admin-btn--danger"
-          disabled={needReason}
+          disabled={saving || needReason}
           title={needReason ? '반려 사유를 입력하세요.' : undefined}
-          onClick={() =>
-            onUpdate(seller.id, { status: 'rejected', rejectReason: reason.trim() }, `${seller.name} 입점 신청을 반려했습니다.`)
-          }
+          onClick={() => onUpdate(seller.id, 'reject', `${seller.name} 입점 신청을 반려했습니다.`)}
         >
           반려
         </button>
         <button
           type="button"
           className="admin-btn admin-btn--primary"
-          onClick={() =>
-            onUpdate(seller.id, { status: 'active', approvedAt: '2026-10-24' }, `${seller.name} 입점을 승인했습니다.`)
-          }
+          disabled={saving}
+          onClick={() => onUpdate(seller.id, 'approve', `${seller.name} 입점을 승인했습니다.`)}
         >
           입점 승인
         </button>
@@ -219,11 +255,9 @@ function SellerActions({ seller, reason, onUpdate }) {
       <button
         type="button"
         className="admin-btn admin-btn--danger"
-        disabled={needReason}
+        disabled={saving || needReason}
         title={needReason ? '정지 사유를 입력하세요.' : undefined}
-        onClick={() =>
-          onUpdate(seller.id, { status: 'suspended', suspendReason: reason.trim() }, `${seller.name} 판매자를 정지했습니다.`)
-        }
+        onClick={() => onUpdate(seller.id, 'suspend', `${seller.name} 판매자를 정지했습니다.`)}
       >
         판매 정지
       </button>
@@ -234,9 +268,8 @@ function SellerActions({ seller, reason, onUpdate }) {
       <button
         type="button"
         className="admin-btn admin-btn--primary"
-        onClick={() =>
-          onUpdate(seller.id, { status: 'active', suspendReason: undefined }, `${seller.name} 판매자 정지를 해제했습니다.`)
-        }
+        disabled={saving}
+        onClick={() => onUpdate(seller.id, 'resume', `${seller.name} 판매자 정지를 해제했습니다.`)}
       >
         정지 해제
       </button>

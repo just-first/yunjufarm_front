@@ -326,15 +326,25 @@ async function getProduct(id) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// 손님에게 보여도 되는 판매자(seller_profiles.status = 'active'). 정지·반려된 판매자의 상품은
+// 판매 중 상태여도 손님 화면·검색·상추봇에서 빠져야 합니다. (src/lib/admin/sellers.js의 정지)
+async function activeSellerSet(sellerIds) {
+  const ids = [...new Set(sellerIds)]
+  if (!ids.length) return new Set()
+  const rows = must(await db().from('seller_profiles').select('user_id').eq('status', 'active').in('user_id', ids))
+  return new Set(rows.map((r) => r.user_id))
+}
+
 /**
  * 상품 하나. 상세 페이지 주소(/products/{slug})와 API(/api/products/{uuid}) 둘 다 받습니다.
  * @param {string} idOrSlug
- * @param {{publicOnly?: boolean}} [options] true면 손님에게 보이는 상품(active·soldout)만
+ * @param {{publicOnly?: boolean}} [options] true면 손님에게 보이는 상품(active·soldout, 운영 중인 판매자)만
  */
 export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
   let query = db().from('products').select(SELECT).eq(UUID.test(idOrSlug) ? 'id' : 'slug', idOrSlug)
   if (publicOnly) query = query.in('status', PUBLIC_STATUS)
   const row = must(await query.maybeSingle())
+  if (row && publicOnly && !(await activeSellerSet([row.seller_id])).has(row.seller_id)) return null
   return row && shape(row)
 }
 
@@ -344,7 +354,8 @@ export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
  * @param {object} [filter]
  * @param {string | string[]} [filter.status] 지정하면 그 상태만 ('public'이면 active·soldout)
  * @param {number|string} [filter.farmerId] 지정하면 그 농가 것만 (화면 숫자 id 또는 uuid)
- * @param {string} [filter.sellerId] 지정하면 그 판매자의 모든 농가 것 (seller_profiles.user_id)
+ * @param {string} [filter.sellerId] 지정하면 그 판매자의 모든 농가 것 (seller_profiles.user_id) —
+ *   draft·hidden처럼 비공개 상태를 볼 때는 세션에서 구한 이 값으로 본인 상품만 보이게 해야 합니다.
  * @param {number} [filter.limit]
  */
 export async function listSellerProducts({ status, farmerId, sellerId, limit } = {}) {
@@ -354,7 +365,13 @@ export async function listSellerProducts({ status, farmerId, sellerId, limit } =
   if (farmerId !== undefined) query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
   if (sellerId) query = query.eq('seller_id', sellerId)
   if (limit) query = query.limit(limit)
-  return must(await query).map(shape)
+  const rows = must(await query)
+  // 손님용 목록(판매자를 지정하지 않고 공개 상태만)이면 정지·반려된 판매자의 상품을 뺍니다.
+  if (!sellerId && wanted?.every((s) => PUBLIC_STATUS.includes(s))) {
+    const ok = await activeSellerSet(rows.map((r) => r.seller_id))
+    return rows.filter((r) => ok.has(r.seller_id)).map(shape)
+  }
+  return rows.map(shape)
 }
 
 // 관리자가 숨긴 상품(0019 hidden_reason)을 생산자가 판매로 돌리려 할 때 보여 줄 말
@@ -365,11 +382,14 @@ const adminHiddenMessage = (product) =>
 const triggerMessage = (error) =>
   /표시 의무 항목/.test(error.message) ? error.message.replace(/^Supabase: /, '') : null
 
-/** @returns {Promise<{error: string} | {product: object}>} */
-export async function addSellerProduct(body) {
-  const account = await getSellerAccount(body?.farmerId)
-  if (!account) return { error: '농가 정보가 DB에 없습니다. 관리자에게 supabase/seed.sql 실행을 요청해 주세요.' }
-
+/**
+ * @param {object} body
+ * @param {Awaited<ReturnType<typeof getSellerAccount>>} account 세션으로 이미 확인된 본인 농가·판매자 정보
+ *   (호출하는 라우트가 requireSellerAccount()로 구해서 넘깁니다). 상품의 farmer_id·seller_id는
+ *   toRows()가 이 값에서 채우므로, 요청 본문의 farmerId는 소유권 결정에 쓰이지 않습니다.
+ * @returns {Promise<{error: string} | {product: object}>}
+ */
+export async function addSellerProduct(body, account) {
   const rows = toRows(body, account)
   if (rows.error) return rows
   const copyError = await reviewCopy(rows)

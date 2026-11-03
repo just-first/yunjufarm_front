@@ -9,7 +9,7 @@ import { handle } from '@/lib/api/handle.js'
 //   응답: { item: { id, status, resolution } }
 
 export const PATCH = handle(async (request, { params }) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const { id } = await params
