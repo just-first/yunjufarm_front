@@ -249,6 +249,19 @@ export function AuthProvider({ children }) {
     return { ok: true, relogin: Boolean(error) }
   }
 
+  // 마이페이지 → 계정 관리 → 회원 탈퇴. 서버가 처리하고 나면 이 브라우저의 세션만 지웁니다(계정이 이미 없을 수 있어서 local).
+  const withdraw = async ({ confirm, password }) => {
+    const res = await fetch('/api/account/withdraw', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm, password }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => ({}))
+    if (!res?.ok) return { ok: false, message: data?.error ?? '탈퇴를 처리하지 못했어요. 잠시 후 다시 시도해주세요.' }
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    return { ok: true }
+  }
+
   // 관리자는 관리자 세션(HttpOnly 쿠키)도 함께 끊습니다. 쿠키는 JS가 못 읽으니 서버에 지워 달라고 합니다.
   const logout = async () => {
     if (roles.includes('admin')) await fetch('/api/auth/admin/logout', { method: 'POST' }).catch(() => {})
@@ -281,6 +294,7 @@ export function AuthProvider({ children }) {
         requestPasswordReset,
         saveConsents,
         changePassword,
+        withdraw,
         nextPath,
         clearNextPath: () => setNextPath(null),
         logout,

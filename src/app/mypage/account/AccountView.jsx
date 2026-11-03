@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth.js'
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/
@@ -86,10 +87,88 @@ export default function AccountView() {
           )}
         </section>
 
+        <WithdrawSection />
+
         <p style={{ marginTop: 16 }}>
           <Link href="/mypage">← 마이페이지로</Link>
         </p>
       </div>
     </div>
+  )
+}
+
+const CONFIRM_TEXT = '탈퇴합니다'
+
+// 회원 탈퇴. 진행 중인 주문이 있거나 판매자·관리자 계정이면 서버가 막고 이유를 알려 줍니다. (/api/account/withdraw)
+function WithdrawSection() {
+  const { user, withdraw } = useAuth()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (confirm.trim() !== CONFIRM_TEXT) return setError(`확인 칸에 '${CONFIRM_TEXT}'를 그대로 입력해주세요.`)
+    if (!window.confirm('정말 탈퇴할까요? 되돌릴 수 없어요.')) return
+    setError('')
+    setSubmitting(true)
+    const result = await withdraw({ confirm: confirm.trim(), password })
+    setSubmitting(false)
+    if (!result.ok) return setError(result.message)
+    window.alert('탈퇴가 끝났어요. 그동안 윤주농장을 이용해 주셔서 감사합니다.')
+    router.replace('/')
+  }
+
+  return (
+    <section className="mk-panel" style={{ marginTop: 16 }}>
+      <h2 className="mk-panel__title">회원 탈퇴</h2>
+      {!open ? (
+        <button type="button" className="mk-link-btn" onClick={() => setOpen(true)}>
+          회원 탈퇴하기
+        </button>
+      ) : (
+        <form onSubmit={submit} style={{ maxWidth: 420 }}>
+          <ul className="mk-shop__hint" style={{ paddingLeft: 18 }}>
+            <li>장바구니·찜·배송지·후기 등 계정 정보가 지워지고 되돌릴 수 없어요.</li>
+            <li>주문 내역은 전자상거래법에 따라 5년간 보관한 뒤 지워요.</li>
+            <li>진행 중인 주문(배송 전·환불 중 등)이 있으면 끝난 뒤 탈퇴할 수 있어요.</li>
+            <li>판매자 계정은 고객센터 1:1 문의로 요청해 주세요.</li>
+          </ul>
+          {user?.hasPassword && (
+            <div className="mk-field">
+              <label htmlFor="withdraw-password">현재 비밀번호</label>
+              <input
+                id="withdraw-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+          )}
+          <div className="mk-field">
+            <label htmlFor="withdraw-confirm">확인을 위해 &lsquo;{CONFIRM_TEXT}&rsquo;를 입력해주세요</label>
+            <input id="withdraw-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={CONFIRM_TEXT} required />
+          </div>
+          {error && (
+            <p className="mk-field__error" role="alert">
+              {error}
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button type="submit" className="mk-btn mk-btn--outline" disabled={submitting}>
+              {submitting ? '처리 중...' : '탈퇴하기'}
+            </button>
+            <button type="button" className="mk-link-btn" onClick={() => setOpen(false)}>
+              취소
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
