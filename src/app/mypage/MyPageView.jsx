@@ -72,9 +72,15 @@ export default function MyPageView() {
                 <strong>{user.name}님, 반가워요!</strong>
                 <p>{user.email}</p>
               </div>
-              <button type="button" className="mk-btn mk-btn--outline" onClick={() => openModal()}>
-                계정 관리
-              </button>
+              <span style={{ display: 'flex', gap: 8 }}>
+                {/* 승인된 판매자는 생산자 센터로, 아니면 입점 신청 화면으로 갑니다. (src/app/seller/layout.jsx) */}
+                <Link href="/seller" className="mk-btn mk-btn--outline">
+                  생산자 센터 · 입점 신청
+                </Link>
+                <button type="button" className="mk-btn mk-btn--outline" onClick={() => openModal()}>
+                  계정 관리
+                </button>
+              </span>
             </>
           ) : (
             <>

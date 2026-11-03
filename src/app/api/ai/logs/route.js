@@ -12,7 +12,7 @@ import { handle } from '@/lib/api/handle.js'
 // answered: 이 기록으로 단 캐시 답변(chatbot_cache.source_message_id)이 있으면 그 id
 
 export const GET = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const params = new URL(request.url).searchParams

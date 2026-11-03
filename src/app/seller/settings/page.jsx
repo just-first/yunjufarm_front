@@ -1,5 +1,6 @@
 import { connection } from 'next/server'
-import { getSellerAccount } from '@/lib/catalog/sellerAccount.js'
+import { getSellerUser } from '@/lib/auth/serverSession.js'
+import { getSellerAccountFor } from '@/lib/catalog/sellerAccount.js'
 import SellerSettings from './SellerSettings.jsx'
 import '../../market.css'
 
@@ -10,8 +11,9 @@ export const metadata = {
 
 export default async function SellerSettingsPage() {
   await connection()
-  // 생산자 로그인이 붙기 전까지 1번 농가로 로그인한 것처럼 보여줍니다. 값은 DB(seller_profiles·farmers)에서 읽습니다.
-  const account = await getSellerAccount().catch(() => null)
+  // src/app/seller/layout.jsx가 로그인·seller 권한을 이미 확인했습니다. 본인 농가만 DB(seller_profiles·farmers)에서 읽습니다.
+  const user = await getSellerUser()
+  const account = user ? await getSellerAccountFor(user.id).catch(() => null) : null
   if (!account) {
     return (
       <div className="mk mk-studio">

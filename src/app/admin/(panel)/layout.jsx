@@ -1,10 +1,19 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { LeafMark } from '@/components/Icons.jsx'
+import { ADMIN_ACCESS_COOKIE, getAdminUser } from '@/lib/admin/session.js'
 import AdminNav from './AdminNav.jsx'
+import AdminLogoutButton from './AdminLogoutButton.jsx'
 
-// 로그인을 두지 않아 관리자 화면은 주소만 알면 누구나 열 수 있습니다.
-// 인증은 Supabase Auth로 다시 붙일 예정입니다. (docs/db-schema.md)
-export default function AdminPanelLayout({ children }) {
+// /api/auth/admin/login이 심어준 쿠키를 서버에서 검증합니다 — 버튼을 숨기는 게 아니라
+// 이 레이아웃 아래의 모든 /admin 화면이 실제로 렌더링되기 전에 막습니다. /admin/login은
+// 이 (panel) 그룹 밖에 있어 이 가드를 거치지 않으므로, 통과 못 하면 그쪽으로 보냅니다.
+export default async function AdminPanelLayout({ children }) {
+  const token = (await cookies()).get(ADMIN_ACCESS_COOKIE)?.value
+  const admin = await getAdminUser(token)
+  if (!admin) redirect('/admin/login')
+
   return (
     <div className="admin-shell">
       <aside className="admin-side">
@@ -18,6 +27,7 @@ export default function AdminPanelLayout({ children }) {
             <Link href="/" className="admin-side__link">
               사이트 보기
             </Link>
+            <AdminLogoutButton />
           </div>
         </div>
       </aside>

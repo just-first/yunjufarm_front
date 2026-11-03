@@ -1,7 +1,7 @@
 import { handle } from '@/lib/api/handle.js'
 import { takeQuota } from '@/lib/api/quota.js'
 import { generateProductCopy } from '@/lib/ai/productCopy.js'
-import { getSellerAccount } from '@/lib/catalog/sellerAccount.js'
+import { requireSeller, requireSellerAccount } from '@/lib/catalog/sellerAuth.js'
 import { toRows } from '@/lib/catalog/sellerProducts.js'
 
 // 상품 등록 폼의 정보로 나머지 칸(소개 문구·태그·제철·원물)을 AI(Claude Sonnet)가 채웁니다.
@@ -14,7 +14,11 @@ import { toRows } from '@/lib/catalog/sellerProducts.js'
 //     warnings: [{ field, type: 'banned'|'number', text, message }] — 생산자에게 확인을 부탁할 곳
 
 // 한 번에 2원쯤 드는 Sonnet 호출이라 한도(src/lib/api/quota.js)를 둡니다. 같은 입력은 서버가 저장해 둔 결과를 줍니다.
+// 판매자 로그인이 필요합니다. 한도는 로그인한 판매자만 쓰도록 로그인 확인 뒤에 셉니다.
 export const POST = handle(async (request) => {
+  const login = await requireSeller()
+  if (login.error) return login.error
+
   const blocked = await takeQuota(request, 'copy')
   if (blocked) return Response.json({ error: blocked }, { status: 429 })
 
@@ -26,9 +30,9 @@ export const POST = handle(async (request) => {
   }
 
   // 저장과 같은 검사를 거쳐 상품·사실 행을 만듭니다. 판매 시작 검사는 저장 때 하므로 여기선 뺍니다.
-  const account = await getSellerAccount(body?.farmerId ?? undefined)
-  if (!account) return Response.json({ error: '농가 정보를 찾을 수 없습니다.' }, { status: 404 })
-  const rows = toRows({ ...body, publish: false, copy: undefined, images: [] }, account)
+  const gate = await requireSellerAccount(body?.farmerId)
+  if (gate.error) return gate.error
+  const rows = toRows({ ...body, publish: false, copy: undefined, images: [] }, gate.account)
   if (rows.error) return Response.json({ error: rows.error }, { status: 400 })
 
   try {

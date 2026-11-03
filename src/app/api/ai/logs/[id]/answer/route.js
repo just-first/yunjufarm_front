@@ -15,7 +15,7 @@ import { handle } from '@/lib/api/handle.js'
 // chatbot_cache에 source_message_id = :id 로 저장되고, 다음 질문부터 바로 반영됩니다.
 
 export const POST = handle(async (request, { params }) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const { id } = await params

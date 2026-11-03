@@ -6,6 +6,7 @@ import { POLICY_DOCS } from '@/data/policies.js'
 import { listContent } from './content.js'
 import * as db from './mock/data.js'
 import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
+import { countPendingSellers, listAdminSellers } from './sellers.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
 // 지금은 목데이터(mock/data.js)를 돌려주고, DB를 붙이면 각 함수 안쪽만 실제 조회로 바꿉니다.
@@ -17,8 +18,14 @@ const productName = (id) => db.products.find((p) => p.id === id)?.name ?? id
 
 export const TODAY = db.TODAY
 
+// 판매자 관리: DB(seller_profiles)를 읽습니다. (sellers.js)
 export async function getSellers() {
-  return db.sellers
+  try {
+    return { sellers: await listAdminSellers(), dbError: null }
+  } catch (error) {
+    console.error('[admin] 판매자 데이터를 읽지 못했습니다', error.message)
+    return { sellers: [], dbError: error.message.replace(/^Supabase: /, '') }
+  }
 }
 
 // 상품 관리: 상품·신고·시세 비교는 DB(products · reports · market_prices)를 읽습니다. (products.js)
@@ -181,7 +188,7 @@ export async function getSalesStats() {
 const hoursSince = (at) => (new Date(`${db.TODAY}T12:00:00`) - new Date(at.replace(' ', 'T'))) / 36e5
 
 export const alertCounts = {
-  sellerApplications: async () => db.sellers.filter((s) => s.status === 'pending').length,
+  sellerApplications: countPendingSellers,
   refundDisputes: async () => db.orders.filter((o) => o.status === 'disputed' || o.status === 'refund_requested').length,
   reports: countPendingReports,
   sellerDelays: async () => {

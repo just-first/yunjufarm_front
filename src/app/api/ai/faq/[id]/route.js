@@ -9,7 +9,7 @@ import { handle } from '@/lib/api/handle.js'
 // DELETE /api/ai/faq/:id
 
 export const PATCH = handle(async (request, { params }) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const { id } = await params
@@ -27,7 +27,7 @@ export const PATCH = handle(async (request, { params }) => {
 })
 
 export const DELETE = handle(async (request, { params }) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   const { id } = await params

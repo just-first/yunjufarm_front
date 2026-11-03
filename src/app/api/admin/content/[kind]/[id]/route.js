@@ -9,7 +9,7 @@ import { handle } from '@/lib/api/handle.js'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function target(request, params) {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return { response: denied }
   const { kind, id } = await params
   if (!isContentKind(kind) || !UUID.test(id)) return { response: Response.json({ error: '없는 항목입니다.' }, { status: 404 }) }
