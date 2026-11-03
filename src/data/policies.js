@@ -5,6 +5,7 @@ export const POLICY_DOCS = [
   { kind: 'terms', title: '이용약관' },
   { kind: 'privacy', title: '개인정보처리방침' },
   { kind: 'noemail', title: '이메일무단수집거부' },
+  { kind: 'marketing', title: '마케팅 정보 수신 동의' },
 ]
 
 export const policyDoc = (kind) => POLICY_DOCS.find((d) => d.kind === kind) ?? null

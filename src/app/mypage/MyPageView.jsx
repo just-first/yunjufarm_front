@@ -23,7 +23,7 @@ const nowIso = () => new Date().toISOString()
 const currentTime = () => new Date()
 
 export default function MyPageView() {
-  const { user, openModal } = useAuth()
+  const { user } = useAuth()
   const { wish, ready } = useCart()
   const [tab, setTab] = useState('orders')
   const [orders, setOrders] = useState(null)
@@ -65,34 +65,21 @@ export default function MyPageView() {
       <div className="mk-wrap mk-shop mk-my">
         <h1 className="mk-shop__title">마이페이지</h1>
 
+        {/* 로그인 확인은 page.jsx(서버)가 합니다. 로그인 정보가 브라우저에 반영되기 전 잠깐은 이름이 비어 있습니다. */}
         <section className="mk-panel mk-my__profile">
-          {user ? (
-            <>
-              <div>
-                <strong>{user.name}님, 반가워요!</strong>
-                <p>{user.email}</p>
-              </div>
-              <span style={{ display: 'flex', gap: 8 }}>
-                {/* 승인된 판매자는 생산자 센터로, 아니면 입점 신청 화면으로 갑니다. (src/app/seller/layout.jsx) */}
-                <Link href="/seller" className="mk-btn mk-btn--outline">
-                  생산자 센터 · 입점 신청
-                </Link>
-                <button type="button" className="mk-btn mk-btn--outline" onClick={() => openModal()}>
-                  계정 관리
-                </button>
-              </span>
-            </>
-          ) : (
-            <>
-              <div>
-                <strong>로그인하면 더 편하게 쓸 수 있어요</strong>
-                <p>주문·찜 내역을 한곳에서 볼 수 있어요.</p>
-              </div>
-              <button type="button" className="mk-btn mk-btn--green" onClick={() => openModal('login')}>
-                로그인
-              </button>
-            </>
-          )}
+          <div>
+            <strong>{user ? `${user.name || '회원'}님, 반가워요!` : ' '}</strong>
+            <p>{user?.email}</p>
+          </div>
+          <span style={{ display: 'flex', gap: 8 }}>
+            {/* 승인된 판매자는 생산자 센터로, 아니면 입점 신청 화면으로 갑니다. (src/app/seller/layout.jsx) */}
+            <Link href="/seller" className="mk-btn mk-btn--outline">
+              생산자 센터 · 입점 신청
+            </Link>
+            <Link href="/mypage/account" className="mk-btn mk-btn--outline">
+              계정 관리
+            </Link>
+          </span>
         </section>
 
         <div className="mk-tabs" role="tablist">

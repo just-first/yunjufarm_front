@@ -41,8 +41,10 @@ export function unsealAdminCookie(value) {
  * 로그인·연장 때 심을 쿠키 목록 [이름, 값, 옵션]. 접근 쿠키는 토큰 만료(보통 1시간)와 함께 사라지고,
  * 그 뒤 첫 요청에서 src/proxy.js가 refresh 쿠키로 새 세션을 받아 다시 심습니다.
  * @param {{access_token: string, refresh_token: string, expires_in: number} | null} session null이면 지우기
+ * @param {boolean} keep "로그인 상태 유지"(src/lib/auth/keepLogin.js). false면 refresh 쿠키를 세션 쿠키로 심어
+ *   브라우저를 닫을 때 사라지게 합니다. 접근 쿠키는 위 연장 구조 때문에 짧은 만료(1시간 이내)를 그대로 둡니다.
  */
-export function adminSessionCookies(session) {
+export function adminSessionCookies(session, keep = true) {
   const options = cookieOptions()
   if (!session) {
     return [
@@ -53,12 +55,12 @@ export function adminSessionCookies(session) {
   return [
     // 토큰보다 1분 먼저 지워, 만료 직전 토큰이 쿠키에 남아 요청 도중 거절되는 일을 막습니다.
     [ADMIN_ACCESS_COOKIE, seal(session.access_token), { ...options, maxAge: Math.max(60, session.expires_in - 60) }],
-    [ADMIN_REFRESH_COOKIE, seal(session.refresh_token), { ...options, maxAge: REFRESH_COOKIE_MAX_AGE }],
+    [ADMIN_REFRESH_COOKIE, seal(session.refresh_token), keep ? { ...options, maxAge: REFRESH_COOKIE_MAX_AGE } : options],
   ]
 }
 
 /** NextResponse에 관리자 쿠키를 심거나(session) 지웁니다(null). */
-export function writeAdminSession(response, session) {
-  for (const [name, value, options] of adminSessionCookies(session)) response.cookies.set(name, value, options)
+export function writeAdminSession(response, session, keep = true) {
+  for (const [name, value, options] of adminSessionCookies(session, keep)) response.cookies.set(name, value, options)
   return response
 }

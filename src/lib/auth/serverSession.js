@@ -1,4 +1,5 @@
 import 'server-only'
+import { redirect } from 'next/navigation'
 import { db, must } from '@/lib/db/supabase.js'
 import { createSupabaseServerClient } from '@/lib/db/supabaseServer.js'
 
@@ -14,6 +15,14 @@ export async function getServerUser() {
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) return null
   return data.user
+}
+
+// 로그인해야 볼 수 있는 화면(마이페이지 등)에서 부릅니다. 로그인하지 않았으면 홈으로 보내 로그인 창을 열고,
+// 로그인하면 next(지금 화면 경로)로 돌아옵니다(AuthContext의 consumeLoginRequestFromLocation).
+export async function requireUser(next) {
+  const user = await getServerUser()
+  if (!user) redirect(`/?login=1&next=${encodeURIComponent(next)}`)
+  return user
 }
 
 // seller 역할이 있고 판매자 상태가 '운영 중(active)'일 때만 통과합니다. 관리자가 판매를 정지하면
