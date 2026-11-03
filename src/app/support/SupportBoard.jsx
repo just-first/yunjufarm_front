@@ -6,45 +6,23 @@ import { useAuth } from '@/components/auth.js'
 import { MailIcon, PhoneIcon } from '@/components/Icons.jsx'
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH, SITE_CATEGORIES } from '@/lib/shop/inquiryOptions.js'
 
-// 고객센터 게시판. 공지·FAQ는 고정 글이고, 1:1 문의는 회원이 남기면 관리자가 답합니다.
-// 1:1 문의는 남이 볼 수 없고, 로그인한 회원에게 자기 문의만 보입니다. (/api/inquiries, 관리자 → 문의 관리)
-
-const NOTICES = [
-  {
-    id: 'n3',
-    num: 3,
-    category: '공지',
-    title: '윤주 새 홈페이지 오픈 안내',
-    author: '윤주',
-    date: '2026-10-01',
-    content: '윤주 홈페이지가 새롭게 단장했습니다. 상품 소개와 상추봇 상담, 고객센터 게시판을 이용해보세요.',
-    pinned: true,
-  },
-  {
-    id: 'n2',
-    num: 2,
-    category: 'FAQ',
-    title: '주문 후 배송까지 얼마나 걸리나요?',
-    author: '윤주',
-    date: '2026-09-20',
-    content:
-      '산지에서 수확·선별 후 바로 발송하며, 보통 결제 완료 후 2~3일 이내 받아보실 수 있습니다. 명절 등 물량이 많은 시기에는 다소 지연될 수 있습니다.',
-  },
-  {
-    id: 'n1',
-    num: 1,
-    category: 'FAQ',
-    title: '받은 상품에 문제가 있어요.',
-    author: '윤주',
-    date: '2026-09-15',
-    content:
-      '상품 수령 후 24시간 이내에 사진과 함께 1:1 문의를 남겨주시거나 고객센터로 전화 주시면 확인 후 교환·환불을 도와드립니다.',
-  },
-]
+// 고객센터 게시판. 공지·FAQ는 관리자 → 콘텐츠 관리에서 쓴 글(page.jsx가 DB에서 읽어 넘김)이고,
+// 1:1 문의는 회원이 남기면 관리자가 답합니다. 1:1 문의는 남이 볼 수 없고, 로그인한 회원에게 자기 문의만 보입니다.
+// (/api/inquiries, 관리자 → 문의 관리)
 
 const CATEGORIES = ['전체', '공지', 'FAQ', '1:1 문의']
 const QNA = '1:1 문의'
 const EMPTY_FORM = { category: SITE_CATEGORIES[0], title: '', content: '' }
+
+// 공지·FAQ → 게시판 줄. 번호는 고정 공지를 뺀 글에 아래에서부터 매깁니다.
+const toBoardPosts = (notices, faqs) => {
+  const posts = [
+    ...notices.map((n) => ({ id: n.id, category: '공지', title: n.title, author: '윤주', date: n.date, content: n.body, pinned: n.pinned })),
+    ...faqs.map((f) => ({ id: f.id, category: 'FAQ', title: `[${f.category}] ${f.question}`, author: '윤주', date: '-', content: f.answer })),
+  ]
+  let num = posts.filter((p) => !p.pinned).length
+  return posts.map((p) => (p.pinned ? p : { ...p, num: num-- }))
+}
 
 const toDate = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
@@ -61,7 +39,7 @@ const toPost = (q) => ({
   waiting: q.status === 'waiting',
 })
 
-export default function SupportBoard() {
+export default function SupportBoard({ notices = [], faqs = [], failed = false }) {
   const { user, authReady, openModal } = useAuth()
   const [mine, setMine] = useState([])
   const [category, setCategory] = useState('전체')
@@ -91,7 +69,7 @@ export default function SupportBoard() {
     else setMine([])
   }, [authReady, userId])
 
-  const list = [...mine, ...NOTICES]
+  const list = [...mine, ...toBoardPosts(notices, faqs)]
     .filter((p) => category === '전체' || p.category === category)
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
 
@@ -202,6 +180,12 @@ export default function SupportBoard() {
               <button type="button" className="board__link" onClick={() => openModal('login')}>
                 로그인
               </button>
+            </p>
+          )}
+
+          {failed && (
+            <p className="board__notice" role="alert">
+              공지·FAQ 일부를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
             </p>
           )}
 
