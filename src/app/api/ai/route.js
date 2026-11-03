@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { after } from 'next/server'
 import { company } from '@/data/company.js'
+import { FEATURE_MODELS } from '@/lib/ai/models.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
 import { takeQuota } from '@/lib/api/quota.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
@@ -26,7 +27,7 @@ import { UNANSWERED_MARK, buildSupportPrompt, refreshKnowledge } from '@/lib/ai/
 // messageId는 고객이 "도움 안 됨"을 누를 때 /api/ai/feedback에 보냅니다.
 
 // 상담은 짧게 자주 주고받으므로 빠르고 싼 모델을 씁니다.
-const MODEL = 'fast'
+const MODEL = FEATURE_MODELS.chat
 // 낮을수록 사이트 정보에 붙어 답하고 덜 지어냅니다.
 const TEMPERATURE = 0.3
 // 채팅창 답변은 2~4문장이면 충분합니다. 길게 뽑아 크레딧을 태우는 걸 막습니다.

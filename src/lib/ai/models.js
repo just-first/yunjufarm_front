@@ -6,7 +6,8 @@
 //
 // 별칭을 쓰는 이유: 모델은 자주 바뀌고 이름이 깁니다. 여러 파일에 ID를 흩어
 // 놓으면 교체할 때 전부 찾아 고쳐야 하므로, 바뀌는 건 이 파일 하나로 모읍니다.
-// 2026-10-24 기준 OpenRouter 목록에서 확인한 ID와 가격입니다.
+// 2026-11-03 기준 OpenRouter 목록에서 확인한 ID와 가격입니다. (입력 / 출력, 100만 토큰당 달러)
+// 관리자 → 사용량 화면은 OpenRouter에서 실시간 가격을 받아 보여주고, 못 받으면 아래 price를 씁니다.
 
 // ── 대화 모델 ──────────────────────────────────────────────
 
@@ -39,6 +40,14 @@ export const MODELS = {
 export const DEFAULT_MODEL = 'fast'
 
 export const MODEL_NAMES = Object.keys(MODELS)
+
+// 기능별로 쓰는 모델입니다. 기능의 모델을 바꾸려면 여기만 고치면 되고, 사용량 화면 요금표도 같이 바뀝니다.
+export const FEATURE_MODELS = {
+  chat: 'fast', // 상추봇 상담 (src/app/api/ai/route.js)
+  copy: 'smart', // 상품 소개 문구 (src/lib/ai/productCopy.js)
+  label: 'smart', // 표시사항 사진 읽기 (src/lib/ai/labelReader.js)
+  recipe: 'smart', // 레시피 쓰기 (src/lib/ai/recipeWriter.js)
+}
 
 /**
  * 별칭이나 모델 ID를 실제 호출에 쓸 형태로 바꿉니다.

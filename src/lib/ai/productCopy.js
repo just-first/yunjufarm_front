@@ -4,7 +4,7 @@ import { CATEGORIES } from '@/app/seller/productForm.js'
 import { MARKET_ITEMS } from '@/data/marketItems.js'
 import { TAG_GUIDE, fitTags, tagsFor } from '@/data/tags.js'
 import { findBannedWords } from '@/lib/catalog/bannedWords.js'
-import { resolveModel } from './models.js'
+import { FEATURE_MODELS, resolveModel } from './models.js'
 import { chat } from './openrouter.js'
 
 // 생산자가 필수 정보(사실)만 적으면 손님에게 보일 상품 문구와 나머지 칸(태그·제철·원물)을 채웁니다.
@@ -16,7 +16,7 @@ import { chat } from './openrouter.js'
 // 가격은 문구에 넣지 않습니다. 가격이 바뀔 때마다 문구가 틀려지기 때문입니다.
 
 export const PROMPT_VERSION = 'v2' // v2: 태그를 과일·채소·선물세트·가공식품별 목록에서 고름
-const MODEL = 'smart' // Claude Sonnet 5.5
+const MODEL = FEATURE_MODELS.copy // Claude Sonnet 5.5
 export const MODEL_ID = resolveModel(MODEL).model
 
 // 이 키들이 AI에게 주는 '사실'입니다. 순서대로 프롬프트에 들어갑니다.

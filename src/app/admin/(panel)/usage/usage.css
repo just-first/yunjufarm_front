@@ -78,3 +78,10 @@
 .usage-legend__dot.is-projected.is-warn {
   background: #f0b98a;
 }
+
+.usage-fallbacks {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}

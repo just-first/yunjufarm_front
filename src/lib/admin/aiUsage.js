@@ -1,5 +1,12 @@
 import 'server-only'
+import {
+  DEFAULT_EMBEDDING_MODEL,
+  EMBEDDING_MODELS,
+  FEATURE_MODELS,
+  MODELS,
+} from '@/lib/ai/models.js'
 import { getKeyUsage } from '@/lib/ai/openrouter.js'
+import { getModelPrices } from '@/lib/ai/pricing.js'
 import { db, must } from '@/lib/db/supabase.js'
 
 // 관리자 → 사용량. AI 비용과 호출 수를 모읍니다.
@@ -24,6 +31,64 @@ export const FEATURES = [
   { key: 'recipe', label: '레시피 쓰기' },
 ]
 const QUOTA_FEATURES = ['copy', 'label', 'recipe']
+
+// 기능별 모델·요금표. 가격은 OpenRouter 실시간 값, 못 받으면 models.js에 적어 둔 값을 씁니다.
+const PRICED_FEATURES = [
+  { key: 'chat', label: '상추봇 상담', alias: FEATURE_MODELS.chat },
+  { key: 'search', label: '상추봇 검색 (문장 → 벡터)', alias: DEFAULT_EMBEDDING_MODEL, embedding: true },
+  { key: 'copy', label: '상품 소개 문구', alias: FEATURE_MODELS.copy },
+  { key: 'label', label: '표시사항 사진 읽기', alias: FEATURE_MODELS.label },
+  { key: 'recipe', label: '레시피 쓰기', alias: FEATURE_MODELS.recipe },
+]
+
+// models.js의 price 글자('$2.00 / $10.00 per M', '$0.15 per M', '무료')를 숫자로 바꿉니다.
+function presetPrice(price = '') {
+  if (price === '무료') return { inputUsd: 0, outputUsd: 0 }
+  const [input, output] = [...price.matchAll(/\$([\d.]+)/g)].map((m) => Number(m[1]))
+  return { inputUsd: input ?? null, outputUsd: output ?? null }
+}
+
+async function modelPricing() {
+  const rows = PRICED_FEATURES.map((f) => {
+    const preset = (f.embedding ? EMBEDDING_MODELS : MODELS)[f.alias]
+    return {
+      ...f,
+      aliasLabel: preset?.label ?? f.alias,
+      modelId: preset?.id ?? f.alias,
+      fallbacks: preset?.fallbacks ?? [],
+      preset: presetPrice(preset?.price),
+    }
+  })
+  let live = null
+  let priceError = null
+  try {
+    live = await getModelPrices(rows.flatMap((r) => [r.modelId, ...r.fallbacks]))
+  } catch (error) {
+    console.error('[admin] OpenRouter 모델 가격을 읽지 못했습니다', error.message)
+    priceError = error.message
+  }
+  const priceOf = (id, fallback) => {
+    const p = live?.[id]
+    return p ? { inputUsd: p.inputUsd, outputUsd: p.outputUsd, live: true } : { ...fallback, live: false }
+  }
+  return {
+    priceError,
+    pricing: rows.map((r) => ({
+      key: r.key,
+      label: r.label,
+      aliasLabel: r.aliasLabel,
+      modelId: r.modelId,
+      modelName: live?.[r.modelId]?.name ?? r.modelId,
+      embedding: Boolean(r.embedding),
+      ...priceOf(r.modelId, r.preset),
+      fallbacks: r.fallbacks.map((id) => ({
+        modelId: id,
+        modelName: live?.[id]?.name ?? id,
+        ...priceOf(id, { inputUsd: null, outputUsd: null }),
+      })),
+    })),
+  }
+}
 
 const KST_OFFSET_MS = 9 * 3600_000
 const koreaDay = (iso) => new Date(new Date(iso).getTime() + KST_OFFSET_MS).toISOString().slice(0, 10)
@@ -72,12 +137,13 @@ export async function getAiUsageReport(now = new Date()) {
   const usdKrw = envNumber('AI_USD_KRW', 1400)
   const warnAt = Math.min(envNumber('AI_BUDGET_WARN_AT', 0.8), 1)
 
-  const [events, key] = await Promise.all([
+  const [events, key, { pricing, priceError }] = await Promise.all([
     readCounts(r.lastMonthStart < r.daysStart ? r.lastMonthStart : r.daysStart),
     getKeyUsage().catch((error) => {
       console.error('[admin] OpenRouter 사용량을 읽지 못했습니다', error.message)
       return { error: error.message }
     }),
+    modelPricing(),
   ])
 
   const month = emptyCounts()
@@ -121,5 +187,9 @@ export async function getAiUsageReport(now = new Date()) {
     projectedCalls: Math.round((paidCalls(month) / Math.max(r.dayOfMonth, 1)) * r.daysInMonth),
     daily: [...days].map(([date, c]) => ({ date: date.slice(5), calls: paidCalls(c), saved: c.chatSaved })),
     features: FEATURES,
+    // 이번 달 실제 비용 ÷ 이번 달 AI 호출 수 (상추봇 검색 비용도 포함된 평균)
+    costPerCall: cost && paidCalls(month) > 0 ? Math.round(cost.monthKrw / paidCalls(month)) : null,
+    pricing,
+    priceError,
   }
 }
