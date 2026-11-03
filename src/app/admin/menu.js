@@ -77,8 +77,8 @@ export const ADMIN_MENU = [
   {
     slug: 'usage',
     label: '사용량',
-    phase: 2,
-    features: ['일·월 AI 호출 수', '예상 비용'],
+    phase: 1,
+    features: ['일·월 AI 호출 수', '실제 비용·월말 예상'],
   },
 ]
 

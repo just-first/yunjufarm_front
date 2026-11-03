@@ -27,14 +27,9 @@ export default function ChatbotManager({ initial }) {
       />
       {initial.dbError ? (
         <p className="admin-mock" role="alert">
-          <strong>대화 로그·캐시 답변을 불러오지 못했습니다.</strong> {initial.dbError}
+          <strong>챗봇 데이터를 불러오지 못했습니다.</strong> {initial.dbError}
         </p>
-      ) : (
-        <p className="admin-mock">
-          대화 로그·캐시 답변은 실제 데이터(Supabase)입니다. 공통 지식·빠른 버튼은 아직 <strong>목데이터</strong>라
-          새로고침하면 처음 상태로 돌아갑니다.
-        </p>
-      )}
+      ) : null}
 
       <StatRow
         stats={[

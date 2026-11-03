@@ -7,6 +7,12 @@ import { listContent } from './content.js'
 import * as db from './mock/data.js'
 import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
 import { countPendingSellers, listAdminSellers } from './sellers.js'
+import { listAdminMembers } from './members.js'
+import { listKnowledge, listQuickButtons } from './chatbot.js'
+import { getAdminSettings } from './settings.js'
+import { builtInWords, listBannedWords } from './bannedWords.js'
+import { getAiUsageReport } from './aiUsage.js'
+import { getAlertRules } from '@/lib/settings/site.js'
 import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiries.js'
 
 // 관리자 화면이 데이터를 가져오는 곳입니다.
@@ -16,8 +22,6 @@ import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiri
 const sellerName = (id) => db.sellers.find((s) => s.id === id)?.name ?? '-'
 const memberName = (id) => db.members.find((m) => m.id === id)?.name ?? '-'
 const productName = (id) => db.products.find((p) => p.id === id)?.name ?? id
-
-export const TODAY = db.TODAY
 
 // 판매자 관리: DB(seller_profiles)를 읽습니다. (sellers.js)
 export async function getSellers() {
@@ -70,16 +74,8 @@ export async function getInquiries() {
   }
 }
 
-// 회원 관리는 아직 목데이터라 회원별 문의도 목데이터에서 붙입니다.
-const mockInquiries = () =>
-  db.inquiries.map((q) => ({
-    ...q,
-    memberName: memberName(q.memberId),
-    sellerName: q.sellerId ? sellerName(q.sellerId) : null,
-  }))
-
 // 상담 기록·캐시 답변은 상추봇이 실제로 쌓는 데이터(chat_messages · chatbot_cache)를 읽습니다.
-// 화면이 쓰는 필드 이름(at, updatedAt)으로 바꿔서 넘깁니다. 공통 지식·빠른 버튼은 아직 목데이터입니다.
+// 화면이 쓰는 필드 이름(at, updatedAt)으로 바꿔서 넘깁니다. 공통 지식·빠른 버튼도 DB에서 읽습니다. (chatbot.js)
 const koreaTime = (iso) =>
   new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) // 2026-10-31 19:30
 
@@ -96,9 +92,16 @@ export async function getChatbot() {
   // DB를 못 읽어도 화면은 열고, 무엇이 문제인지 dbError로 알려줍니다.
   let messages = []
   let cached = []
+  let knowledge = []
+  let quickButtons = []
   let dbError = null
   try {
-    ;[messages, cached] = await Promise.all([listChatMessages(), listCachedAnswers()])
+    ;[messages, cached, knowledge, quickButtons] = await Promise.all([
+      listChatMessages(),
+      listCachedAnswers(),
+      listKnowledge(),
+      listQuickButtons(),
+    ])
   } catch (error) {
     console.error('[admin] 챗봇 데이터를 읽지 못했습니다', error.message)
     dbError = error.message.replace(/^Supabase: /, '')
@@ -115,8 +118,8 @@ export async function getChatbot() {
       answered: answeredIds.has(m.id),
     })),
     cachedAnswers: cached.map(toCacheView).reverse(),
-    knowledge: db.knowledge,
-    quickButtons: db.quickButtons,
+    knowledge,
+    quickButtons,
     dbError,
   }
 }
@@ -153,32 +156,45 @@ export async function getContent() {
   return { ...content, policies, policiesError, dbError }
 }
 
+// 금지어 사전: DB(banned_words)를 읽습니다. 기본 목록은 코드에 있습니다. (bannedWords.js)
 export async function getBannedWords() {
-  return db.bannedWords
+  const builtIn = builtInWords()
+  try {
+    return { words: await listBannedWords(), builtIn, dbError: null }
+  } catch (error) {
+    console.error('[admin] 금지어를 읽지 못했습니다', error.message)
+    return { words: [], builtIn, dbError: error.message.replace(/^Supabase: /, '') }
+  }
 }
 
+// 회원 관리: DB(profiles · user_roles · auth.users · 주문 · 문의 · 동의)를 읽습니다. (members.js)
 export async function getMembers() {
-  const orders = await getOrders()
-  const inquiries = mockInquiries()
-  return db.members.map((m) => ({
-    ...m,
-    orders: orders.filter((o) => o.memberId === m.id),
-    inquiries: inquiries.filter((q) => q.memberId === m.id),
-  }))
+  const thisMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7)
+  try {
+    return { members: await listAdminMembers(), dbError: null, thisMonth }
+  } catch (error) {
+    console.error('[admin] 회원 데이터를 읽지 못했습니다', error.message)
+    return { members: [], dbError: error.message.replace(/^Supabase: /, ''), thisMonth }
+  }
 }
 
+// 설정: DB(site_settings)를 읽습니다. (settings.js)
 export async function getSettings() {
-  return db.settings
+  try {
+    return { settings: await getAdminSettings(), dbError: null }
+  } catch (error) {
+    console.error('[admin] 설정을 읽지 못했습니다', error.message)
+    return { settings: null, dbError: error.message.replace(/^Supabase: /, '') }
+  }
 }
 
+// AI 사용량: 비용은 OpenRouter 키 사용 금액, 호출 수는 chat_messages · api_quota를 읽습니다. (aiUsage.js)
 export async function getAiUsage() {
-  const u = db.aiUsage
-  const projectedCalls = Math.round((u.monthToDate / 24) * 31) // 10월 24일 기준 월말 예상
-  return {
-    ...u,
-    monthToDateCost: Math.round(u.monthToDate * u.costPerCall),
-    projectedCalls,
-    projectedCost: Math.round(projectedCalls * u.costPerCall),
+  try {
+    return { usage: await getAiUsageReport(), dbError: null }
+  } catch (error) {
+    console.error('[admin] AI 사용량을 읽지 못했습니다', error.message)
+    return { usage: null, dbError: error.message.replace(/^Supabase: /, '') }
   }
 }
 
@@ -201,13 +217,15 @@ export const alertCounts = {
   refundDisputes: async () => db.orders.filter((o) => o.status === 'disputed' || o.status === 'refund_requested').length,
   reports: countPendingReports,
   sellerDelays: async () => {
-    const lateReplies = await countLateSellerInquiries(db.settings.schedule.sellerReplyAlertHours).catch(() => 0)
-    const unshipped = db.orders.filter((o) => (o.delayDays ?? 0) >= db.settings.schedule.unshippedAlertDays).length
+    const rules = await getAlertRules()
+    const lateReplies = await countLateSellerInquiries(rules.unansweredAlertDays * 24).catch(() => 0)
+    const unshipped = db.orders.filter((o) => (o.delayDays ?? 0) >= rules.unshippedAlertDays).length
     return lateReplies + unshipped
   },
   priceCrawlFailures: countMissingMarketPrices,
   aiUsage: async () => {
-    const u = await getAiUsage()
-    return u.projectedCost >= u.monthlyBudget * u.warnAt ? 1 : 0
+    const { usage: u } = await getAiUsage()
+    // 비용을 못 읽었으면(projectedCost가 null) 경고하지 않습니다.
+    return u?.projectedCost != null && u.projectedCost >= u.monthlyBudget * u.warnAt ? 1 : 0
   },
 }

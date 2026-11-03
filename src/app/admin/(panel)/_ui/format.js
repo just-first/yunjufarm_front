@@ -34,6 +34,7 @@ export const STATUS = {
     dismissed: ['기각', 'gray'],
   },
   order: {
+    pending: ['결제 대기', 'gray'],
     paid: ['결제 완료', 'blue'],
     preparing: ['배송 준비', 'blue'],
     shipping: ['배송 중', 'blue'],
@@ -61,5 +62,6 @@ export const STATUS = {
   member: {
     active: ['정상', 'green'],
     dormant: ['휴면', 'gray'],
+    withdrawn: ['탈퇴', 'gray'],
   },
 }

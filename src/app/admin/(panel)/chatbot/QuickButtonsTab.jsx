@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { Drawer, Empty, Switch } from '../_ui/ui.jsx'
-import { byOrder, move, newId } from './reorder.js'
+import { createItem, deleteItem, reorderButtons, updateItem } from './api.js'
+import { byOrder, move } from './reorder.js'
 
 // 챗봇 창이 좁아 버튼이 많으면 두 줄을 넘깁니다.
 const MAX_BUTTONS = 6
@@ -18,25 +19,73 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
   const changed = !original || original.label !== editing.label || original.message !== editing.message
   const valid = editing && editing.label.trim() && editing.message.trim()
 
-  const patch = (id, p) => setButtons((list) => list.map((b) => (b.id === id ? { ...b, ...p } : b)))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  const save = () => {
-    const p = { label: editing.label.trim(), message: editing.message.trim() }
-    if (editing.id) {
-      patch(editing.id, p)
-      setFlash(`'${p.label}' 버튼을 수정했습니다.`)
-    } else {
-      setButtons((list) => [...list, { id: newId('qb'), ...p, order: list.length + 1, enabled: true }])
-      setFlash(`'${p.label}' 버튼을 추가했습니다.`)
-    }
-    setEditing(null)
+  const open = (item) => {
+    setEditing(item)
+    setError('')
   }
+
+  // 저장·삭제는 서버에 반영된 뒤 화면을 바꿉니다. 실패하면 서랍을 열어 둔 채 이유를 보여 줍니다.
+  const run = async (task) => {
+    setSaving(true)
+    setError('')
+    try {
+      await task()
+      setEditing(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const replace = (item) => setButtons((list) => list.map((b) => (b.id === item.id ? item : b)))
+
+  const save = () =>
+    run(async () => {
+      const values = { label: editing.label.trim(), message: editing.message.trim() }
+      if (editing.id) {
+        const item = await updateItem('buttons', editing.id, values)
+        replace(item)
+        setFlash(`'${item.label}' 버튼을 수정했습니다.`)
+      } else {
+        const item = await createItem('buttons', values)
+        setButtons((list) => [...list, item])
+        setFlash(`'${item.label}' 버튼을 추가했습니다.`)
+      }
+    })
 
   const remove = () => {
     if (!window.confirm(`'${original.label}' 버튼을 삭제할까요?`)) return
-    setButtons((list) => byOrder(list.filter((b) => b.id !== original.id)).map((b, i) => ({ ...b, order: i + 1 })))
-    setFlash(`'${original.label}' 버튼을 삭제했습니다.`)
-    setEditing(null)
+    run(async () => {
+      await deleteItem('buttons', original.id)
+      setButtons((list) => list.filter((b) => b.id !== original.id))
+      setFlash(`'${original.label}' 버튼을 삭제했습니다.`)
+    })
+  }
+
+  const toggle = async (b, on) => {
+    try {
+      replace(await updateItem('buttons', b.id, { enabled: on }))
+      setFlash(`'${b.label}' 버튼을 ${on ? '켰' : '껐'}습니다.`)
+    } catch (err) {
+      setFlash(err.message)
+    }
+  }
+
+  // 화면을 먼저 옮기고 서버에 저장합니다. 실패하면 되돌립니다.
+  const reorder = async (id, dir) => {
+    const before = buttons
+    const next = move(buttons, id, dir)
+    setButtons(next)
+    try {
+      setButtons(await reorderButtons(byOrder(next).map((b) => b.id)))
+    } catch (err) {
+      setButtons(before)
+      setFlash(err.message)
+    }
   }
 
   return (
@@ -48,16 +97,20 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
           className="admin-btn admin-btn--primary"
           disabled={full}
           title={full ? `버튼은 최대 ${MAX_BUTTONS}개까지 만들 수 있습니다.` : undefined}
-          onClick={() => setEditing({ id: null, label: '', message: '' })}
+          onClick={() => open({ id: null, label: '', message: '' })}
         >
           + 버튼 추가 ({buttons.length}/{MAX_BUTTONS})
         </button>
       </div>
 
-      <p className="chatbot-note">미리보기 · 챗봇 첫 화면에 이렇게 보입니다</p>
+      <p className="chatbot-note">
+        미리보기 · 챗봇 첫 화면에 이렇게 보입니다. 맨 앞 &lsquo;맞춤 상품 추천&rsquo;은 늘 보이고, 켜진 버튼이 없으면 기본
+        버튼이 나옵니다.
+      </p>
       <div className="chatbot-preview">
+        <span className="chatbot-chip">맞춤 상품 추천</span>
         {enabled.length === 0 ? (
-          <span className="admin-table__sub">켜진 버튼이 없습니다.</span>
+          <span className="admin-table__sub">켜진 버튼이 없어 기본 버튼을 보여줍니다.</span>
         ) : (
           enabled.map((b) => (
             <span key={b.id} className="chatbot-chip" title={b.message}>
@@ -90,10 +143,7 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                     <Switch
                       checked={b.enabled}
                       label={`${b.label} 노출`}
-                      onChange={(on) => {
-                        patch(b.id, { enabled: on })
-                        setFlash(`'${b.label}' 버튼을 ${on ? '켰' : '껐'}습니다.`)
-                      }}
+                      onChange={(on) => toggle(b, on)}
                     />
                   </td>
                   <td>
@@ -107,7 +157,7 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                         className="admin-btn"
                         disabled={i === 0}
                         aria-label={`${b.label} 위로`}
-                        onClick={() => setButtons((list) => move(list, b.id, -1))}
+                        onClick={() => reorder(b.id, -1)}
                       >
                         ▲
                       </button>
@@ -116,14 +166,14 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                         className="admin-btn"
                         disabled={i === sorted.length - 1}
                         aria-label={`${b.label} 아래로`}
-                        onClick={() => setButtons((list) => move(list, b.id, 1))}
+                        onClick={() => reorder(b.id, 1)}
                       >
                         ▼
                       </button>
                     </span>
                   </td>
                   <td className="admin-table__actions">
-                    <button type="button" className="admin-btn" onClick={() => setEditing({ ...b })}>
+                    <button type="button" className="admin-btn" onClick={() => open({ ...b })}>
                       수정
                     </button>
                   </td>
@@ -141,13 +191,23 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
         footer={
           editing && (
             <>
+              {error && (
+                <span className="chatbot-error" role="alert">
+                  {error}
+                </span>
+              )}
               {original && (
-                <button type="button" className="admin-btn admin-btn--danger" onClick={remove}>
+                <button type="button" className="admin-btn admin-btn--danger" disabled={saving} onClick={remove}>
                   삭제
                 </button>
               )}
-              <button type="button" className="admin-btn admin-btn--primary" disabled={!valid || !changed} onClick={save}>
-                저장
+              <button
+                type="button"
+                className="admin-btn admin-btn--primary"
+                disabled={!valid || !changed || saving}
+                onClick={save}
+              >
+                {saving ? '저장 중…' : '저장'}
               </button>
             </>
           )

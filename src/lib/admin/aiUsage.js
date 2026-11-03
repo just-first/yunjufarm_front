@@ -1,0 +1,125 @@
+import 'server-only'
+import { getKeyUsage } from '@/lib/ai/openrouter.js'
+import { db, must } from '@/lib/db/supabase.js'
+
+// 관리자 → 사용량. AI 비용과 호출 수를 모읍니다.
+//
+//   비용   OpenRouter 키 사용 금액(실제 청구, 달러) → 원으로 환산. 월·일은 OpenRouter 기준(UTC)입니다.
+//   호출   상추봇 상담은 chat_messages(source: ai = AI가 답함, cache·knowledge = 저장된 답으로 무료),
+//          상품 소개 문구·표시사항 읽기·레시피는 호출 한도 기록(api_quota의 '기능:all' 하루 칸)에서 셉니다.
+//
+// 예산·환율은 .env.local에서 바꿀 수 있습니다.
+//   AI_MONTHLY_BUDGET_KRW (기본 150000) · AI_USD_KRW (기본 1400) · AI_BUDGET_WARN_AT (기본 0.8)
+
+const envNumber = (name, fallback) => {
+  const n = Number(process.env[name])
+  return Number.isFinite(n) && n > 0 ? n : fallback
+}
+
+export const FEATURES = [
+  { key: 'chatAi', label: '상추봇 상담 (AI 답변)' },
+  { key: 'chatSaved', label: '상추봇 상담 (저장된 답변 · 무료)', free: true },
+  { key: 'copy', label: '상품 소개 문구' },
+  { key: 'label', label: '표시사항 사진 읽기' },
+  { key: 'recipe', label: '레시피 쓰기' },
+]
+const QUOTA_FEATURES = ['copy', 'label', 'recipe']
+
+const KST_OFFSET_MS = 9 * 3600_000
+const koreaDay = (iso) => new Date(new Date(iso).getTime() + KST_OFFSET_MS).toISOString().slice(0, 10)
+const emptyCounts = () => Object.fromEntries(FEATURES.map((f) => [f.key, 0]))
+const paidCalls = (c) => FEATURES.filter((f) => !f.free).reduce((sum, f) => sum + c[f.key], 0)
+
+/** 한국 날짜 기준 이번 달 1일, 지난달 1일, 14일 전 (UTC ISO) */
+function ranges(now) {
+  const k = new Date(now.getTime() + KST_OFFSET_MS)
+  const y = k.getUTCFullYear()
+  const m = k.getUTCMonth()
+  const startOf = (yy, mm) => new Date(Date.UTC(yy, mm, 1) - KST_OFFSET_MS)
+  const today = new Date(Date.UTC(y, m, k.getUTCDate()) - KST_OFFSET_MS)
+  return {
+    monthStart: startOf(y, m),
+    lastMonthStart: startOf(y, m - 1),
+    daysStart: new Date(today.getTime() - 13 * 86_400_000),
+    todayKey: koreaDay(now),
+    dayOfMonth: k.getUTCDate() - 1 + (k.getUTCHours() * 60 + k.getUTCMinutes()) / 1440,
+    daysInMonth: new Date(Date.UTC(y, m + 1, 0)).getUTCDate(),
+    monthLabel: `${m + 1}월 1일 ~ ${k.getUTCDate()}일`,
+  }
+}
+
+async function readCounts(since) {
+  const [chats, quotas] = await Promise.all([
+    db().from('chat_messages').select('source, created_at').gte('created_at', since.toISOString()).then(must),
+    db()
+      .from('api_quota')
+      .select('key, window_start, hits')
+      .in('key', QUOTA_FEATURES.map((f) => `${f}:all`))
+      // 하루 칸은 한국 자정(UTC 15시)에 시작해서, 기간 첫날 칸이 하루 앞에 걸칠 수 있습니다.
+      .gte('window_start', new Date(since.getTime() - 86_400_000).toISOString())
+      .then(must),
+  ])
+  const events = [
+    ...chats.map((c) => ({ at: c.created_at, key: c.source === 'ai' ? 'chatAi' : 'chatSaved', n: 1 })),
+    ...quotas.map((q) => ({ at: q.window_start, key: q.key.split(':')[0], n: q.hits })),
+  ]
+  return events
+}
+
+export async function getAiUsageReport(now = new Date()) {
+  const r = ranges(now)
+  const monthlyBudget = envNumber('AI_MONTHLY_BUDGET_KRW', 150_000)
+  const usdKrw = envNumber('AI_USD_KRW', 1400)
+  const warnAt = Math.min(envNumber('AI_BUDGET_WARN_AT', 0.8), 1)
+
+  const [events, key] = await Promise.all([
+    readCounts(r.lastMonthStart < r.daysStart ? r.lastMonthStart : r.daysStart),
+    getKeyUsage().catch((error) => {
+      console.error('[admin] OpenRouter 사용량을 읽지 못했습니다', error.message)
+      return { error: error.message }
+    }),
+  ])
+
+  const month = emptyCounts()
+  const lastMonth = emptyCounts()
+  const days = new Map()
+  for (let i = 0; i < 14; i += 1) days.set(koreaDay(new Date(r.daysStart.getTime() + i * 86_400_000)), emptyCounts())
+  for (const e of events) {
+    const t = new Date(e.at).getTime()
+    // api_quota 하루 칸은 시작 시각이 그날 0시(한국)라 그대로 날짜가 맞습니다.
+    if (t >= r.monthStart.getTime()) month[e.key] += e.n
+    else if (t >= r.lastMonthStart.getTime()) lastMonth[e.key] += e.n
+    const day = days.get(koreaDay(e.at))
+    if (day) day[e.key] += e.n
+  }
+
+  const cost = key.error
+    ? null
+    : {
+        monthKrw: Math.round(key.monthlyUsd * usdKrw),
+        todayKrw: Math.round(key.dailyUsd * usdKrw),
+        monthUsd: key.monthlyUsd,
+        totalUsd: key.totalUsd,
+        limitUsd: key.limitUsd,
+        remainingUsd: key.remainingUsd,
+      }
+  const projectedCost = cost ? Math.round((cost.monthKrw / Math.max(r.dayOfMonth, 1)) * r.daysInMonth) : null
+
+  return {
+    monthlyBudget,
+    warnAt,
+    usdKrw,
+    monthLabel: r.monthLabel,
+    todayKey: r.todayKey.slice(5),
+    cost,
+    costError: key.error ?? null,
+    projectedCost,
+    month,
+    lastMonth,
+    monthCalls: paidCalls(month),
+    lastMonthCalls: paidCalls(lastMonth),
+    projectedCalls: Math.round((paidCalls(month) / Math.max(r.dayOfMonth, 1)) * r.daysInMonth),
+    daily: [...days].map(([date, c]) => ({ date: date.slice(5), calls: paidCalls(c), saved: c.chatSaved })),
+    features: FEATURES,
+  }
+}

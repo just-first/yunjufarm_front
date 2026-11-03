@@ -174,51 +174,6 @@ export const surveys = [
   { id: 'sv3', question: '받아보고 싶은 정보는?', type: 'single', options: ['제철 알림', '할인 소식', '레시피'], responses: [143, 201, 88], active: false },
 ]
 
-export const bannedWords = [
-  { id: 'w1', word: '혈압', category: '효능 표현', reason: '질병 예방·치료 효능 오인', addedAt: '2026-09-01', hits: 3 },
-  { id: 'w2', word: '당뇨', category: '효능 표현', reason: '질병 예방·치료 효능 오인', addedAt: '2026-09-01', hits: 1 },
-  { id: 'w3', word: '항암', category: '효능 표현', reason: '질병 예방·치료 효능 오인', addedAt: '2026-09-01', hits: 0 },
-  { id: 'w4', word: '면역력 강화', category: '효능 표현', reason: '건강기능식품 오인', addedAt: '2026-09-01', hits: 5 },
-  { id: 'w5', word: '다이어트', category: '효능 표현', reason: '체중 감량 효능 오인', addedAt: '2026-09-03', hits: 2 },
-  { id: 'w6', word: '피로회복', category: '효능 표현', reason: '건강기능식품 오인', addedAt: '2026-09-03', hits: 4 },
-  { id: 'w7', word: '해독', category: '효능 표현', reason: '의학적 효능 오인', addedAt: '2026-09-10', hits: 0 },
-  { id: 'w8', word: '100% 유기농', category: '과장 광고', reason: '인증 없이 사용 불가', addedAt: '2026-09-10', hits: 1 },
-  { id: 'w9', word: '최저가 보장', category: '과장 광고', reason: '근거 없는 최상급 표현', addedAt: '2026-09-12', hits: 2 },
-  { id: 'w10', word: '무농약', category: '인증 표현', reason: '인증서 확인된 판매자만 사용 가능', addedAt: '2026-09-20', hits: 6 },
-]
-
-export const settings = {
-  shipping: { baseFee: 3000, freeOver: 30000, remoteExtra: 3000 },
-  schedule: { autoConfirmDays: 7, sellerReplyAlertHours: 24, unshippedAlertDays: 3 },
-  commissionRate: 10,
-  business: {
-    name: '윤주(주)농업회사법인',
-    ceo: '배윤주',
-    address: '충남 천안시 서북구 동서대로 163, 충남타워 1002호',
-    phone: '041-544-2566',
-    email: 'olive7083@naver.com',
-    bizNumber: '235-87-03341',
-    mailOrderNumber: '2025-충남천안-2000',
-  },
-  recipients: [
-    { id: 'rc1', name: '배윤주', email: 'olive7083@naver.com', phone: '010-0000-2566', channels: ['email', 'alimtalk'], topics: ['all'] },
-    { id: 'rc2', name: '운영 담당', email: 'ops@yunjufarm.co.kr', phone: '010-0000-1234', channels: ['alimtalk'], topics: ['refund-disputes', 'seller-delays'] },
-  ],
-}
-
-// AI 사용량 (챗봇). 월 예산을 넘기기 전에 경고합니다.
-export const aiUsage = {
-  monthlyBudget: 150_000, // 원
-  costPerCall: 6.2, // 원 (평균)
-  warnAt: 0.8, // 예산의 80% 이상이면 경고
-  daily: [
-    ['10-11', 512], ['10-12', 604], ['10-13', 731], ['10-14', 688], ['10-15', 702], ['10-16', 819], ['10-17', 944],
-    ['10-18', 1020], ['10-19', 986], ['10-20', 871], ['10-21', 905], ['10-22', 1133], ['10-23', 1210], ['10-24', 618],
-  ].map(([date, calls]) => ({ date, calls })),
-  monthToDate: 19_840,
-  lastMonth: 17_320,
-}
-
 // 매출 통계 (2차 대시보드)
 export const salesStats = {
   weekly: [
