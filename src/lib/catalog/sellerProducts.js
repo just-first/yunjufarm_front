@@ -184,12 +184,16 @@ async function getProduct(id) {
  * @param {object} [filter]
  * @param {string | string[]} [filter.status] 지정하면 그 상태만 ('public'이면 active·soldout)
  * @param {number|string} [filter.farmerId] 지정하면 그 농가 것만 (화면 숫자 id 또는 uuid)
+ * @param {string} [filter.sellerId] 지정하면 그 판매자(auth.users.id) 소유 상품만 —
+ *   draft·hidden처럼 비공개 상태를 볼 때는 이 필터로 본인 상품만 보이게 해야 합니다
+ *   (/api/products의 비공개 조회 분기가 이 값을 세션에서 구해 넘깁니다).
  */
-export async function listSellerProducts({ status, farmerId } = {}) {
+export async function listSellerProducts({ status, farmerId, sellerId } = {}) {
   const wanted = status === 'public' ? PUBLIC_STATUS : status ? [status].flat() : null
   let query = db().from('products').select(SELECT).order('created_at', { ascending: false })
   if (wanted) query = query.in('status', wanted)
   if (farmerId !== undefined) query = query.eq('farmer_id', farmerNo(farmerId) ? farmerId : farmerUuid(farmerId))
+  if (sellerId !== undefined) query = query.eq('seller_id', sellerId)
   return must(await query).map(shape)
 }
 
@@ -197,8 +201,14 @@ export async function listSellerProducts({ status, farmerId } = {}) {
 const triggerMessage = (error) =>
   /표시 의무 항목/.test(error.message) ? error.message.replace(/^Supabase: /, '') : null
 
-/** @returns {Promise<{error: string} | {product: object}>} */
-export async function addSellerProduct(body) {
+/**
+ * @param {object} body
+ * @param {{ sellerId: string, farmerId: string }} owner 세션으로 이미 확인된 값
+ *   (호출하는 라우트가 requireSellerWithFarmer()로 구해서 넘깁니다). 요청 본문의
+ *   farmerId는 소유권 결정에 쓰지 않습니다 — 클라이언트가 보낸 값을 신뢰하지 않습니다.
+ * @returns {Promise<{error: string} | {product: object}>}
+ */
+export async function addSellerProduct(body, owner) {
   const rows = toRows(body)
   if (rows.error) return rows
 
@@ -207,19 +217,13 @@ export async function addSellerProduct(body) {
     return { error: `상품은 ${MAX_PRODUCTS}개까지 올릴 수 있어요. 안 파는 상품을 지워 주세요.` }
   }
 
-  // products.seller_id(NOT NULL)는 농가를 등록한 판매자입니다. 로그인이 붙으면 auth.uid()로 바꿉니다.
-  const farmer = must(
-    await db().from('farmers').select('id, seller_id').eq('id', rows.product.farmer_id).maybeSingle(),
-  )
-  if (!farmer) {
-    return { error: '농가 정보가 DB에 없습니다. 관리자에게 supabase/seed.sql 실행을 요청해 주세요.' }
-  }
-
   // 판매 시작 검사 트리거는 product_facts가 있어야 통과하는데, facts는 products가 먼저 있어야
   // 넣을 수 있습니다. 그래서 작성 중(draft)으로 넣고 → facts·옵션을 넣고 → 상태를 바꿉니다.
   // 중간에 실패하면 상품을 지워(cascade) 반쪽짜리 상품이 남지 않게 합니다.
+  // farmer_id·seller_id는 toRows()가 요청 본문으로 계산한 값을 쓰지 않고, 호출한 라우트가
+  // 세션으로 이미 확인한 owner 값으로 덮어씁니다 — 상품의 소유권은 항상 서버가 정합니다.
   const { status } = rows.product
-  const product = { ...rows.product, seller_id: farmer.seller_id, status: 'draft' }
+  const product = { ...rows.product, farmer_id: owner.farmerId, seller_id: owner.sellerId, status: 'draft' }
   must(await db().from('products').insert(product))
   try {
     must(await db().from('product_facts').insert(rows.facts))

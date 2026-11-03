@@ -12,13 +12,13 @@ import { handle } from '@/lib/api/handle.js'
 //   실제 상담 기록에 답을 다는 건 POST /api/ai/logs/:id/answer를 쓰세요.
 
 export const GET = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
   return Response.json({ builtIn: FAQ, custom: await listCachedAnswers() })
 })
 
 export const POST = handle(async (request) => {
-  const denied = requireAdmin(request)
+  const denied = await requireAdmin(request)
   if (denied) return denied
 
   let body
