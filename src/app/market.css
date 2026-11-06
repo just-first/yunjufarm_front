@@ -2371,3 +2371,19 @@
   font: inherit;
   resize: vertical;
 }
+
+/* 생산자 센터 → 주문 확인·정산 내역 (src/app/seller/orders · settlements) */
+.mk-seller-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.mk-seller-flash {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--mk-tint);
+  color: var(--mk-green);
+  font-weight: 600;
+}

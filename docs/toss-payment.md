@@ -55,6 +55,14 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 - 매출 = 결제된 판매자 주문(상품+배송비), 환불 = 처리 완료된 취소·환불.
 - 수수료 수익 = (매출 − 환불) × 판매자 수수료율.
 
+### 생산자 센터 (판매자 본인 것만)
+
+- **주문 확인**(`/seller/orders`): 결제된 주문만 보입니다. 주문 확인(→ 상품 준비 중), 택배사·송장 입력 후 발송 처리, 송장 고치기.
+  - 판매 취소(품절 등): 이 판매자 몫만 토스 부분 취소하고 재고를 되돌립니다. 입금된 가상계좌는 관리자에게 요청합니다.
+  - 받는 분 연락처·주소는 보내야 하는 동안(배송 중·반품까지)만 보입니다.
+  - 반품·분쟁 환불은 관리자만 합니다.
+- **정산 내역**(`/seller/settlements`): 다음 정산 예상 금액, 정산 목록(지급 예정·보류·완료), 정산 받을 계좌 등록.
+
 ## 4. 테스트 방법
 
 - 테스트 키라 실제 돈은 나가지 않습니다.
@@ -77,7 +85,6 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 
 ## 6. 아직 안 된 것 · 한계
 
-- **생산자 센터 주문 처리**: 판매자가 직접 발송·송장을 입력하는 화면은 없습니다. 지금은 관리자가 대신 처리합니다.
 - **자동 구매 확정·배송 조회 API 연동** 없음. 배송 완료는 관리자가 누릅니다.
 - **입금된 가상계좌 환불**: 환불 계좌 입력이 필요해 막아 두었습니다. 토스 상점관리자에서 환불한 뒤 [토스에서 다시 확인]을 누르세요.
 - **PG 수수료**는 정산에서 0원으로 둡니다(계약 후 반영).
@@ -88,9 +95,10 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 
 - 결제 API: `src/lib/payments/toss.js`
 - 주문·결제: `src/lib/shop/orders.js`, `src/lib/shop/orderView.js`
-- 관리자: `src/lib/admin/orders.js`
-- API: `src/app/api/orders`, `src/app/api/payments`, `src/app/api/admin/{orders,payments,settlements}`
+- 관리자: `src/lib/admin/orders.js`, 생산자: `src/lib/seller/orders.js`
+- API: `src/app/api/orders`, `src/app/api/payments`, `src/app/api/admin/{orders,payments,settlements}`, `src/app/api/seller/{orders,settlements}`
 - 화면:
   - 주문 흐름: `src/app/order/*`
   - 마이페이지: `src/app/mypage/*`
   - 관리자: `src/app/admin/(panel)/{orders,payments,settlements}`
+  - 생산자 센터: `src/app/seller/{orders,settlements}`
