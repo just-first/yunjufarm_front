@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { formatPrice } from '@/data/products.js'
 import { useCart } from '@/components/cart.js'
+import { ORDERING_OPEN } from '@/components/orders.js'
 import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
 import ProductCard from '@/components/ProductCard.jsx'
@@ -77,8 +78,6 @@ export default function ProductDetailView({
   const maxQty = Math.min(stock, detail.maxQty ?? Infinity)
   const unitPrice = detail.optionPrices[option] ?? (option === product.unit ? product.price : undefined)
   const description = [product.description].flat().filter(Boolean)
-  // 장바구니·주문은 아직 src/data 예시 상품만 압니다. DB 상품은 결제 연결 때 함께 엽니다.
-  const purchasable = !product.fromDb
 
   const points = [
     { label: '맛', value: detail.taste },
@@ -325,18 +324,20 @@ export default function ProductDetailView({
                 <button
                   type="button"
                   className="btn btn--outline"
-                  disabled={soldOut || !purchasable || preview}
+                  disabled={soldOut || preview}
                   onClick={addToCart}
                 >
                   장바구니
                 </button>
                 <WishButton productId={product.id} name={product.name} variant="labeled" disabled={preview} />
-                <button type="button" className="btn btn--primary" disabled={soldOut || !purchasable || preview} onClick={buyNow}>
-                  {soldOut ? '품절' : '바로 구매'}
+                <button type="button" className="btn btn--primary" disabled={soldOut || !ORDERING_OPEN || preview} onClick={buyNow}>
+                  {soldOut ? '품절' : ORDERING_OPEN ? '바로 구매' : '결제 준비 중'}
                 </button>
               </div>
-              {!purchasable && !soldOut && (
-                <p className="detail__buy-note">주문은 결제 기능이 연결되면 열려요. 궁금한 점은 아래 문의로 남겨 주세요.</p>
+              {!ORDERING_OPEN && !soldOut && (
+                <p className="detail__buy-note">
+                  장바구니에 담아 둘 수 있어요. 주문은 결제 기능이 연결되면 열려요. 궁금한 점은 아래 문의로 남겨 주세요.
+                </p>
               )}
             </div>
           </div>

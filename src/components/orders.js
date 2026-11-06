@@ -2,6 +2,10 @@ import { read, write } from './storage.js'
 
 export const ORDERS_KEY = 'yunju-orders'
 
+// 주문·결제를 받을지. 결제(토스페이먼츠)와 서버 주문 저장을 붙이기 전까지는 꺼 둡니다.
+// 꺼져 있으면 장바구니 담기만 되고, [바로 구매]·[주문하기]·주문서 제출은 '결제 준비 중'으로 막힙니다.
+export const ORDERING_OPEN = false
+
 export const readOrders = () => read(ORDERS_KEY, [])
 
 // 주문 하나의 내용을 바꾸고(예: 취소·반품 신청) 바뀐 전체 목록을 돌려줍니다.
