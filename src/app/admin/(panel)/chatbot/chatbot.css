@@ -46,3 +46,30 @@
   color: #b5452f;
   font-size: 0.82rem;
 }
+
+/* 검색 색인 현황 (공통 지식 탭 위) */
+.chatbot-index {
+  margin-bottom: 16px;
+}
+
+.chatbot-index .chatbot-error {
+  display: block;
+  margin: 0 0 12px;
+}
+
+.chatbot-index__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.chatbot-index__list dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chatbot-index__list dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}

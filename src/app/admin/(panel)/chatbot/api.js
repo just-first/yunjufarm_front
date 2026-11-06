@@ -51,3 +51,11 @@ export const createItem = (kind, values) => send(`/api/admin/chatbot/${kind}`, '
 export const updateItem = (kind, id, values) => send(`/api/admin/chatbot/${kind}/${id}`, 'PATCH', values).then((d) => d.item)
 export const deleteItem = (kind, id) => send(`/api/admin/chatbot/${kind}/${id}`, 'DELETE')
 export const reorderButtons = (ids) => send('/api/admin/chatbot/buttons', 'PATCH', { ids }).then((d) => d.items)
+
+// ---- 검색 색인 (/api/ai/knowledge) ----
+
+/** 색인 현황 { active, inactive, bySource, updatedAt } */
+export const getIndexStatus = () => send('/api/ai/knowledge', 'GET')
+
+/** 지금 바로 색인을 맞춥니다. { embedded, revived, deactivated, total } */
+export const rebuildIndex = () => send('/api/ai/knowledge', 'POST')
