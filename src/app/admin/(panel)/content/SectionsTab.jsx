@@ -25,7 +25,7 @@ export default function SectionsTab({ sections, setSections, act, busy }) {
   return (
     <section className="admin-panel">
       <h2>메인 섹션</h2>
-      <p className="content-note">배너 아래에 보이는 영역입니다. 순서를 바꾸거나 잠시 숨길 수 있습니다.</p>
+      <p className="content-note">배너 아래에 보이는 영역입니다. 순서를 바꾸거나 잠시 숨길 수 있습니다. 보여 줄 상품·농가가 없는 섹션은 켜져 있어도 나오지 않습니다.</p>
       {sorted.length === 0 ? (
         <Empty>등록된 섹션이 없습니다.</Empty>
       ) : (
