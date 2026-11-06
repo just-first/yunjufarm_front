@@ -205,6 +205,24 @@
   padding-bottom: 88px;
 }
 
+/* 관리자 메인 배너: 사진 위에 제목·부제목. 글자가 읽히게 소개 장처럼 왼쪽을 어둡게 덮습니다. */
+.mk-slide--banner {
+  align-items: flex-end;
+  background: #2f3b2a;
+}
+
+.mk-slide--banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(20, 32, 18, 0.7) 0%, rgba(20, 32, 18, 0.3) 55%, rgba(20, 32, 18, 0) 100%);
+}
+
+.mk-slide--banner .mk-hero__text {
+  z-index: 1;
+  padding-bottom: 88px;
+}
+
 .mk-slide--pick {
   background: #1f3a28;
 }

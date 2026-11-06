@@ -33,7 +33,7 @@ export default function HeroSlider({ slides }) {
     >
       {slides.map((s, i) => (
         <div
-          key={s.kind}
+          key={s.key ?? s.kind}
           className={`mk-slide mk-slide--${s.kind} ${i === index ? 'is-active' : ''}`}
           role="group"
           aria-roledescription="slide"
@@ -53,7 +53,7 @@ export default function HeroSlider({ slides }) {
         </button>
         {slides.map((s, i) => (
           <button
-            key={s.kind}
+            key={s.key ?? s.kind}
             type="button"
             className={`mk-slider__dot ${i === index ? 'is-active' : ''}`}
             aria-label={`${i + 1}번째 화면 보기`}
@@ -76,7 +76,41 @@ export default function HeroSlider({ slides }) {
   )
 }
 
+// 관리자 메인 배너의 링크. 사이트 안 주소(/...)는 화면 이동만, 바깥 주소는 새 탭으로 엽니다.
+function BannerLink({ href, children }) {
+  if (href.startsWith('/')) {
+    return (
+      <Link href={href} className="mk-btn mk-btn--lime">
+        {children}
+      </Link>
+    )
+  }
+  return (
+    <a href={href} className="mk-btn mk-btn--lime" target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  )
+}
+
 function Slide({ slide }) {
+  if (slide.kind === 'banner') {
+    const { banner } = slide
+    return (
+      <>
+        <img className="mk-hero__video" src={banner.image} alt="" />
+        <div className="mk-hero__text">
+          <h2>{banner.title}</h2>
+          {banner.subtitle && <p>{banner.subtitle}</p>}
+          {banner.link && (
+            <div className="mk-hero__actions">
+              <BannerLink href={banner.link}>자세히 보기</BannerLink>
+            </div>
+          )}
+        </div>
+      </>
+    )
+  }
+
   if (slide.kind === 'intro') {
     return (
       <>

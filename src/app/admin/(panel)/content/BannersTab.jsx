@@ -84,7 +84,7 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
         </button>
       </div>
       <p className="content-note">
-        노출이 켜진 배너가 노출 기간 동안 순서대로 메인 화면 맨 위에서 넘어갑니다. (켜짐 {activeIds.length}개)
+        노출이 켜진 배너가 노출 기간 동안 메인 화면 맨 위 큰 화면에서 소개 다음 순서대로 넘어갑니다. (켜짐 {activeIds.length}개)
       </p>
 
       {sorted.length === 0 ? (
