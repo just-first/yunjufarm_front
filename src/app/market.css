@@ -1765,6 +1765,31 @@
   color: var(--mk-muted);
 }
 
+/* 설문 카드 (src/components/SurveyCard.jsx) */
+.mk-my .mk-survey {
+  margin-top: 16px;
+}
+
+.mk-survey__form,
+.mk-survey__done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mk-line);
+}
+
+.mk-survey__question span,
+.mk-survey__done {
+  color: var(--mk-muted);
+}
+
+.mk-survey__done strong {
+  color: var(--mk-ink);
+}
+
 .mk-tab__count {
   margin-left: 6px;
   padding: 1px 8px;

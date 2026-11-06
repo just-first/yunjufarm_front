@@ -132,7 +132,7 @@ function faqRow(body) {
 
 // ---- 설문 ----
 
-async function listSurveys() {
+export async function listSurveys() {
   const [surveys, options, responses] = await Promise.all([
     db().from('surveys').select('id, question, type, active').then(must),
     db().from('survey_options').select('id, survey_id, label, sort_order').order('sort_order').then(must),
