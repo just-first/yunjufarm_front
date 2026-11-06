@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { readOrders } from '@/components/orders.js'
 import { Tbd } from '@/components/Placeholder.jsx'
+import SurveyCard from '@/components/SurveyCard.jsx'
 import { formatPrice } from '@/data/products.js'
 
 export default function OrderComplete({ id }) {
@@ -125,6 +126,8 @@ export default function OrderComplete({ id }) {
             )}
           </dl>
         </section>
+
+        <SurveyCard />
 
         <div className="mk-complete__actions">
           <Link href="/mypage#orders" className="mk-btn mk-btn--outline">

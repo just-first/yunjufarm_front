@@ -10,6 +10,7 @@ import DeliveryList from './DeliveryList.jsx'
 import WishTab from './WishTab.jsx'
 import ReviewTab from './ReviewTab.jsx'
 import InquiryTab from './InquiryTab.jsx'
+import SurveyCard from '@/components/SurveyCard.jsx'
 
 const TABS = [
   { id: 'orders', label: '주문 내역' },
@@ -84,6 +85,8 @@ export default function MyPageView({ shipping }) {
             </Link>
           </span>
         </section>
+
+        <SurveyCard />
 
         <div className="mk-tabs" role="tablist">
           {TABS.map((t) => (

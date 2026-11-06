@@ -56,7 +56,7 @@ export default async function AdminDashboardPage() {
           통계 <span className="admin-badge">2차</span>
         </h2>
         <p className="admin-mock admin-mock--inline">
-          <strong>목데이터</strong> 실제 주문·정산 데이터가 연결되면 이 숫자로 바뀝니다.
+          <strong>목데이터</strong> 매출·판매 숫자는 실제 주문·정산 데이터가 연결되면 바뀝니다. 설문 응답은 실제 데이터입니다.
         </p>
         <DashboardStats stats={stats} />
       </section>

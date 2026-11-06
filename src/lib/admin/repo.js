@@ -3,7 +3,7 @@ import { listChatMessages } from '@/lib/ai/support/chatLog.js'
 import { listCachedAnswers } from '@/lib/ai/support/faqStore.js'
 import { listLatestPolicies } from '@/lib/content/policies.js'
 import { POLICY_DOCS } from '@/data/policies.js'
-import { listContent } from './content.js'
+import { listContent, listSurveys } from './content.js'
 import * as db from './mock/data.js'
 import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
 import { countPendingSellers, listAdminSellers } from './sellers.js'
@@ -206,8 +206,19 @@ export async function getSalesStats() {
     .map((s) => ({ name: s.name, amount: s.monthSales }))
     .sort((a, b) => b.amount - a.amount)
   const topProducts = [...products].sort((a, b) => b.sold30d - a.sold30d).slice(0, 5)
-  const survey = db.surveys[0]
+  const survey = await getDashboardSurvey()
   return { weekly: db.salesStats.weekly, bySeller, topProducts, survey, settlements }
+}
+
+// 대시보드 설문 응답: 진행 중인 설문 중 첫 번째의 실제 응답 수(DB). 없거나 못 읽으면 null.
+async function getDashboardSurvey() {
+  try {
+    const survey = (await listSurveys()).find((s) => s.active)
+    return survey ? { question: survey.question, type: survey.type, options: survey.options } : null
+  } catch (error) {
+    console.error('[admin] 설문 응답을 읽지 못했습니다', error.message)
+    return null
+  }
 }
 
 // ---- 대시보드 "처리할 일" 건수 ----
