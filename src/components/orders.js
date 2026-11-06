@@ -3,6 +3,8 @@
 // 키를 넣거나 뺀 뒤에는 개발 서버·배포를 다시 시작해야 반영됩니다. (빌드할 때 들어가는 값)
 export const TOSS_CLIENT_KEY = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY ?? ''
 export const ORDERING_OPEN = Boolean(TOSS_CLIENT_KEY)
+// 결제위젯 연동 키(…_gck_…)면 결제위젯, API 개별 연동 키(…_ck_…)면 결제창 방식 (src/app/order/PaymentWidget.jsx)
+export const TOSS_WIDGET = TOSS_CLIENT_KEY.includes('_gck_')
 
 // 주문 상태별로 고객이 할 수 있는 일 (상태 이름은 src/lib/shop/orderView.js)
 // - 입금 대기·결제 완료: 아직 보내기 전이라 바로 취소됩니다. (토스 결제 취소)

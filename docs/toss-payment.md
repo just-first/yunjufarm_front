@@ -1,17 +1,23 @@
 # 토스페이먼츠 결제 · 결제/수익/정산 관리 보고서
 
 브랜치: `feature/back/toss-payment` (develop 미머지)
-결제 방식: 토스 **결제위젯 v2**. 회원만 결제할 수 있고, 위젯에 켜진 수단을 모두 씁니다(카드·계좌이체·가상계좌·휴대폰·간편결제).
+결제 방식: 토스 SDK v2. 회원만 결제할 수 있고, 카드·간편결제·계좌이체·가상계좌·휴대폰을 모두 받습니다.
+키 종류에 따라 화면이 자동으로 바뀝니다(`src/app/order/PaymentWidget.jsx`).
+
+- **결제위젯 연동 키**(`test_gck_` + `test_gsk_`): 토스 결제위젯이 수단·약관을 그립니다.
+- **API 개별 연동 키**(`test_ck_` + `test_sk_`): 주문서에서 수단을 고르면 토스 결제창이 뜹니다. **지금 이 방식을 씁니다.**
+- 클라이언트 키와 시크릿 키는 같은 종류여야 합니다. 다르면 승인이 실패합니다.
 
 ## 1. 다른 컴퓨터에서 실행
 
 1. `git checkout feature/back/toss-payment` → `npm install` (새 의존성 `@tosspayments/tosspayments-sdk`)
 2. `.env.local`에 아래 두 줄 추가 (`.env.example` 참고). 기존 Supabase 키도 있어야 합니다.
    ```
-   NEXT_PUBLIC_TOSS_CLIENT_KEY=test_gck_docs_…   # 토스 문서 테스트 키 또는 내 테스트 키
-   TOSS_SECRET_KEY=test_gsk_docs_…
+   NEXT_PUBLIC_TOSS_CLIENT_KEY=test_ck_…   # 개발자센터 → API 키 (내 계정 테스트 키)
+   TOSS_SECRET_KEY=test_sk_…
    ```
-   - 문서 테스트 키: [토스 공식 샘플](https://github.com/tosspayments/tosspayments-sample)에 있는 값.
+   - 키 값은 단톡방 등 팀 내부로만 공유하고 커밋하지 마세요.
+   - 가입 전에는 [토스 공식 샘플](https://github.com/tosspayments/tosspayments-sample)의 문서 테스트 키(위젯용)를 쓸 수 있습니다.
    - 클라이언트 키가 비면 결제 버튼이 꺼지고, 시크릿 키가 비면 승인·취소가 실패합니다.
 3. `npm run dev` (개발 서버가 켜져 있었다면 다시 시작)
 
@@ -52,6 +58,8 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 ## 4. 테스트 방법
 
 - 테스트 키라 실제 돈은 나가지 않습니다.
+- **쌓이는 데이터는 진짜입니다.** 주문·결제·재고 차감이 팀 Supabase DB에 그대로 기록되고, 토스 개발자센터의 테스트 결제 내역에도 남습니다.
+  - 테스트 주문은 관리자 화면에서 취소하면 재고가 돌아옵니다.
 - 카드: 결제창에서 아무 카드사나 고르면 테스트 승인됩니다.
 - 가상계좌: 발급 후 토스 개발자센터에서 입금 처리를 테스트할 수 있습니다. 내 키가 있어야 하고, 웹훅도 등록돼 있어야 합니다.
 - 확인할 순서:
@@ -61,8 +69,7 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 
 ## 5. 해 주셔야 할 일 (테스트 제외)
 
-1. **토스페이먼츠 가입 → 내 테스트 키 발급**
-   - 문서 키로도 결제는 되지만, 가상계좌 입금 테스트와 웹훅은 내 키가 있어야 합니다.
+1. ~~토스페이먼츠 가입 → 내 테스트 키 발급~~ (완료, API 개별 연동 키 적용)
 2. **웹훅 등록**: 개발자센터 → 웹훅에 `https://<배포주소>/api/payments/webhook` 등록(결제 상태 변경, 가상계좌 입금).
 3. **배포 환경 변수**: Vercel에 `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` 추가 후 재배포.
 4. **실서비스 전환 시**: 토스 계약·심사 → 라이브 키(`live_…`)로 교체. 결제·수익 관리의 '테스트 결제' 안내가 사라집니다.
