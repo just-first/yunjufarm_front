@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
+import { ORDERING_OPEN } from '@/components/orders.js'
 import { useCartSummary } from '@/components/useCartSummary.js'
 import { formatPrice } from '@/data/products.js'
 import OrderSummary from './OrderSummary.jsx'
@@ -54,6 +55,7 @@ export default function OrderForm({ direct }) {
 
   const submit = (e) => {
     e.preventDefault()
+    if (!ORDERING_OPEN) return
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
 
@@ -207,8 +209,9 @@ export default function OrderForm({ direct }) {
               주문 상품과 결제 금액을 확인했어요.
             </label>
             {shown.agree && <span className="mk-field__error">{shown.agree}</span>}
-            <button type="submit" className="mk-btn mk-btn--green mk-submit">
-              {formatPrice(summary.total)} 주문하기
+            {/* 결제를 붙이기 전에는 주소를 직접 쳐서 들어와도 주문을 받지 않습니다. (ORDERING_OPEN) */}
+            <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!ORDERING_OPEN}>
+              {ORDERING_OPEN ? `${formatPrice(summary.total)} 주문하기` : '결제 준비 중이에요'}
             </button>
           </OrderSummary>
         </div>

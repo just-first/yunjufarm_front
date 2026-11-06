@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCart } from '@/components/cart.js'
+import { ORDERING_OPEN } from '@/components/orders.js'
 import { useCartSummary } from '@/components/useCartSummary.js'
 import { formatPrice } from '@/data/products.js'
 import OrderSummary from '../order/OrderSummary.jsx'
@@ -84,7 +85,14 @@ export default function CartView() {
             </div>
 
             <OrderSummary summary={summary}>
-              {overStock ? (
+              {!ORDERING_OPEN ? (
+                <>
+                  <button type="button" className="mk-btn mk-btn--green mk-submit" disabled>
+                    결제 준비 중이에요
+                  </button>
+                  <p className="mk-form__hint">담아 둔 상품은 저장돼요. 결제 기능이 연결되면 바로 주문할 수 있어요.</p>
+                </>
+              ) : overStock ? (
                 <button type="button" className="mk-btn mk-btn--green mk-submit" disabled>
                   수량을 확인해 주세요
                 </button>
