@@ -3,7 +3,8 @@ import { updateSellerProfile } from '@/lib/catalog/sellerAccount.js'
 import { requireSellerAccount } from '@/lib/catalog/sellerAuth.js'
 
 // PATCH /api/seller/profile   판매자 정보(/seller/settings) 저장
-//   { farmerId, shopName, ceo, bizNumber, mailOrderNumber, address, contactPhone, contactEmail }
+//   { farmerId, shopName, ceo, bizNumber, mailOrderNumber, address, contactPhone, contactEmail,
+//     shippingFee, freeShippingOver }  — 배송비 두 칸은 빼고 보내면 그대로 둡니다. freeShippingOver ''이면 무료배송 없음
 // 판매자 로그인이 필요하고, farmerId는 본인 농가만 받습니다(없으면 첫 농가).
 
 export const PATCH = handle(async (request) => {

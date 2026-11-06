@@ -22,6 +22,7 @@ const FIELDS = [
 ]
 
 const digits = (value) => String(value ?? '').replace(/[^0-9]/g, '')
+const won = (value) => `${Number(value).toLocaleString('ko-KR')}원`
 
 const farmerForm = (f) => ({
   name: f.name ?? '',
@@ -32,7 +33,7 @@ const farmerForm = (f) => ({
   image: f.image ?? null,
 })
 
-export default function SellerSettings({ initial, farmer }) {
+export default function SellerSettings({ initial, farmer, shippingDefaults }) {
   const [form, setForm] = useState(initial)
   const [farm, setFarm] = useState(() => farmerForm(farmer))
   const [tried, setTried] = useState(false)
@@ -51,7 +52,13 @@ export default function SellerSettings({ initial, farmer }) {
     setSaved(false)
   }
 
+  const setDigits = (key) => (e) => {
+    setForm({ ...form, [key]: digits(e.target.value) })
+    setSaved(false)
+  }
+
   const missing = FIELDS.filter((f) => f.required && !String(form[f.key] ?? '').trim())
+  const feeMissing = !String(form.shippingFee ?? '').trim()
   const farmMissing = !farm.name.trim() || !farm.region.trim()
 
   const uploadPhoto = async (e) => {
@@ -87,7 +94,7 @@ export default function SellerSettings({ initial, farmer }) {
     e.preventDefault()
     setTried(true)
     setError('')
-    if (missing.length || farmMissing) return
+    if (missing.length || farmMissing || feeMissing) return
 
     setSaving(true)
     try {
@@ -165,6 +172,51 @@ export default function SellerSettings({ initial, farmer }) {
                 </div>
               )
             })}
+
+            {/* ---------- 배송비 ---------- */}
+            <section className="mk-legal" aria-labelledby="sp-ship">
+              <strong id="sp-ship">배송비</strong>
+              <p className="mk-field__hint">
+                직접 발송하는 상품의 배송비예요. 장바구니에서 우리 농가 상품끼리 묶어 한 번만 받고, 상품 페이지 배송 안내에도 나가요.
+                {shippingDefaults && (
+                  <>
+                    {' '}
+                    (사이트 기본: {won(shippingDefaults.fee)}
+                    {shippingDefaults.freeOver ? ` · ${won(shippingDefaults.freeOver)} 이상 무료` : ''})
+                  </>
+                )}
+              </p>
+              <div className="mk-field__pair">
+                <div className="mk-field">
+                  <label htmlFor="sp-ship-fee">
+                    배송비 (원) <span className="mk-req">*</span>
+                  </label>
+                  <input
+                    id="sp-ship-fee"
+                    inputMode="numeric"
+                    value={form.shippingFee ?? ''}
+                    onChange={setDigits('shippingFee')}
+                    placeholder="예) 3500"
+                    aria-invalid={tried && feeMissing}
+                  />
+                  {form.shippingFee === '0' && <span className="mk-field__hint">항상 무료배송으로 보여요.</span>}
+                </div>
+                <div className="mk-field">
+                  <label htmlFor="sp-ship-free">무료배송 기준 (원)</label>
+                  <input
+                    id="sp-ship-free"
+                    inputMode="numeric"
+                    value={form.freeShippingOver ?? ''}
+                    onChange={setDigits('freeShippingOver')}
+                    placeholder="비우면 무료배송 없음"
+                  />
+                  {form.freeShippingOver && (
+                    <span className="mk-field__hint">{won(form.freeShippingOver)} 이상 사면 배송비가 무료예요.</span>
+                  )}
+                </div>
+              </div>
+              {tried && feeMissing && <span className="mk-field__error">배송비를 적어 주세요. 무료면 0을 적어요.</span>}
+            </section>
 
             {/* ---------- 농가 소개 ---------- */}
             <section className="mk-legal" aria-labelledby="sp-farm">
