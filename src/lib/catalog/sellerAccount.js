@@ -22,6 +22,10 @@ const PROFILE_COLUMNS = {
   contactEmail: 'contact_email',
 }
 const REQUIRED = { shopName: '상호', ceo: '대표자', bizNumber: '사업자등록번호', address: '사업장 소재지', contactPhone: '소비자상담 전화' }
+// 판매자마다 정하는 배송비. 장바구니·상품 상세가 읽습니다. (lib/shop/shippingRules.js)
+const SHIPPING_COLUMNS = 'shipping_fee, free_shipping_over'
+export const MAX_SHIPPING_FEE = 50_000
+export const MAX_FREE_SHIPPING_OVER = 1_000_000
 const FARMER_COLUMNS = 'id, seller_id, name, region, years, image_url, quote, story'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,7 +33,35 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const toUuid = (id) => (UUID.test(String(id)) ? String(id) : farmerUuid(id))
 
 const pick = (row, columns) => Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, row?.[column] ?? null]))
-const toProfile = (row) => Object.fromEntries(Object.entries(pick(row, PROFILE_COLUMNS)).map(([k, v]) => [k, v ?? '']))
+const toProfile = (row) => ({
+  ...Object.fromEntries(Object.entries(pick(row, PROFILE_COLUMNS)).map(([k, v]) => [k, v ?? ''])),
+  // 화면 입력칸 값이라 글자로 둡니다. 무료배송 기준이 ''이면 무료배송 없음
+  shippingFee: row?.shipping_fee == null ? '' : String(row.shipping_fee),
+  freeShippingOver: row?.free_shipping_over == null ? '' : String(row.free_shipping_over),
+})
+
+/**
+ * 배송비 입력값을 확인합니다. 칸을 아예 보내지 않으면 바꾸지 않습니다.
+ * @returns {{error: string} | {row: object}}
+ */
+function shippingRow(body) {
+  const row = {}
+  if (body?.shippingFee !== undefined) {
+    const fee = String(body.shippingFee).replace(/[,\s원]/g, '')
+    if (!/^\d+$/.test(fee) || Number(fee) > MAX_SHIPPING_FEE) {
+      return { error: `배송비는 0~${MAX_SHIPPING_FEE.toLocaleString('ko-KR')}원 사이 숫자로 적어 주세요.` }
+    }
+    row.shipping_fee = Number(fee)
+  }
+  if (body?.freeShippingOver !== undefined) {
+    const over = String(body.freeShippingOver ?? '').replace(/[,\s원]/g, '')
+    if (over && (!/^\d+$/.test(over) || Number(over) < 1 || Number(over) > MAX_FREE_SHIPPING_OVER)) {
+      return { error: `무료배송 기준은 1~${MAX_FREE_SHIPPING_OVER.toLocaleString('ko-KR')}원 사이 숫자로 적거나 비워 주세요.` }
+    }
+    row.free_shipping_over = over ? Number(over) : null
+  }
+  return { row }
+}
 const toFarmer = (row) => ({
   // id는 화면 주소(/people/1)에 쓰는 숫자입니다. 고정 uuid가 아닌 새 농가는 uuid 그대로 둡니다.
   id: farmerNo(row.id) ?? row.id,
@@ -74,14 +106,14 @@ export async function getSellerAccountFor(sellerId, farmerId) {
 }
 
 async function withProfile(farmer) {
-  const columns = Object.values(PROFILE_COLUMNS).join(', ')
+  const columns = `${Object.values(PROFILE_COLUMNS).join(', ')}, ${SHIPPING_COLUMNS}`
   const row = must(await db().from('seller_profiles').select(columns).eq('user_id', farmer.seller_id).maybeSingle())
   return { farmer: toFarmer(farmer), profile: toProfile(row) }
 }
 
 /**
  * 판매자 정보(/seller/settings)를 저장합니다. 상품을 올릴 때 생산자·소재지·연락처로 들어가고,
- * 상품 페이지의 '판매자 정보'에 그대로 나갑니다.
+ * 상품 페이지의 '판매자 정보'에 그대로 나갑니다. 배송비·무료배송 기준은 장바구니·상품 상세 배송 안내에 쓰입니다.
  *
  * @returns {Promise<{error: string, status?: number} | {profile: Record<string, string>}>}
  */
@@ -98,9 +130,15 @@ export async function updateSellerProfile(farmerId, body) {
     return { error: '사업자등록번호는 여기서 바꿀 수 없어요. 바뀌었다면 관리자에게 문의해 주세요.' }
   }
 
+  const shipping = shippingRow(body)
+  if (shipping.error) return { error: shipping.error }
+
   const { bizNumber: _biz, ...editable } = PROFILE_COLUMNS
-  const row = Object.fromEntries(Object.entries(editable).map(([key, column]) => [column, values[key] || null]))
-  const columns = Object.values(PROFILE_COLUMNS).join(', ')
+  const row = {
+    ...Object.fromEntries(Object.entries(editable).map(([key, column]) => [column, values[key] || null])),
+    ...shipping.row,
+  }
+  const columns = `${Object.values(PROFILE_COLUMNS).join(', ')}, ${SHIPPING_COLUMNS}`
   const saved = must(await db().from('seller_profiles').update(row).eq('user_id', account.farmer.sellerId).select(columns).maybeSingle())
   if (!saved) return { error: '판매자 정보가 DB에 없습니다. 관리자에게 문의해 주세요.', status: 404 }
   return { profile: toProfile(saved) }

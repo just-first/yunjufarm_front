@@ -1,6 +1,7 @@
 import { connection } from 'next/server'
 import { getSellerUser } from '@/lib/auth/serverSession.js'
 import { getSellerAccountFor } from '@/lib/catalog/sellerAccount.js'
+import { getShippingDefaults } from '@/lib/settings/site.js'
 import SellerSettings from './SellerSettings.jsx'
 import '../../market.css'
 
@@ -13,7 +14,11 @@ export default async function SellerSettingsPage() {
   await connection()
   // src/app/seller/layout.jsx가 로그인·seller 권한을 이미 확인했습니다. 본인 농가만 DB(seller_profiles·farmers)에서 읽습니다.
   const user = await getSellerUser()
-  const account = user ? await getSellerAccountFor(user.id).catch(() => null) : null
+  const [account, shippingDefaults] = await Promise.all([
+    user ? getSellerAccountFor(user.id).catch(() => null) : null,
+    // 배송비 칸 옆에 참고로 보여 줄 사이트 기본값. 못 읽어도 화면은 엽니다.
+    getShippingDefaults().catch(() => null),
+  ])
   if (!account) {
     return (
       <div className="mk mk-studio">
@@ -23,5 +28,5 @@ export default async function SellerSettingsPage() {
       </div>
     )
   }
-  return <SellerSettings initial={account.profile} farmer={account.farmer} />
+  return <SellerSettings initial={account.profile} farmer={account.farmer} shippingDefaults={shippingDefaults} />
 }
