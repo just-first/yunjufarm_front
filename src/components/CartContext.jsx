@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { CartContext } from './cart.js'
 import { useAuth } from './auth.js'
 import { read, write } from './storage.js'
-import { ORDERS_KEY } from './orders.js'
 
 // 장바구니·찜.
 // - 로그인한 회원: 서버(/api/cart, /api/wishlist)에 저장합니다. 다른 기기에서도 이어집니다.
@@ -198,17 +197,13 @@ export function CartProvider({ children }) {
 
   const remove = (line) => save(items.filter((it) => !sameLine(it, line)))
 
-  // 주문을 저장합니다. 장바구니에서 주문했으면 주문한 상품을 장바구니에서 뺍니다. (바로 구매는 장바구니를 건드리지 않습니다)
-  // 주문·결제는 아직 브라우저에 저장합니다(주문 기능을 서버로 옮길 때 바꿉니다).
-  const placeOrder = (order, { fromCart }) => {
-    write(ORDERS_KEY, [order, ...read(ORDERS_KEY, [])])
-    if (fromCart) save(items.filter((it) => !order.items.some((o) => sameLine(it, o))))
-  }
+  // 결제가 끝난 상품을 장바구니에서 한 번에 뺍니다. lines: [{ productId, option }] (주문은 서버에 저장됩니다)
+  const removeLines = (lines) => save(items.filter((it) => !lines.some((l) => sameLine(it, l))))
 
   const count = items.reduce((sum, it) => sum + it.qty, 0)
 
   return (
-    <CartContext.Provider value={{ items, ready, count, add, setQty, remove, placeOrder, wish, toggleWish }}>
+    <CartContext.Provider value={{ items, ready, count, add, setQty, remove, removeLines, wish, toggleWish }}>
       {children}
       {saveError && (
         <div className="toast" role="alert">

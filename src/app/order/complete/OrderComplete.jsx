@@ -1,37 +1,14 @@
-'use client'
-
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { readOrders } from '@/components/orders.js'
-import { Tbd } from '@/components/Placeholder.jsx'
 import SurveyCard from '@/components/SurveyCard.jsx'
 import { formatPrice } from '@/data/products.js'
 
-export default function OrderComplete({ id }) {
-  // undefined: 불러오는 중, null: 없는 주문
-  const [order, setOrder] = useState(undefined)
+const dueLabel = (iso) =>
+  new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-  // 주문은 브라우저 저장소에 있어서 화면이 뜬 뒤에 읽습니다.
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    setOrder(readOrders().find((o) => o.id === id) ?? null)
-  }, [id])
-
-  if (order === undefined) return <div className="mk"><p className="mk-empty">주문 정보를 불러오고 있어요…</p></div>
-
-  if (order === null) {
-    return (
-      <div className="mk">
-        <div className="mk-wrap mk-empty">
-          <p>주문 정보를 찾을 수 없어요. 다른 기기나 브라우저에서 한 주문은 여기서 보이지 않아요.</p>
-          <Link href="/mypage#orders" className="mk-btn mk-btn--green" style={{ marginTop: 16 }}>
-            마이페이지 주문 내역 보기
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
+// 주문 상세 (서버가 읽은 DB 주문 — src/lib/shop/orderView.js 모양)
+export default function OrderComplete({ order }) {
+  const title =
+    order.statusCode === 'pending' ? '주문이 접수됐어요' : order.statusCode === 'cancelled' ? '취소된 주문이에요' : '결제가 완료됐어요'
   return (
     <div className="mk">
       <div className="mk-wrap mk-shop mk-complete">
@@ -42,14 +19,14 @@ export default function OrderComplete({ id }) {
             </svg>
           </span>
           <div className="mk-done__text">
-            <strong>주문이 접수됐어요</strong>
+            <strong>{title}</strong>
             <p>
               주문번호 <b>{order.id}</b> · {order.status}
             </p>
           </div>
         </div>
 
-        {order.payment === '무통장입금' && (
+        {order.vbank && (
           <section className="mk-panel">
             <h2 className="mk-panel__title">입금 안내</h2>
             <dl className="mk-dl">
@@ -60,15 +37,21 @@ export default function OrderComplete({ id }) {
               <div>
                 <dt>입금 계좌</dt>
                 <dd>
-                  <Tbd>입금 계좌</Tbd>
+                  {order.vbank.bank} {order.vbank.account}
                 </dd>
               </div>
               <div>
-                <dt>입금자명</dt>
-                <dd>{order.receiver.name}</dd>
+                <dt>예금주</dt>
+                <dd>{order.vbank.holder}</dd>
               </div>
+              {order.vbank.dueDate && (
+                <div>
+                  <dt>입금 기한</dt>
+                  <dd>{dueLabel(order.vbank.dueDate)}까지</dd>
+                </div>
+              )}
             </dl>
-            <p className="mk-form__hint">입금이 확인되면 생산자가 상품을 준비해 보내드려요.</p>
+            <p className="mk-form__hint">기한 안에 입금이 확인되면 생산자가 상품을 준비해 보내드려요. 기한이 지나면 주문이 자동으로 취소돼요.</p>
           </section>
         )}
 
@@ -76,7 +59,7 @@ export default function OrderComplete({ id }) {
           <h2 className="mk-panel__title">주문 상품</h2>
           <ul className="mk-lines mk-lines--compact">
             {order.items.map((it) => (
-              <li key={`${it.productId}|${it.option}`}>
+              <li key={it.id}>
                 <div className="mk-lines__info">
                   <strong>{it.name}</strong>
                   <span>
@@ -100,7 +83,41 @@ export default function OrderComplete({ id }) {
               <dt>총 결제 금액</dt>
               <dd>{formatPrice(order.total)}</dd>
             </div>
+            {order.payment && (
+              <div>
+                <dt>결제 수단</dt>
+                <dd>
+                  {order.payment.easyPay ?? order.payment.method}
+                  {order.payment.receiptUrl && (
+                    <>
+                      {' · '}
+                      <a href={order.payment.receiptUrl} target="_blank" rel="noreferrer" className="mk-more">
+                        영수증
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+            )}
+            {order.payment?.balance != null && order.payment.balance < order.total && (
+              <div>
+                <dt>환불된 금액</dt>
+                <dd>{formatPrice(order.total - order.payment.balance)}</dd>
+              </div>
+            )}
           </dl>
+          {order.shipments.length > 0 && (
+            <dl className="mk-dl">
+              {order.shipments.map((s) => (
+                <div key={`${s.seller}-${s.trackingNo}`}>
+                  <dt>송장 {s.seller && `(${s.seller})`}</dt>
+                  <dd>
+                    {s.carrier} {s.trackingNo}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
 
         <section className="mk-panel">

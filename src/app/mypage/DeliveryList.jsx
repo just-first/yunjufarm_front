@@ -3,7 +3,7 @@ import { SHIPPING_RULES, formatDay, getShippingSchedule, hourLabel, shippingFeeL
 const STEPS = ['주문 접수', '결제 확인', '배송 중', '배송 완료']
 
 // 주문 상태 → 진행 단계 (0부터)
-const STEP_OF = { '입금 대기': 0, '결제 완료': 1, '배송 중': 2, '배송 완료': 3 }
+const STEP_OF = { '입금 대기': 0, '결제 완료': 1, '상품 준비 중': 1, '배송 중': 2, '배송 완료': 3, '구매 확정': 3 }
 
 // 마이페이지 '배송 조회' 탭. now는 화면이 뜬 뒤의 현재 시각입니다.
 // rules는 관리자 설정의 배송 규칙(mypage/page.jsx). 배송비는 생산자마다 다르므로 기본값으로만 안내합니다.
@@ -73,6 +73,18 @@ export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULE
                         </dd>
                       </div>
                     )}
+                  </dl>
+                )}
+                {o.shipments?.length > 0 && (
+                  <dl className="mk-dl">
+                    {o.shipments.map((s) => (
+                      <div key={`${s.seller}-${s.trackingNo}`}>
+                        <dt>송장{s.seller && ` (${s.seller})`}</dt>
+                        <dd>
+                          {s.carrier} {s.trackingNo}
+                        </dd>
+                      </div>
+                    ))}
                   </dl>
                 )}
                 {step === 0 && (

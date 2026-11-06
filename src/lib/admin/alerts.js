@@ -3,7 +3,7 @@ import 'server-only'
 // 대시보드 "처리할 일" 알림함 항목.
 // 일상 업무는 자동으로 처리되므로, 관리자는 여기 나온 예외만 처리하면 됩니다.
 // 각 항목의 count()는 처리할 건수를 돌려줍니다. 아직 데이터가 연결되지 않았으면 null을 돌려주세요.
-// 건수 계산은 repo.js의 alertCounts에 있습니다. (지금은 목데이터 기준)
+// 건수 계산은 repo.js의 alertCounts에 있습니다. (실제 DB 기준)
 import { alertCounts } from './repo.js'
 
 export const ALERT_SOURCES = [

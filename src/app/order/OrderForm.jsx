@@ -2,29 +2,13 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
-import { ORDERING_OPEN } from '@/components/orders.js'
+import { ORDERING_OPEN, orderApi } from '@/components/orders.js'
 import { useCartSummary } from '@/components/useCartSummary.js'
 import { formatPrice } from '@/data/products.js'
 import OrderSummary from './OrderSummary.jsx'
-
-const PAYMENTS = [
-  { id: 'bank', label: '무통장입금', note: '주문 후 안내되는 계좌로 입금해 주세요.' },
-  { id: 'card', label: '카드 결제', note: '준비 중이에요.', disabled: true },
-]
-
-const pad = (n) => String(n).padStart(2, '0')
-
-// 주문번호(예: YJ-20261031-4821)와 주문 시각을 만듭니다.
-const stampOrder = () => {
-  const d = new Date()
-  return {
-    id: `YJ-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`,
-    createdAt: d.toISOString(),
-  }
-}
+import PaymentWidget from './PaymentWidget.jsx'
 
 const FIELDS = [
   { key: 'name', label: '받는 분', placeholder: '홍길동', autoComplete: 'name' },
@@ -38,51 +22,59 @@ const validate = (form) => ({
   name: !form.name.trim() && '받는 분 이름을 적어 주세요.',
   phone: !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(form.phone.trim()) && '연락처를 010-1234-5678 형식으로 적어 주세요.',
   address: !form.address.trim() && '받으실 주소를 적어 주세요.',
-  agree: !form.agree && '주문 내용을 확인하고 체크해 주세요.',
 })
 
-export default function OrderForm({ direct }) {
-  const router = useRouter()
+// 결제 흐름: [결제하기] → 서버에 주문 생성(/api/orders, 가격·재고 재확인) → 토스 결제창
+// → 성공하면 /order/success(승인) → /order/complete, 실패·취소하면 /order/fail
+// 결제수단 선택과 약관 동의는 토스 결제위젯(PaymentWidget)이 받습니다.
+export default function OrderForm({ direct, customerKey, email }) {
   const { user } = useAuth()
   const cart = useCart()
-  const [form, setForm] = useState({ name: '', phone: '', address: '', detail: '', memo: '', payment: 'bank', agree: false })
+  const [form, setForm] = useState({ name: '', phone: '', address: '', detail: '', memo: '' })
   const [tried, setTried] = useState(false)
+  const [widgets, setWidgets] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [payError, setPayError] = useState('')
 
   const { summary, ready: infoReady, failed } = useCartSummary(direct ? [direct] : cart.items)
   const errors = validate(form)
   const shown = tried ? errors : {}
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
-    if (!ORDERING_OPEN) return
+    if (!ORDERING_OPEN || !widgets || busy) return
     setTried(true)
+    setPayError('')
     if (Object.values(errors).some(Boolean)) return
 
-    const { id, createdAt } = stampOrder()
-    cart.placeOrder(
-      {
-        id,
-        createdAt,
-        status: '입금 대기',
-        items: summary.buyable.map((l) => ({
-          productId: l.product.id,
-          option: l.option,
-          qty: l.qty,
-          name: l.product.name,
-          farmer: l.seller,
-          unitPrice: l.unitPrice,
-          total: l.total,
-        })),
-        subtotal: summary.subtotal,
-        shipping: summary.shipping,
-        total: summary.total,
-        payment: PAYMENTS.find((p) => p.id === form.payment).label,
-        receiver: { name: form.name.trim(), phone: form.phone.trim(), address: `${form.address.trim()} ${form.detail.trim()}`.trim(), memo: form.memo.trim() },
-      },
-      { fromCart: !direct },
-    )
-    router.push(`/order/complete?id=${id}`)
+    setBusy(true)
+    try {
+      const order = await orderApi('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          items: summary.buyable.map((l) => ({ productId: l.product.id, option: l.option, qty: l.qty })),
+          receiver: form,
+          expectedTotal: summary.total,
+        }),
+      })
+      await widgets.setAmount({ currency: 'KRW', value: order.amount })
+      const origin = window.location.origin
+      await widgets.requestPayment({
+        orderId: order.orderId,
+        orderName: order.orderName,
+        successUrl: `${origin}/order/success${direct ? '' : '?from=cart'}`,
+        failUrl: `${origin}/order/fail`,
+        customerName: form.name.trim(),
+        customerMobilePhone: form.phone.replace(/\D/g, ''),
+        ...(email && { customerEmail: email }),
+      })
+      // 결제창으로 이동합니다. (돌아오면 success/fail 화면)
+    } catch (err) {
+      // 결제창을 닫은 경우(USER_CANCEL)는 조용히 둡니다.
+      if (err?.code !== 'USER_CANCEL') setPayError(err?.message ?? '결제를 시작하지 못했어요.')
+      setBusy(false)
+    }
   }
 
   if ((!direct && !cart.ready) || !infoReady) {
@@ -189,29 +181,24 @@ export default function OrderForm({ direct }) {
               ))}
             </section>
 
-            <fieldset className="mk-panel mk-pay">
-              <legend className="mk-panel__title">결제 방법</legend>
-              {PAYMENTS.map((p) => (
-                <label key={p.id} className={`mk-pay__option ${p.disabled ? 'is-disabled' : ''}`}>
-                  <input type="radio" name="payment" value={p.id} checked={form.payment === p.id} disabled={p.disabled} onChange={set('payment')} />
-                  <span>
-                    <strong>{p.label}</strong>
-                    <small>{p.note}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
+            {ORDERING_OPEN && <PaymentWidget customerKey={customerKey} amount={summary.total} onReady={setWidgets} />}
           </div>
 
           <OrderSummary summary={summary}>
-            <label className="mk-agree">
-              <input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} />
-              주문 상품과 결제 금액을 확인했어요.
-            </label>
-            {shown.agree && <span className="mk-field__error">{shown.agree}</span>}
-            {/* 결제를 붙이기 전에는 주소를 직접 쳐서 들어와도 주문을 받지 않습니다. (ORDERING_OPEN) */}
-            <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!ORDERING_OPEN}>
-              {ORDERING_OPEN ? `${formatPrice(summary.total)} 주문하기` : '결제 준비 중이에요'}
+            {payError && (
+              <span className="mk-field__error" role="alert">
+                {payError}
+              </span>
+            )}
+            {/* 토스 클라이언트 키가 없으면 주소를 직접 쳐서 들어와도 주문을 받지 않습니다. (ORDERING_OPEN) */}
+            <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!ORDERING_OPEN || !widgets || busy}>
+              {!ORDERING_OPEN
+                ? '결제 준비 중이에요'
+                : busy
+                  ? '결제창을 여는 중…'
+                  : !widgets
+                    ? '결제 수단을 불러오는 중…'
+                    : `${formatPrice(summary.total)} 결제하기`}
             </button>
           </OrderSummary>
         </div>

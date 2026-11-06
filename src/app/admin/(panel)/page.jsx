@@ -52,12 +52,17 @@ export default async function AdminDashboardPage() {
       </section>
 
       <section className="admin-panel">
-        <h2>
-          통계 <span className="admin-badge">2차</span>
-        </h2>
-        <p className="admin-mock admin-mock--inline">
-          <strong>목데이터</strong> 매출·판매 숫자는 실제 주문·정산 데이터가 연결되면 바뀝니다. 설문 응답은 실제 데이터입니다.
-        </p>
+        <h2>통계</h2>
+        {stats.failed ? (
+          <p className="admin-mock admin-mock--inline" role="alert">
+            <strong>매출 통계를 읽지 못했습니다.</strong> 잠시 후 새로고침해 주세요.
+          </p>
+        ) : (
+          <p className="admin-panel__note">
+            실제 주문 기준(환불 차감)입니다. 월별 매출·수수료 수익은{' '}
+            <Link href="/admin/payments">결제·수익 관리</Link>에서 볼 수 있어요.
+          </p>
+        )}
         <DashboardStats stats={stats} />
       </section>
     </>
