@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { num } from '../_ui/format.js'
 import { Flash, PageHead, StatRow, Tabs } from '../_ui/ui.jsx'
 import CacheTab from './CacheTab.jsx'
+import IndexPanel from './IndexPanel.jsx'
 import KnowledgeTab from './KnowledgeTab.jsx'
 import LogsTab from './LogsTab.jsx'
 import QuickButtonsTab from './QuickButtonsTab.jsx'
@@ -62,7 +63,12 @@ export default function ChatbotManager({ initial }) {
 
       {tab === 'logs' && <LogsTab logs={logs} cached={cached} setCached={setCached} setFlash={setFlash} />}
       {tab === 'cache' && <CacheTab cached={cached} setCached={setCached} setFlash={setFlash} />}
-      {tab === 'knowledge' && <KnowledgeTab knowledge={knowledge} setKnowledge={setKnowledge} setFlash={setFlash} />}
+      {tab === 'knowledge' && (
+        <>
+          <IndexPanel setFlash={setFlash} />
+          <KnowledgeTab knowledge={knowledge} setKnowledge={setKnowledge} setFlash={setFlash} />
+        </>
+      )}
       {tab === 'buttons' && <QuickButtonsTab buttons={buttons} setButtons={setButtons} setFlash={setFlash} />}
     </>
   )
