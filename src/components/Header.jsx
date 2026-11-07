@@ -12,8 +12,80 @@ import { UserIcon } from './Icons.jsx'
 // 상단바: 안내 띠(로그인·고객센터) / 로고·검색·아이콘 / 분류 메뉴 세 줄.
 // 스크롤하면 위 두 줄은 올라가고 분류 메뉴 줄만 화면 위에 붙어 있습니다. (globals.css .header)
 
-// '전체 카테고리' 메뉴에 보여 줄 상품 수. 처음 메뉴를 열 때 /api/products(판매 중 상품, DB)에서 받아 옵니다.
-const MENU_PRODUCTS = 10
+// '상품'에 마우스를 올리면 펼쳐지는 세부 메뉴. 분류 링크는 상품 목록에서 그 종류를 고른 채로 엽니다.
+const PRODUCT_MENU = [
+  {
+    title: '농산물',
+    icon: <path d="M20 4C11 4 5 9 5 16c0 1.5.4 2.8 1 4M20 4c1 9-3 15-10 15-1.5 0-2.8-.3-4-1M20 4 9 15" />,
+    links: [
+      { href: '/products?category=produce', label: '농산물 전체' },
+      { href: '/#season', label: '이달의 제철상품' },
+    ],
+  },
+  {
+    title: '선물세트',
+    icon: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7c2 0 5-.5 5-1.5S13.5 4 12 7" />,
+    links: [{ href: '/products?category=set', label: '선물세트 전체' }],
+  },
+  {
+    title: '가공식품',
+    icon: <path d="M9 3h6M10 3v3l-3 3v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9l-3-3V3M7 13h10" />,
+    links: [
+      { href: '/products?category=base', label: '가공식품 전체' },
+      { href: '/#processed', label: '과일 농축액 베이스' },
+      { href: '/support', label: '카페·대량 구매 문의' },
+    ],
+  },
+  {
+    title: '둘러보기',
+    icon: <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6M9 20h.01M18 20h.01" />,
+    links: [
+      { href: '/products', label: '전체 상품' },
+      { href: '/people', label: '천안 농부 상점' },
+      { href: '/cart', label: '장바구니' },
+    ],
+  },
+]
+
+// 마우스가 메뉴와 패널 사이를 지나가는 동안 닫히지 않게 잠깐 기다립니다.
+const CLOSE_DELAY = 150
+
+// 상품 세부 메뉴의 열림 상태. 마우스를 올리거나 키보드로 들어오면 열고, 벗어나거나 Esc·링크를 누르면 닫습니다.
+function useHoverMenu(pathname, itemRef, panelRef) {
+  const [open, setOpen] = useState(false)
+  const [lastPath, setLastPath] = useState(pathname)
+  const timer = useRef(null)
+
+  // 페이지를 옮기면 닫습니다. (렌더 중에 고쳐 깜빡임을 막습니다 — FloatingButtons와 같은 방식)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    setOpen(false)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const show = () => {
+    clearTimeout(timer.current)
+    setOpen(true)
+  }
+  const hide = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY)
+  }
+  // 키보드로 메뉴와 패널 바깥으로 나가면 닫습니다.
+  const blur = (e) => {
+    const to = e.relatedTarget
+    if (!itemRef.current?.contains(to) && !panelRef.current?.contains(to)) hide()
+  }
+  return { open, show, hide, blur, close: () => setOpen(false) }
+}
 
 // 분류 메뉴. 상품 분류는 상품 목록의 ?category= 탭으로 바로 엽니다.
 // (주소의 ?category=를 읽으려면 useSearchParams가 필요해 모든 페이지가 Suspense를 타야 하므로, 상품 분류는 강조하지 않습니다.)
@@ -25,29 +97,6 @@ const NAV_LINKS = [
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
 ]
-
-// 펼침 메뉴. 메뉴를 연 경로를 기억해 두면 페이지를 이동했을 때 자동으로 닫히고,
-// 메뉴 바깥을 누르거나 Esc를 눌러도 닫힙니다.
-function useHeaderMenu(pathname, ref) {
-  const [openedAt, setOpenedAt] = useState(null)
-  const open = openedAt === pathname
-
-  useEffect(() => {
-    if (!open) return
-    const onClick = (e) => {
-      if (!ref.current?.contains(e.target)) setOpenedAt(null)
-    }
-    const onKey = (e) => e.key === 'Escape' && setOpenedAt(null)
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, ref])
-
-  return { open, toggle: () => setOpenedAt(open ? null : pathname) }
-}
 
 const HeartIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
@@ -72,29 +121,11 @@ const MenuIcon = (props) => (
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
-  const menuRef = useRef(null)
-  const menu = useHeaderMenu(pathname, menuRef)
+  const productItemRef = useRef(null)
+  const productPanelRef = useRef(null)
+  const productMenu = useHoverMenu(pathname, productItemRef, productPanelRef)
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
-  const [menuProducts, setMenuProducts] = useState(null)
-
-  const toggleMenu = () => {
-    menu.toggle()
-    if (menuProducts) return
-    fetch('/api/products?status=active')
-      .then((res) => (res.ok ? res.json() : { products: [] }))
-      .then(({ products }) =>
-        setMenuProducts(
-          products.slice(0, MENU_PRODUCTS).map((p) => ({
-            id: p.slug,
-            name: p.name,
-            image: p.images?.[0]?.url ?? null,
-            origin: p.facts?.origin ?? '',
-          })),
-        ),
-      )
-      .catch(() => setMenuProducts([]))
-  }
 
   // 로그아웃한 뒤 화면을 서버에서 다시 그려, 마이페이지·판매자 페이지처럼 로그인이 필요한 화면이면 밖으로 내보냅니다.
   const handleLogout = async () => {
@@ -190,32 +221,19 @@ export default function Header() {
 
       <nav className="header__nav" aria-label="주요 메뉴">
         <div className="header__wrap">
-          <div className="nav__item" ref={menuRef}>
-            <button type="button" className="nav__all" aria-expanded={menu.open} aria-haspopup="true" onClick={toggleMenu}>
+          <div
+            className="nav__item"
+            ref={productItemRef}
+            onMouseEnter={productMenu.show}
+            onMouseLeave={productMenu.hide}
+            onFocus={productMenu.show}
+            onBlur={productMenu.blur}
+          >
+            {/* 마우스를 올리면 아래로 분류 메뉴가 펼쳐지고, 누르면 전체 상품 페이지로 갑니다. */}
+            <Link href="/products" className="nav__all" aria-expanded={productMenu.open} aria-controls="product-menu">
               <MenuIcon />
               전체 상품
-            </button>
-
-            {menu.open && (
-              <div className="mega" role="menu">
-                <p className="mega__title">판매 중인 상품</p>
-                {menuProducts?.length === 0 && <p className="mega__empty">아직 판매 중인 상품이 없어요.</p>}
-                <ul className="mega__grid">
-                  {(menuProducts ?? []).map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/products/${p.id}`} className="mega__card" role="menuitem">
-                        {p.image ? <img className="mega__img" src={p.image} alt="" loading="lazy" /> : <span className="mega__img" />}
-                        <span className="mega__name">{p.name}</span>
-                        <span className="mega__origin">{p.origin}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/products" className="mega__all">
-                  전체 상품 보기 →
-                </Link>
-              </div>
-            )}
+            </Link>
           </div>
 
           <ul className="nav">
@@ -229,6 +247,35 @@ export default function Header() {
           </ul>
         </div>
       </nav>
+
+      <div
+        id="product-menu"
+        className={`mega ${productMenu.open ? 'is-open' : ''}`}
+        ref={productPanelRef}
+        onMouseEnter={productMenu.show}
+        onMouseLeave={productMenu.hide}
+        onFocus={productMenu.show}
+        onBlur={productMenu.blur}
+        inert={!productMenu.open}
+      >
+        <ul className="mega__cols">
+          {PRODUCT_MENU.map((col, i) => (
+            <li key={col.title} className="mega__col" style={{ '--i': i }}>
+              <span className="mega__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  {col.icon}
+                </svg>
+              </span>
+              <p className="mega__title">{col.title}</p>
+              {col.links.map((l) => (
+                <Link key={l.href} href={l.href} className="mega__link" onClick={productMenu.close}>
+                  {l.label}
+                </Link>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {modalOpen && <LoginModal />}
     </header>

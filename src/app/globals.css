@@ -692,85 +692,120 @@ img {
   transform: rotate(180deg);
 }
 
+/* 상품 세부 메뉴: 상단바 바로 아래 화면 너비로 펼칩니다. 열릴 때 패널이 내려오고, 칸이 왼쪽부터 차례로 나타납니다. */
+.nav__link--mega {
+  border-radius: 999px;
+  transition: color 0.2s, background 0.25s;
+}
+
+.nav__link--mega.is-open {
+  background: var(--leaf-faint);
+  color: var(--forest);
+}
+
+.nav__link--mega.is-open::after {
+  transform: scaleX(0);
+}
+
 .mega {
   position: absolute;
-  top: calc(100% + 18px);
+  top: 100%;
   left: 0;
-  width: min(640px, calc(100vw - 32px));
+  right: 0;
+  z-index: 40;
   background: var(--white);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--line);
-  padding: 20px;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 18px 36px rgba(31, 58, 40, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-12px);
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
+}
+
+.mega.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.mega__cols {
+  width: min(1200px, 100% - 32px);
+  margin-inline: auto;
+  padding: 40px 0 44px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mega__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 24px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.mega__col + .mega__col {
+  border-left: 1px solid var(--line);
+}
+
+.mega.is-open .mega__col {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.4s ease calc(0.08s + var(--i) * 0.06s), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.08s + var(--i) * 0.06s);
+}
+
+.mega__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #8cc63f;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, background 0.25s;
+}
+
+.mega__icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.mega__col:hover .mega__icon {
+  transform: translateY(-3px);
+  background: var(--forest);
 }
 
 .mega__title {
+  align-self: stretch;
+  margin: 18px 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.15rem;
   font-weight: 700;
-  font-size: 0.9rem;
+  color: var(--forest-ink);
+  transition: color 0.2s;
+}
+
+.mega__col:hover .mega__title {
+  color: #6aa52b;
+}
+
+.mega__link {
+  padding: 7px 0;
+  font-size: 0.95rem;
   color: var(--muted);
-  margin-bottom: 12px;
+  transition: color 0.2s, transform 0.2s;
 }
 
-.mega__grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px 10px;
-}
-
-.mega__card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-radius: var(--radius-sm);
-}
-
-.mega__img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  background: var(--leaf-faint);
-  transition: opacity 0.15s;
-}
-
-.mega__empty {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.mega__card:hover .mega__img {
-  opacity: 0.85;
-}
-
-.mega__name {
-  font-weight: 700;
-  font-size: 0.9rem;
-  line-height: 1.3;
-}
-
-.mega__origin {
-  font-size: 0.75rem;
-  color: var(--muted);
-  line-height: 1.3;
-}
-
-.mega__card:hover .mega__name {
+.mega__link:hover,
+.mega__link:focus-visible {
   color: var(--forest);
-}
-
-.mega__all {
-  display: block;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  text-align: right;
-  font-weight: 700;
-  font-size: 0.9rem;
-  color: var(--forest);
+  transform: translateX(4px);
 }
 
 .user-btn {
@@ -4084,16 +4119,29 @@ label.agree__row {
     position: static;
   }
 
-  .mega {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    top: calc(var(--header-h) + 4px);
-    padding: 16px;
+  .mega__cols {
+    padding: 24px 0 28px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 24px;
   }
 
-  .mega__grid {
-    grid-template-columns: repeat(4, 1fr);
+  .mega__col {
+    padding: 0 12px;
+  }
+
+  .mega__col:nth-child(3) {
+    border-left: none;
+  }
+
+  .mega__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .mega__icon svg {
+    width: 22px;
+    height: 22px;
   }
 
   .hero::before,
@@ -4310,10 +4358,6 @@ label.agree__row {
   .nav__link {
     padding: 8px 5px;
     font-size: 0.82rem;
-  }
-
-  .mega__grid {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 
