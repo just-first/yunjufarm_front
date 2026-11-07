@@ -272,7 +272,16 @@ async function refundAfterShipping(order, body, adminId) {
 
   const now = new Date().toISOString()
   const full = amount === remaining
-  must(await db().from('orders').update({ status: full ? 'cancelled' : 'delivered' }).eq('id', order.id))
+  // 조건부로 바꿉니다. 그사이 토스 상태 반영(웹훅)이 이 주문을 먼저 닫았으면 환불 기록을 또 남기지 않습니다.
+  const changed = must(
+    await db()
+      .from('orders')
+      .update({ status: full ? 'cancelled' : 'delivered' })
+      .eq('id', order.id)
+      .in('status', ['refund_requested', 'disputed'])
+      .select('id'),
+  )
+  if (!changed.length) return { message: `${amount.toLocaleString('ko-KR')}원 환불했습니다. (토스 결제 상태가 먼저 반영돼 있었습니다)` }
   const processed = { status: 'done', amount, processed_by: adminId, processed_at: now }
   if (requested.length) {
     // 가장 최근 신청을 처리한 것으로 남기고, 나머지 신청은 함께 닫습니다.
@@ -498,7 +507,7 @@ export async function listSettlements() {
 /**
  * 정산 만들기: periodEnd(KST 날짜)까지 배송 완료·구매 확정된 주문 중 아직 정산에 안 들어간 것을
  * 판매자별로 묶어 '지급 예정' 정산을 만듭니다. 지급 예정일 = 기간 끝 + 7일.
- * @returns {Promise<{ created: number, items: object[] } | { error: string, status: number }>}
+ * @returns {Promise<{ created: number, skipped: number, items: object[] } | { error: string, status: number }>}
  */
 export async function generateSettlements(periodEnd) {
   if (typeof periodEnd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || Number.isNaN(Date.parse(periodEnd))) {
@@ -530,6 +539,7 @@ export async function generateSettlements(periodEnd) {
   const payoutDate = kstDay(new Date(new Date(`${periodEnd}T00:00:00+09:00`).getTime() + 7 * DAY))
 
   const createdIds = []
+  let skipped = 0
   for (const sellerId of sellerIds) {
     const list = pending.filter((o) => o.seller_id === sellerId)
     const r = rate[sellerId] ?? 10
@@ -562,14 +572,32 @@ export async function generateSettlements(periodEnd) {
     const { error } = await db()
       .from('settlement_items')
       .insert(lines.map((l) => ({ settlement_id: settlement.id, order_id: l.order.id, amount: l.amount, commission: l.commission, pg_fee: 0 })))
-    if (error) {
+    // 23505: 다른 요청이 같은 주문을 먼저 정산함 (settlement_items.order_id unique, 마이그레이션 0028)
+    if (error && error.code !== '23505') {
       await db().from('settlements').delete().eq('id', settlement.id)
       throw new Error(`Supabase: ${error.message}`)
     }
+    // 동시에 정산을 만들면 같은 주문이 두 정산에 들어갈 수 있습니다. 넣은 뒤 다시 보고, 겹치면 이번 것을 지웁니다.
+    // (둘 다 지워질 수는 있어도 두 번 정산되지는 않습니다. 다시 만들면 남은 주문만 들어갑니다.)
+    const overlap =
+      !error &&
+      must(
+        await db()
+          .from('settlement_items')
+          .select('id')
+          .in('order_id', list.map((o) => o.id))
+          .neq('settlement_id', settlement.id)
+          .limit(1),
+      ).length > 0
+    if (error || overlap) {
+      await db().from('settlements').delete().eq('id', settlement.id)
+      skipped += 1
+      continue
+    }
     createdIds.push(settlement.id)
   }
-  const rows = must(await db().from('settlements').select(SETTLEMENT_SELECT).in('id', createdIds))
-  return { created: createdIds.length, items: rows.map(toSettlement) }
+  const rows = createdIds.length ? must(await db().from('settlements').select(SETTLEMENT_SELECT).in('id', createdIds)) : []
+  return { created: createdIds.length, skipped, items: rows.map(toSettlement) }
 }
 
 /**

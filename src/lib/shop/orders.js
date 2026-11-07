@@ -205,22 +205,84 @@ const paymentPatch = (toss) => {
   }
 }
 
+const doneRefunds = (o) => (o.refunds ?? []).filter((r) => r.status === 'done').reduce((s, r) => s + r.amount, 0)
+const newestFirst = (a, b) => (a.created_at < b.created_at ? 1 : -1)
+const HELD_STOCK = ['ready', 'paid', 'partial_cancelled']
+const BEFORE_SHIPPING = ['pending', 'paid', 'preparing']
+const AFTER_SHIPPING = ['shipping', 'delivered', 'confirmed', 'refund_requested', 'disputed']
+
 /**
- * 토스 결제 상태를 DB에 반영합니다. 승인 직후·웹훅·관리자 '다시 확인'이 같이 씁니다.
+ * 토스 결제 상태를 DB에 반영합니다. 승인 직후·승인 새로고침·웹훅·관리자 '다시 확인'이 같이 씁니다.
+ * 주문을 먼저 맞추고 결제 행은 마지막에 저장합니다. 중간에 실패해도 다시 부르면 남은 것만 이어서 맞춥니다.
+ * (주문 쪽은 모두 '지금 상태가 이럴 때만' 바꾸므로 여러 번 불러도 재고·환불이 두 번 반영되지 않습니다.)
  * @param {object} group loadGroup 결과
  * @param {object} payment payments 행
  * @param {object} toss 토스 결제 객체
  */
 export async function applyTossPayment(group, payment, toss) {
-  const heldStock = payment.status === 'ready' || payment.status === 'paid' || payment.status === 'partial_cancelled'
-  must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
-
-  const live = group.orders.filter((o) => o.status !== 'cancelled').map((o) => o.id)
-  if (toss.status === 'DONE') {
+  const live = group.orders.filter((o) => o.status !== 'cancelled')
+  if (toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED') {
     must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending'))
-  } else if (heldStock && (toss.status === 'CANCELED' || toss.status === 'EXPIRED' || toss.status === 'ABORTED')) {
-    // 가상계좌 입금 기한이 지났거나, 상점관리자에서 전액 취소한 경우
-    await releaseOrders(group, live)
+  } else if (toss.status === 'CANCELED' && payment.status !== 'failed') {
+    // 전액 취소: 상점관리자에서 직접 환불했거나 입금 전 가상계좌를 취소한 경우.
+    // 앱에서 취소한 주문은 이미 cancelled라 건너뜁니다.
+    await releaseOrders(group, live.filter((o) => BEFORE_SHIPPING.includes(o.status)).map((o) => o.id))
+    await closeRefundedOrders(live.filter((o) => AFTER_SHIPPING.includes(o.status)), payment, toss)
+  } else if ((toss.status === 'EXPIRED' || toss.status === 'ABORTED') && HELD_STOCK.includes(payment.status)) {
+    // 가상계좌 입금 기한이 지난 경우
+    await releaseOrders(group, live.map((o) => o.id))
+  }
+  must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
+}
+
+/**
+ * 토스에서 전액 취소됐는데 이미 보낸 주문(배송 중 ~ 반품·분쟁): 남은 금액을 환불 완료로 남기고 '취소'로 닫습니다.
+ * 보낸 상품이라 재고는 되돌리지 않습니다. 상태를 먼저 바꿔 차지하므로 관리자 환불 처리와 겹쳐도 한쪽만 기록합니다.
+ */
+async function closeRefundedOrders(orders, payment, toss) {
+  if (!orders.length) return
+  const now = new Date().toISOString()
+  const last = toss.cancels?.[toss.cancels.length - 1]
+  const reason = last?.cancelReason ? `토스페이먼츠에서 환불 · ${last.cancelReason}` : '토스페이먼츠에서 환불'
+  for (const o of orders) {
+    const claimed = must(await db().from('orders').update({ status: 'cancelled' }).eq('id', o.id).eq('status', o.status).select('id'))
+    if (!claimed.length) continue
+    const remaining = o.amount + o.shipping_fee - doneRefunds(o)
+    const requested = (o.refunds ?? []).filter((r) => r.status === 'requested').sort(newestFirst)
+    // 반품 신청이 있으면 가장 최근 신청을 환불 완료로, 나머지는 함께 닫습니다.
+    const useRequest = remaining > 0 && requested.length > 0
+    if (useRequest) {
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'done', amount: remaining, processed_at: now })
+          .eq('id', requested[0].id)
+          .eq('status', 'requested'),
+      )
+    } else if (remaining > 0) {
+      must(
+        await db()
+          .from('refunds')
+          .insert({ order_id: o.id, payment_id: payment.id, amount: remaining, reason, kind: 'refund', status: 'done', processed_at: now }),
+      )
+    }
+    const rest = (useRequest ? requested.slice(1) : requested).map((r) => r.id)
+    if (rest.length) {
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'rejected', reject_reason: '토스페이먼츠 환불로 함께 처리됨', processed_at: now })
+          .in('id', rest)
+          .eq('status', 'requested'),
+      )
+    }
+    must(
+      await db()
+        .from('disputes')
+        .update({ status: 'resolved', resolution: `${reason} ${Math.max(0, remaining).toLocaleString('ko-KR')}원`, resolved_at: now })
+        .eq('order_id', o.id)
+        .neq('status', 'resolved'),
+    )
   }
 }
 
@@ -238,8 +300,22 @@ export async function confirmOrderPayment(userId, { paymentKey, orderId, amount 
 
   const same = group.payments.find((p) => p.provider_tx_id === paymentKey)
   if (same) {
+    // 같은 결제로 다시 온 경우(새로고침·재시도). 지난번 반영이 중간에 끊겼으면 여기서 이어서 맞춥니다.
     if (same.status === 'failed') return fail(same.raw?.message ?? '결제를 승인하지 못했어요.', 400)
-    if (same.status === 'ready' && !same.raw?.status) return fail('결제를 처리하고 있어요. 잠시 뒤 주문 내역을 확인해 주세요.', 409)
+    if (same.status === 'ready' && !same.raw?.status) {
+      // 승인 결과를 저장하기 전에 끊겼거나 아직 처리 중: 토스에서 승인됐을 때만 이어서 반영합니다.
+      const toss = await getPayment(paymentKey).catch(() => null)
+      const approved =
+        toss &&
+        toss.orderId === group.id &&
+        toss.totalAmount === group.total_amount &&
+        ['DONE', 'WAITING_FOR_DEPOSIT'].includes(toss.status)
+      if (!approved) return fail('결제를 처리하고 있어요. 잠시 뒤 주문 내역을 확인해 주세요.', 409)
+      await applyTossPayment(group, same, toss)
+    } else if (['paid', 'partial_cancelled'].includes(same.status) && same.raw?.status && group.orders.some((o) => o.status === 'pending')) {
+      // 결제는 저장됐는데 주문 상태 저장이 실패했던 경우
+      await applyTossPayment(group, same, same.raw)
+    }
     return confirmed(group)
   }
   if (group.payments.some((p) => p.status !== 'failed')) return fail('이미 결제한 주문이에요.', 409)
