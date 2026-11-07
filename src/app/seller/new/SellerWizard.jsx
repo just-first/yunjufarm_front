@@ -281,16 +281,22 @@ export default function SellerWizard({ farmer, profile }) {
         <div className="mk-wrap">
           <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
           <span>
-            {farmer.name} 님 · <Link href="/seller">기존 등록 화면으로 →</Link>
+            {farmer.name} 님 · <Link href="/seller">← 기존 등록 화면으로 돌아가기</Link>
           </span>
         </div>
       </div>
 
       <div className="mk-wrap sw">
         {DEMO && (
-          <p className="sw-demo" role="note">
-            <strong>디자인 시안</strong> 입력한 내용은 저장되지 않고, 사진은 이 브라우저에서만 보이며, AI 문구는 예시로 채워져요.
-          </p>
+          <div className="sw-demo sw-demo--banner" role="note">
+            <div>
+              <strong>저장되지 않는 디자인 시안이에요</strong>
+              <p>여기서 적은 내용은 상품으로 등록되지 않아요. 사진은 이 브라우저에서만 보이고, AI 문구는 예시로 채워져요. 실제 등록은 기존 화면에서 해 주세요.</p>
+            </div>
+            <Link href="/seller" className="mk-btn mk-btn--green">
+              기존 화면에서 실제로 등록하기
+            </Link>
+          </div>
         )}
 
         <div className="sw-card">
@@ -534,16 +540,21 @@ export default function SellerWizard({ farmer, profile }) {
                     </button>
                     <div className="mk-form__actions">
                       <button type="button" className="mk-btn mk-btn--outline" onClick={() => save(false)}>
-                        작성 중으로 저장
+                        작성 중으로 저장 {DEMO && '(시안)'}
                       </button>
                       <button type="button" className="mk-btn mk-btn--green" disabled={missing.length > 0} onClick={() => save(true)}>
-                        판매 시작
+                        판매 시작 {DEMO && '(시안)'}
                       </button>
                     </div>
+                    {DEMO && <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>}
                     {saved && (
-                      <p className="sw-demo" role="status">
-                        <strong>시안</strong> 실제로는 여기서 {saved === 'publish' ? '판매가 시작돼요' : '작성 중으로 저장돼요'}. 이 화면은 저장하지 않았어요.
-                      </p>
+                      <div className="sw-demo" role="status">
+                        <p>
+                          <strong>저장되지 않았어요</strong> 실제 화면이라면 여기서 {saved === 'publish' ? '판매가 시작돼요' : '작성 중으로 저장돼요'}. 이 시안은
+                          상품을 등록하지 않아요.
+                        </p>
+                        <Link href="/seller">기존 화면에서 실제로 등록하기 →</Link>
+                      </div>
                     )}
                   </>
                 )}

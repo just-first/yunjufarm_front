@@ -19,6 +19,40 @@
   margin-right: 6px;
 }
 
+.sw-demo a {
+  display: inline-block;
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--mk-green-dark);
+}
+
+/* 맨 위 시안 안내: 실제 등록 화면이 아니라는 걸 가장 먼저 보이게 합니다. */
+.sw-demo--banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border: 2px solid #d9a441;
+  font-size: 1rem;
+}
+
+.sw-demo--banner > div {
+  flex: 1 1 320px;
+}
+
+.sw-demo--banner strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 1.12rem;
+}
+
+.sw-demo--banner .mk-btn {
+  margin: 0;
+  color: var(--white);
+}
+
 .sw-card {
   padding: 28px;
   border-radius: 24px;

@@ -794,6 +794,10 @@
   color: var(--mk-muted);
 }
 
+.mk-studio__try {
+  margin-top: 14px;
+}
+
 .mk-req {
   color: #c2410c;
 }
