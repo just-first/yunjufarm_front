@@ -6,6 +6,7 @@ import ProductDetailView from '@/app/products/[id]/ProductDetailView.jsx'
 import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
+import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import {
   CATEGORIES,
@@ -22,12 +23,14 @@ import {
   unitBases,
 } from '../productForm.js'
 
-// 단계별 상품 등록 시안(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
+// 단계별 상품 등록(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
 // 저장 전 값으로 그려 스크롤을 따라오게 둡니다. 지금 단계에 해당하는 영역은 wizard.css가 강조합니다.
 //
-// 시안이라 DB·AI를 건드리지 않습니다(DEMO). 사진은 브라우저 안에서만 보이고, AI 문구는 예시로 만들고, 저장은 하지 않습니다.
-// 원본에 옮길 때는 SellerStudio와 같은 API(/api/products/images · /api/products/copy · /api/products)를 부르면 됩니다.
-const DEMO = true
+// 사진·AI 문구·저장은 생산자 센터(SellerStudio)와 같은 API(/api/products/images · /api/products/copy · /api/products)를 씁니다.
+// 레시피·고치기는 아직 /seller에서 합니다(저장한 상품은 /seller 목록의 '고치기'로 이어서 채웁니다).
+//
+// demo: 로그인 없이 보는 데모(/demo/seller-new). API를 부르지 않습니다 — 사진은 브라우저 안에서만 보이고,
+// AI 문구는 예시로 만들고, 저장은 하지 않습니다.
 
 const STEPS = [
   { key: 'photo', label: '종류·사진', title: '무엇을 파시나요?', desc: '상품 종류를 고르고 사진을 넣어 주세요.' },
@@ -51,7 +54,23 @@ const FOCUS = {
 const PAGE_WIDTH = 1120
 const MAX_TAGS = 5
 
-const EMPTY_COPY = { summary: '', description: '', taste: '', storage_tip: '', dishes: '', tags: [], seo_description: '', season: '', produce_item: null }
+const PUBLIC_STATUS = ['active', 'soldout']
+const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
+
+// AI 결과(배열)를 고치기 쉬운 글자로, 저장할 때 다시 배열로 바꿉니다. (SellerStudio와 같은 변환)
+const toEditable = (copy) => ({
+  summary: copy.summary ?? '',
+  description: (copy.description ?? []).join('\n\n'),
+  taste: copy.taste ?? '',
+  storage_tip: copy.storage_tip ?? '',
+  dishes: (copy.dishes ?? []).join(', '),
+  tags: copy.tags ?? [],
+  seo_description: copy.seo_description ?? '',
+  season: copy.season ?? '',
+  produce_item: copy.produce_item ?? null,
+})
+const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
+const EMPTY_COPY = toEditable({})
 
 // 'AI로 문구 다듬기' 시안용 예시. 실제로는 /api/products/copy가 판매자 메모로 씁니다.
 function demoCopy(form) {
@@ -128,7 +147,7 @@ function LegalField({ field: f, value, onChange }) {
   )
 }
 
-function PhotoSlot({ slot, label, url, onPick, onRemove, detail }) {
+function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
   return (
     <div className={`mk-photo${detail ? ' mk-photo--detail' : ''}`}>
       {url ? (
@@ -139,12 +158,12 @@ function PhotoSlot({ slot, label, url, onPick, onRemove, detail }) {
           </button>
         </>
       ) : (
-        <button type="button" className="mk-photo-add" onClick={() => onPick(slot)}>
+        <button type="button" className="mk-photo-add" onClick={() => onPick(slot)} disabled={uploading}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
             <circle cx="12" cy="13" r="3.5" />
           </svg>
-          사진 넣기
+          {uploading ? '올리는 중…' : '사진 넣기'}
         </button>
       )}
       {!detail && <span className="mk-photo__label">{label}</span>}
@@ -152,16 +171,24 @@ function PhotoSlot({ slot, label, url, onPick, onRemove, detail }) {
   )
 }
 
-export default function SellerWizard({ farmer, profile }) {
+export default function SellerWizard({ farmer, profile, demo = false }) {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(emptyValues)
   const [legal, setLegal] = useState({})
   const [details, setDetails] = useState({})
   const [photos, setPhotos] = useState({})
+  const [uploading, setUploading] = useState({})
+  const [photoError, setPhotoError] = useState(null) // { slot, message }
+  // AI가 채운 소개 문구. meta: { sourceHash, generatedAt, warnings, edited }
   const [copy, setCopy] = useState(null)
-  const [copyEdited, setCopyEdited] = useState(false)
+  const [copyMeta, setCopyMeta] = useState(null)
   const [copyLoading, setCopyLoading] = useState(false)
-  const [saved, setSaved] = useState(null) // 시안: 누른 버튼만 기억합니다 ('draft' | 'publish')
+  const [copyError, setCopyError] = useState('')
+  const copyRequest = useRef(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [done, setDone] = useState(null)
+  const [saved, setSaved] = useState(null) // 데모: 누른 버튼만 기억합니다 ('draft' | 'publish')
   const [previewing, setPreviewing] = useState(false)
   const closePreview = useCallback(() => setPreviewing(false), [])
   const photoInput = useRef(null)
@@ -200,44 +227,100 @@ export default function SellerWizard({ farmer, profile }) {
 
   const go = (i) => {
     setSaved(null)
+    setSaveError('')
     setStep(Math.min(Math.max(i, 0), STEPS.length - 1))
   }
 
-  // ── 사진: 시안이라 올리지 않고 이 브라우저 안에서만 보여 줍니다 ──
+  const payload = (extra = {}) => ({
+    ...form,
+    options: form.options.map((o) => ({ ...o, price: toPrice(o.price), stock: toPrice(o.stock) })),
+    legal,
+    details,
+    images: Object.entries(photos).map(([slot, url]) => ({ slot, url })),
+    farmerId: farmer.id,
+    ...extra,
+  })
+
+  // ── 사진 (데모: 올리지 않고 이 브라우저 안에서만 보여 줍니다) ──
   const pickPhoto = (slot) => {
     photoSlot.current = slot
     photoInput.current?.click()
   }
-  const addPhoto = (e) => {
+  const addPhoto = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     const slot = photoSlot.current
     if (!file || !slot) return
-    setPhotos((p) => {
-      if (p[slot]) URL.revokeObjectURL(p[slot])
-      return { ...p, [slot]: URL.createObjectURL(file) }
-    })
+    if (demo) {
+      setPhotos((p) => {
+        if (p[slot]) URL.revokeObjectURL(p[slot])
+        return { ...p, [slot]: URL.createObjectURL(file) }
+      })
+      return
+    }
+    setPhotoError(null)
+    setUploading((u) => ({ ...u, [slot]: true }))
+    try {
+      const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
+      const body = new FormData()
+      body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
+      body.append('farmerId', String(farmer.id))
+      const res = await fetch('/api/products/images', { method: 'POST', body })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
+      setPhotos((p) => ({ ...p, [slot]: data.url }))
+    } catch (err) {
+      setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
+    } finally {
+      setUploading((u) => ({ ...u, [slot]: false }))
+    }
   }
   const removePhoto = (slot) => {
-    URL.revokeObjectURL(photos[slot])
+    if (demo) URL.revokeObjectURL(photos[slot])
     const rest = { ...photos }
     delete rest[slot]
     setPhotos(rest)
   }
 
-  // ── AI 문구 다듬기 (시안: 예시 결과) ──
-  const polish = () => {
-    if (copyEdited && !window.confirm('직접 고친 소개 문구가 새로 쓰여요. 계속할까요?')) return
+  // ── AI 문구 다듬기: 판매자가 적은 특징으로 소개 문구·태그를 씁니다 (데모: 예시 결과) ──
+  const polish = async () => {
+    if (copyMeta?.edited && !window.confirm('직접 고친 소개 문구가 새로 쓰여요. 계속할까요?')) return
+    if (demo) {
+      setCopyLoading(true)
+      setTimeout(() => {
+        setCopy(demoCopy(form))
+        setCopyMeta({ warnings: [], edited: false })
+        setCopyLoading(false)
+      }, 900)
+      return
+    }
+    copyRequest.current?.abort()
+    const controller = new AbortController()
+    copyRequest.current = controller
     setCopyLoading(true)
-    setTimeout(() => {
-      setCopy(demoCopy(form))
-      setCopyEdited(false)
-      setCopyLoading(false)
-    }, 900)
+    setCopyError('')
+
+    const res = await fetch('/api/products/copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload()),
+      signal: controller.signal,
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (controller.signal.aborted) return
+    setCopyLoading(false)
+    if (!res?.ok || !data?.copy) {
+      setCopyError(data?.error ?? 'AI가 문구를 쓰지 못했어요. 잠시 후 다시 눌러 주세요.')
+      return
+    }
+    // 4단계에서 직접 적은 보관 팁은 AI 결과로 덮지 않습니다.
+    const next = toEditable(data.copy)
+    setCopy(copy?.storage_tip.trim() ? { ...next, storage_tip: copy.storage_tip } : next)
+    setCopyMeta({ sourceHash: data.sourceHash, generatedAt: data.generatedAt, warnings: data.warnings ?? [], edited: false })
   }
   const editCopy = (patch) => {
     setCopy({ ...(copy ?? EMPTY_COPY), ...patch })
-    setCopyEdited(true)
+    setCopyMeta({ ...(copyMeta ?? { warnings: [] }), edited: true })
   }
   const setCopyValue = (key) => (e) => editCopy({ [key]: e.target.value })
   const tagOptions = tagsFor(form.category, { produce: copy?.produce_item, name: form.name })
@@ -245,9 +328,42 @@ export default function SellerWizard({ farmer, profile }) {
   const toggleTag = (tag) =>
     editCopy({ tags: shownTags.includes(tag) ? shownTags.filter((t) => t !== tag) : [...shownTags, tag].slice(0, MAX_TAGS) })
 
-  const save = (publish) => {
+  // 작성 중 저장도 이름과 판매 단위는 있어야 합니다(서버와 같은 기준). 판매 시작은 빠진 필수 항목이 없어야 합니다.
+  const save = async (publish) => {
+    setSaveError('')
+    if (!form.name.trim() || !optionsOk) {
+      setSaveError('저장하려면 상품 이름과 판매 단위의 양·가격이 있어야 해요. 2단계에서 채워 주세요.')
+      return
+    }
     if (publish && missing.length) return
-    if (DEMO) setSaved(publish ? 'publish' : 'draft')
+    if (demo) {
+      setSaved(publish ? 'publish' : 'draft')
+      return
+    }
+
+    setSaving(true)
+    const res = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        payload({
+          publish,
+          ...(copy && {
+            copy: { ...toSaved(copy), sourceHash: copyMeta?.sourceHash, generatedAt: copyMeta?.generatedAt, edited: copyMeta?.edited },
+          }),
+          recipes: [],
+          removedRecipes: [],
+        }),
+      ),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    setSaving(false)
+    if (!res?.ok || !data?.product) {
+      setSaveError(data?.error ?? '저장하지 못했어요. 잠시 후 다시 눌러 주세요.')
+      return
+    }
+    setDone({ name: data.product.name, slug: data.product.slug, published: PUBLIC_STATUS.includes(data.product.status) })
+    window.scrollTo({ top: 0 })
   }
 
   // ── 미리보기 ──
@@ -275,6 +391,37 @@ export default function SellerWizard({ farmer, profile }) {
     el.scrollTo({ top: Math.max(top - 24, 0), behavior: 'smooth' })
   }, [current.key])
 
+  if (done) {
+    return (
+      <div className="mk mk-studio sw-page">
+        <div className="mk-wrap sw">
+          <div className="mk-done" role="status">
+            <span className="mk-done__check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m5 12 5 5L20 7" />
+              </svg>
+            </span>
+            <div className="mk-done__text">
+              <strong>{done.published ? '판매를 시작했어요!' : '작성 중으로 저장했어요'}</strong>
+              <p>
+                {done.published ? (
+                  <>
+                    ‘{done.name}’ 상품 페이지가 열렸어요. <Link href={`/products/${done.slug}`}>상품 페이지 보기 →</Link>
+                  </>
+                ) : (
+                  `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 생산자 센터 목록에서 ‘고치기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
+                )}
+              </p>
+            </div>
+            <Link href="/seller" className="mk-btn mk-btn--outline">
+              생산자 센터로
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mk mk-studio sw-page">
       <div className="mk-studio__bar">
@@ -287,7 +434,7 @@ export default function SellerWizard({ farmer, profile }) {
       </div>
 
       <div className="mk-wrap sw">
-        {DEMO && (
+        {demo && (
           <div className="sw-demo sw-demo--banner" role="note">
             <div>
               <strong>저장되지 않는 디자인 시안이에요</strong>
@@ -297,6 +444,11 @@ export default function SellerWizard({ farmer, profile }) {
               기존 화면에서 실제로 등록하기
             </Link>
           </div>
+        )}
+        {!demo && (
+          <p className="sw-note" role="note">
+            새 등록 화면이에요. 레시피는 저장한 뒤 생산자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
+          </p>
         )}
 
         <div className="sw-card">
@@ -351,16 +503,34 @@ export default function SellerWizard({ farmer, profile }) {
                       </span>
                       <div className="mk-photos">
                         {PHOTO_SLOTS.map((p) => (
-                          <PhotoSlot key={p.slot} slot={p.slot} label={p.label} url={photos[p.slot]} onPick={pickPhoto} onRemove={removePhoto} />
+                          <PhotoSlot
+                            key={p.slot}
+                            slot={p.slot}
+                            label={p.label}
+                            url={photos[p.slot]}
+                            uploading={uploading[p.slot]}
+                            onPick={pickPhoto}
+                            onRemove={removePhoto}
+                          />
                         ))}
                       </div>
+                      {photoError && photoError.slot !== DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
                       <span className="mk-field__hint">1장은 꼭 넣어 주세요. 대표 사진이 손님에게 가장 먼저 보여요.</span>
                     </div>
                     <div className="mk-field">
                       <span className="mk-field__label">상세 이미지 (선택)</span>
                       <div className="mk-photos">
-                        <PhotoSlot slot={DETAIL_IMAGE_SLOT} label="상세 이미지" url={photos[DETAIL_IMAGE_SLOT]} onPick={pickPhoto} onRemove={removePhoto} detail />
+                        <PhotoSlot
+                          slot={DETAIL_IMAGE_SLOT}
+                          label="상세 이미지"
+                          url={photos[DETAIL_IMAGE_SLOT]}
+                          uploading={uploading[DETAIL_IMAGE_SLOT]}
+                          onPick={pickPhoto}
+                          onRemove={removePhoto}
+                          detail
+                        />
                       </div>
+                      {photoError?.slot === DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
                       <span className="mk-field__hint">세로로 긴 설명 이미지가 있으면 넣어 주세요. 상품 설명 맨 위에 보여요.</span>
                     </div>
                   </>
@@ -402,6 +572,23 @@ export default function SellerWizard({ farmer, profile }) {
                       {copyLoading ? 'AI가 다듬고 있어요…' : copy ? 'AI로 다시 다듬기' : 'AI로 문구 다듬기'}
                     </button>
                     {!form.seller_note.trim() && <span className="mk-field__hint">특징을 적으면 AI가 손님에게 보일 소개 문구로 다듬어 드려요.</span>}
+                    {copyLoading && !demo && (
+                      <p className="mk-ai__status" role="status">
+                        AI가 소개 문구를 쓰고 있어요. 10초쯤 걸려요…
+                      </p>
+                    )}
+                    {copyError && (
+                      <p className="mk-field__error" role="alert">
+                        {copyError}
+                      </p>
+                    )}
+                    {copyMeta?.warnings?.length > 0 && (
+                      <ul className="mk-ai__warn">
+                        {copyMeta.warnings.map((w) => (
+                          <li key={`${w.field}-${w.type}-${w.text}`}>{w.message}</li>
+                        ))}
+                      </ul>
+                    )}
 
                     {copy && (
                       <div className="sw-copy">
@@ -538,15 +725,24 @@ export default function SellerWizard({ farmer, profile }) {
                     <button type="button" className="mk-btn mk-btn--outline sw-full" onClick={() => setPreviewing(true)} disabled={!page}>
                       상품 페이지 전체 미리보기
                     </button>
+                    {saveError && (
+                      <p className="mk-field__error" role="alert">
+                        {saveError}
+                      </p>
+                    )}
                     <div className="mk-form__actions">
-                      <button type="button" className="mk-btn mk-btn--outline" onClick={() => save(false)}>
-                        작성 중으로 저장 {DEMO && '(시안)'}
+                      <button type="button" className="mk-btn mk-btn--outline" disabled={saving} onClick={() => save(false)}>
+                        작성 중으로 저장 {demo && '(시안)'}
                       </button>
-                      <button type="button" className="mk-btn mk-btn--green" disabled={missing.length > 0} onClick={() => save(true)}>
-                        판매 시작 {DEMO && '(시안)'}
+                      <button type="button" className="mk-btn mk-btn--green" disabled={saving || missing.length > 0} onClick={() => save(true)}>
+                        {saving ? '저장하는 중…' : `판매 시작${demo ? ' (시안)' : ''}`}
                       </button>
                     </div>
-                    {DEMO && <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>}
+                    {demo ? (
+                      <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>
+                    ) : (
+                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 생산자 센터 목록의 ‘고치기’로 이어서 하세요.</p>
+                    )}
                     {saved && (
                       <div className="sw-demo" role="status">
                         <p>
