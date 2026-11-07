@@ -15,8 +15,9 @@ const FILTERS = [
 
 const SUGGESTIONS = ['성환 배', '고구마', '깻잎', '농축액']
 
-export default function ProductFilter({ query = '', products }) {
-  const [filter, setFilter] = useState('all')
+// 상단바 상품 메뉴에서 /products?category=set처럼 들어오면 그 종류를 고른 채로 엽니다.
+export default function ProductFilter({ query = '', category = 'all', products }) {
+  const [filter, setFilter] = useState(FILTERS.some((f) => f.id === category) ? category : 'all')
   const found = searchProducts(query, products)
   const list = filter === 'all' ? found : found.filter((p) => p.category === filter)
 
