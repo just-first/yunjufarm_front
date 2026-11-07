@@ -689,6 +689,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                     고치기 그만두고 새 상품 올리기
                   </button>
                 )}
+                {/* 단계별 등록 화면(/seller/new)으로 가는 길. 새 상품일 때만 보이고, 고치기는 이 폼 그대로 씁니다. */}
+                {!editing && (
+                  <Link href="/seller/new" className="mk-btn mk-btn--outline mk-studio__try">
+                    새 디자인으로 상품 등록하기
+                  </Link>
+                )}
               </div>
 
               <div className="mk-field">
