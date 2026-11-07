@@ -7,7 +7,6 @@ import {
   Drawer,
   Empty,
   Flash,
-  MockNotice,
   PageHead,
   SearchInput,
   StatRow,
@@ -23,9 +22,22 @@ const TABS = [
   ['all', '전체'],
 ]
 
-const PAID_AT = '2026-10-24'
+// 정산 데이터·처리: src/lib/admin/orders.js (실제 DB). 송금은 직접 하고 여기서 완료 처리합니다.
+async function call(method, body) {
+  const res = await fetch('/api/admin/settlements', {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `처리하지 못했습니다. (${res.status})`)
+  return data
+}
 
-export default function SettlementsManager({ initialSettlements, initialStatus }) {
+/** 어제(KST) 'YYYY-MM-DD' */
+const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+
+export default function SettlementsManager({ initialSettlements, initialStatus, dbError }) {
   const [settlements, setSettlements] = useState(initialSettlements)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'scheduled')
   const [query, setQuery] = useState('')
@@ -33,6 +45,9 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
   const [reason, setReason] = useState('')
   const [selected, setSelected] = useState([])
   const [flash, setFlash] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [periodEnd, setPeriodEnd] = useState(yesterday)
 
   const open = settlements.find((s) => s.id === openId)
   const visible = settlements
@@ -43,12 +58,36 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
   const picked = selected.filter((id) => selectable.some((s) => s.id === id))
   const allPicked = selectable.length > 0 && picked.length === selectable.length
 
-  const update = (ids, patch, message) => {
-    setSettlements((list) => list.map((s) => (ids.includes(s.id) ? { ...s, ...patch } : s)))
-    setSelected((list) => list.filter((id) => !ids.includes(id)))
-    setFlash(message)
-    setOpenId(null)
-    setReason('')
+  const update = async (ids, action, message) => {
+    setSaving(true)
+    setError('')
+    try {
+      const { items } = await call('PATCH', { ids, action, reason: reason.trim() })
+      setSettlements((list) => list.map((s) => items.find((it) => it.id === s.id) ?? s))
+      setSelected((list) => list.filter((id) => !ids.includes(id)))
+      setFlash(items.length < ids.length ? `${message} (${ids.length - items.length}건은 이미 처리돼 건너뜀)` : message)
+      setOpenId(null)
+      setReason('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const generate = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const { created, items } = await call('POST', { periodEnd })
+      setSettlements((list) => [...items, ...list])
+      setStatus('scheduled')
+      setFlash(created ? `${periodEnd}까지의 정산 ${created}건을 만들었습니다.` : '새로 정산할 주문이 없습니다.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((v) => v !== id) : [...list, id]))
@@ -61,7 +100,11 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
   return (
     <>
       <PageHead title="정산 관리" desc="판매자별 정산 내역을 확인하고, 송금한 정산을 지급 완료로 처리합니다." />
-      <MockNotice />
+      {dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>정산 데이터를 불러오지 못했습니다.</strong> {dbError}
+        </p>
+      )}
 
       <StatRow
         stats={[
@@ -84,6 +127,33 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
       />
 
       <Flash message={flash} />
+      {error && !open && (
+        <p className="admin-mock" role="alert">
+          {error}
+        </p>
+      )}
+
+      <section className="admin-panel">
+        <Toolbar>
+          <label className="admin-field" style={{ margin: 0 }}>
+            <span>정산 기간 끝 날짜</span>
+            <input
+              type="date"
+              className="admin-input"
+              value={periodEnd}
+              max={yesterday()}
+              onChange={(e) => setPeriodEnd(e.target.value)}
+            />
+          </label>
+          <button type="button" className="admin-btn admin-btn--primary" disabled={saving || !periodEnd} onClick={generate}>
+            정산 만들기
+          </button>
+        </Toolbar>
+        <p className="admin-panel__note">
+          이 날짜까지 배송 완료·구매 확정된 주문 중 아직 정산되지 않은 주문을 판매자별로 묶습니다. 수수료는 판매자별
+          수수료율, 지급 예정일은 기간 끝 + 7일입니다.
+        </p>
+      </section>
 
       <section className="admin-panel">
         <Toolbar>
@@ -107,8 +177,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
             <button
               type="button"
               className="admin-btn admin-btn--primary"
-              disabled={!picked.length}
-              onClick={() => update(picked, { status: 'paid', paidAt: PAID_AT }, `정산 ${picked.length}건을 지급 완료 처리했습니다.`)}
+              disabled={!picked.length || saving}
+              onClick={() => update(picked, 'pay', `정산 ${picked.length}건을 지급 완료 처리했습니다.`)}
             >
               선택 지급 완료
             </button>
@@ -193,8 +263,9 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
         onClose={() => {
           setOpenId(null)
           setReason('')
+          setError('')
         }}
-        footer={open && <SettlementActions settlement={open} reason={reason} onUpdate={update} />}
+        footer={open && <SettlementActions settlement={open} reason={reason} saving={saving} onUpdate={update} />}
       >
         {open && (
           <>
@@ -207,6 +278,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
                 ['지급 예정일', open.payoutDate],
                 ['지급일', open.paidAt],
                 ['입금 계좌', open.bank],
+                ['정산 주문 수', `${open.itemCount}건`],
                 ['보류 사유', open.holdReason],
               ].filter(([, v]) => v != null)}
             />
@@ -231,6 +303,11 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
                 />
               </label>
             )}
+            {error && (
+              <p className="admin-mock" role="alert">
+                {error}
+              </p>
+            )}
           </>
         )}
       </Drawer>
@@ -238,7 +315,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus }
   )
 }
 
-function SettlementActions({ settlement: s, reason, onUpdate }) {
+function SettlementActions({ settlement: s, reason, saving, onUpdate }) {
   if (s.status === 'scheduled') {
     const needReason = !reason.trim()
     return (
@@ -246,18 +323,17 @@ function SettlementActions({ settlement: s, reason, onUpdate }) {
         <button
           type="button"
           className="admin-btn admin-btn--danger"
-          disabled={needReason}
+          disabled={needReason || saving}
           title={needReason ? '보류 사유를 입력하세요.' : undefined}
-          onClick={() => onUpdate([s.id], { status: 'held', holdReason: reason.trim() }, `${s.sellerName} 정산을 보류했습니다.`)}
+          onClick={() => onUpdate([s.id], 'hold', `${s.sellerName} 정산을 보류했습니다.`)}
         >
           보류
         </button>
         <button
           type="button"
           className="admin-btn admin-btn--primary"
-          onClick={() =>
-            onUpdate([s.id], { status: 'paid', paidAt: PAID_AT }, `${s.sellerName} 정산 ${won(s.payout)}을 지급 완료 처리했습니다.`)
-          }
+          disabled={saving}
+          onClick={() => onUpdate([s.id], 'pay', `${s.sellerName} 정산 ${won(s.payout)}을 지급 완료 처리했습니다.`)}
         >
           지급 완료 처리
         </button>
@@ -269,9 +345,8 @@ function SettlementActions({ settlement: s, reason, onUpdate }) {
       <button
         type="button"
         className="admin-btn admin-btn--primary"
-        onClick={() =>
-          onUpdate([s.id], { status: 'scheduled', holdReason: undefined }, `${s.sellerName} 정산 보류를 해제했습니다.`)
-        }
+        disabled={saving}
+        onClick={() => onUpdate([s.id], 'release', `${s.sellerName} 정산 보류를 해제했습니다.`)}
       >
         보류 해제
       </button>

@@ -33,8 +33,8 @@ const MENU = [
   { label: '판매자 정보', href: '/seller/settings' },
   { label: '문의·후기함', href: '/seller/inbox' },
   { label: '판매 중인 상품', href: '#mine' },
-  { label: '주문 확인', href: '#' },
-  { label: '정산 내역', href: '#' },
+  { label: '주문 확인', href: '/seller/orders' },
+  { label: '정산 내역', href: '/seller/settlements' },
 ]
 
 const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0

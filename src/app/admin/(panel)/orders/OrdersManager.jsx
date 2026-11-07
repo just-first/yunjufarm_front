@@ -8,7 +8,6 @@ import {
   Drawer,
   Empty,
   Flash,
-  MockNotice,
   PageHead,
   SearchInput,
   StatRow,
@@ -17,21 +16,32 @@ import {
   Toolbar,
 } from '../_ui/ui.jsx'
 
-// 미발송 며칠부터 "처리 필요"로 볼지
-const DELAY_ALERT_DAYS = 3
-
+// 주문 데이터·처리: src/lib/admin/orders.js (실제 DB + 토스 취소 API)
 const isDispute = (o) => o.status === 'refund_requested' || o.status === 'disputed'
-const needsAction = (o) => isDispute(o) || (o.delayDays ?? 0) >= DELAY_ALERT_DAYS
+const BEFORE_SHIPPING = ['pending', 'paid', 'preparing']
 
-const TABS = [
+const tabsFor = (delayDays) => [
   ['all', '전체', () => true],
-  ['action', '처리 필요', needsAction],
-  ['before', '배송 전', (o) => o.status === 'paid' || o.status === 'preparing'],
+  ['action', '처리 필요', (o) => isDispute(o) || o.delayDays >= delayDays],
+  ['before', '배송 전', (o) => BEFORE_SHIPPING.includes(o.status)],
   ['shipping', '배송 중·완료', (o) => ['shipping', 'delivered', 'confirmed'].includes(o.status)],
-  ['closed', '취소·환불', (o) => o.status === 'refunded' || o.status === 'cancelled'],
+  ['closed', '취소·환불', (o) => o.status === 'cancelled' || o.refundedAmount > 0],
 ]
 
-export default function OrdersManager({ initialOrders, initialTab }) {
+// 실패하면 서버가 보낸 이유를 담아 throw 합니다.
+async function patch(id, body) {
+  const res = await fetch(`/api/admin/orders/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `처리하지 못했습니다. (${res.status})`)
+  return data
+}
+
+export default function OrdersManager({ initialOrders, initialTab, delayAlertDays = 3, dbError }) {
+  const TABS = tabsFor(delayAlertDays)
   const [orders, setOrders] = useState(initialOrders)
   const [tab, setTab] = useState(TABS.some(([v]) => v === initialTab) ? initialTab : 'all')
   const [query, setQuery] = useState('')
@@ -39,7 +49,10 @@ export default function OrdersManager({ initialOrders, initialTab }) {
   const [memo, setMemo] = useState('')
   const [refund, setRefund] = useState('')
   const [tracking, setTracking] = useState('')
+  const [carrier, setCarrier] = useState('CJ대한통운')
   const [flash, setFlash] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const open = orders.find((o) => o.id === openId)
   const filter = TABS.find(([v]) => v === tab)[2]
@@ -49,33 +62,53 @@ export default function OrdersManager({ initialOrders, initialTab }) {
     setOpenId(o.id)
     setMemo('')
     setTracking('')
+    setError('')
     setRefund(o.dispute ? String(o.dispute.requestedAmount) : '')
   }
 
-  const update = (id, patch, message) => {
-    setOrders((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o)))
-    setFlash(message)
-    setOpenId(null)
+  // 토스 취소 API까지 부르므로 끝날 때까지 버튼을 막습니다.
+  const run = async (id, body) => {
+    setSaving(true)
+    setError('')
+    try {
+      const { item, message } = await patch(id, body)
+      // 입금 전 가상계좌 취소는 같은 결제의 다른 판매자 주문도 바뀌므로 목록을 새로 읽습니다.
+      if (body.action === 'cancel' && item.payment?.isVbank) {
+        window.location.reload()
+        return
+      }
+      setOrders((list) => list.map((o) => (o.id === id ? item : o)))
+      setFlash(`${item.sellerName} · ${message}`)
+      setOpenId(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const disputes = orders.filter(isDispute)
-  const delayed = orders.filter((o) => (o.delayDays ?? 0) >= DELAY_ALERT_DAYS)
+  const delayed = orders.filter((o) => o.delayDays >= delayAlertDays)
 
   return (
     <>
       <PageHead title="주문 관리" desc="전체 주문을 조회하고, 판매자 대신 발송·취소를 처리하거나 환불 분쟁을 중재합니다." />
-      <MockNotice />
+      {dbError && (
+        <p className="admin-mock" role="alert">
+          <strong>주문 데이터를 불러오지 못했습니다.</strong> {dbError}
+        </p>
+      )}
 
       <StatRow
         stats={[
           { label: '전체 주문', value: `${orders.length}건` },
           { label: '환불·분쟁', value: `${disputes.length}건`, tone: disputes.length ? 'red' : undefined },
           {
-            label: `${DELAY_ALERT_DAYS}일 이상 미발송`,
+            label: `${delayAlertDays}일 이상 미발송`,
             value: `${delayed.length}건`,
             tone: delayed.length ? 'orange' : undefined,
           },
-          { label: '분쟁 요청 금액', value: won(disputes.reduce((sum, o) => sum + o.dispute.requestedAmount, 0)) },
+          { label: '분쟁 요청 금액', value: won(disputes.reduce((sum, o) => sum + (o.dispute?.requestedAmount ?? 0), 0)) },
         ]}
       />
 
@@ -110,15 +143,15 @@ export default function OrdersManager({ initialOrders, initialTab }) {
                 {visible.map((o) => (
                   <tr key={o.id} className="is-clickable" onClick={() => openOrder(o)}>
                     <td>
-                      <strong>{o.id}</strong>
+                      <strong>{o.groupId}</strong>
                       <span className="admin-table__sub">{o.orderedAt}</span>
                     </td>
                     <td>{o.memberName}</td>
                     <td>{o.sellerName}</td>
                     <td className="admin-table__wrap-cell">{o.itemsLabel}</td>
                     <td className="admin-table__num">
-                      {won(o.amount)}
-                      {o.refundedAmount != null && o.refundedAmount !== o.amount && (
+                      {won(o.total)}
+                      {o.refundedAmount > 0 && (
                         <span className="admin-table__sub">환불 {won(o.refundedAmount)}</span>
                       )}
                     </td>
@@ -138,11 +171,19 @@ export default function OrdersManager({ initialOrders, initialTab }) {
 
       <Drawer
         open={Boolean(open)}
-        title={open?.id}
+        title={open && `${open.groupId} · ${open.sellerName}`}
         onClose={() => setOpenId(null)}
         footer={
           open && (
-            <OrderActions order={open} memo={memo} refund={refund} tracking={tracking} onUpdate={update} />
+            <OrderActions
+              order={open}
+              memo={memo}
+              refund={refund}
+              tracking={tracking}
+              carrier={carrier}
+              saving={saving}
+              onRun={run}
+            />
           )
         }
       >
@@ -158,8 +199,24 @@ export default function OrdersManager({ initialOrders, initialTab }) {
                 ['구매자', open.memberName],
                 ['판매자', open.sellerName],
                 ['상품', open.itemsLabel],
-                ['결제 금액', won(open.amount)],
+                ['상품 금액', won(open.amount)],
                 ['배송비', open.shippingFee ? won(open.shippingFee) : '무료'],
+                [
+                  '결제',
+                  open.payment ? (
+                    <>
+                      {open.payment.method} · <StatusBadge kind="payment" value={open.payment.status} />
+                      {open.payment.receiptUrl && (
+                        <>
+                          {' '}
+                          <a href={open.payment.receiptUrl} target="_blank" rel="noreferrer">
+                            영수증
+                          </a>
+                        </>
+                      )}
+                    </>
+                  ) : null,
+                ],
                 ['송장번호', open.trackingNo],
                 ['환불 금액', open.refundedAmount != null ? won(open.refundedAmount) : null],
                 ['관리자 처리', open.adminNote],
@@ -195,11 +252,13 @@ export default function OrdersManager({ initialOrders, initialTab }) {
                     type="number"
                     className="admin-input"
                     min="1"
-                    max={open.amount}
+                    max={open.refundable}
                     value={refund}
                     onChange={(e) => setRefund(e.target.value)}
                   />
-                  <small>1원 이상, 결제 금액 {won(open.amount)} 이하로 입력하세요.</small>
+                  <small>
+                    1원 이상, 환불 가능 금액 {won(open.refundable)} 이하로 입력하세요. 전액이면 주문이 취소로 닫힙니다.
+                  </small>
                 </label>
                 <label className="admin-field">
                   <span>처리 메모</span>
@@ -213,19 +272,27 @@ export default function OrdersManager({ initialOrders, initialTab }) {
               </>
             )}
 
-            {(open.status === 'paid' || open.status === 'preparing') && (
+            {BEFORE_SHIPPING.includes(open.status) && (
               <>
                 <h3>판매자 대리 처리</h3>
-                <label className="admin-field">
-                  <span>송장번호</span>
-                  <input
-                    className="admin-input"
-                    value={tracking}
-                    onChange={(e) => setTracking(e.target.value)}
-                    placeholder="예: CJ 6820-1193-4471"
-                  />
-                  <small>발송 처리할 때 입력하세요.</small>
-                </label>
+                {open.status !== 'pending' && (
+                  <>
+                    <label className="admin-field">
+                      <span>택배사</span>
+                      <input className="admin-input" value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+                    </label>
+                    <label className="admin-field">
+                      <span>송장번호</span>
+                      <input
+                        className="admin-input"
+                        value={tracking}
+                        onChange={(e) => setTracking(e.target.value)}
+                        placeholder="예: 682011934471"
+                      />
+                      <small>발송 처리할 때 입력하세요.</small>
+                    </label>
+                  </>
+                )}
                 <label className="admin-field">
                   <span>취소 사유</span>
                   <textarea
@@ -234,8 +301,19 @@ export default function OrdersManager({ initialOrders, initialTab }) {
                     onChange={(e) => setMemo(e.target.value)}
                     placeholder="주문을 취소할 때 입력하세요."
                   />
+                  <small>
+                    {open.status === 'pending'
+                      ? '입금 전 가상계좌는 같은 결제의 다른 판매자 주문까지 모두 취소됩니다.'
+                      : '이 판매자 몫(상품+배송비)만 토스에서 부분 취소하고 재고를 되돌립니다.'}
+                  </small>
                 </label>
               </>
+            )}
+
+            {error && (
+              <p className="admin-mock" role="alert">
+                {error}
+              </p>
             )}
           </>
         )}
@@ -244,95 +322,68 @@ export default function OrdersManager({ initialOrders, initialTab }) {
   )
 }
 
-function OrderActions({ order, memo, refund, tracking, onUpdate }) {
+function OrderActions({ order, memo, refund, tracking, carrier, saving, onRun }) {
   const note = memo.trim()
 
   if (isDispute(order)) {
     const amount = Number(refund)
-    const refundValid = refund.trim() !== '' && Number.isInteger(amount) && amount > 0 && amount <= order.amount
+    const refundValid = refund.trim() !== '' && Number.isInteger(amount) && amount > 0 && amount <= order.refundable
     return (
       <>
         <button
           type="button"
           className="admin-btn admin-btn--danger"
-          disabled={!note}
+          disabled={!note || saving}
           title={!note ? '거절 사유를 처리 메모에 입력하세요.' : undefined}
-          onClick={() =>
-            onUpdate(
-              order.id,
-              { status: 'delivered', adminNote: `환불 거절 · ${note}` },
-              `${order.id} 환불 요청을 거절했습니다.`,
-            )
-          }
+          onClick={() => onRun(order.id, { action: 'reject', note })}
         >
           환불 거절
         </button>
         <button
           type="button"
           className="admin-btn"
-          disabled={!refundValid}
+          disabled={!refundValid || saving}
           title={!refundValid ? '부분 환불 금액을 확인하세요.' : undefined}
-          onClick={() =>
-            onUpdate(
-              order.id,
-              { status: 'refunded', refundedAmount: amount, adminNote: `부분 환불${note ? ` · ${note}` : ''}` },
-              `${order.id} ${won(amount)} 부분 환불했습니다.`,
-            )
-          }
+          onClick={() => onRun(order.id, { action: 'refund', amount, note })}
         >
-          부분 환불
+          입력 금액 환불
         </button>
         <button
           type="button"
           className="admin-btn admin-btn--primary"
-          onClick={() =>
-            onUpdate(
-              order.id,
-              { status: 'refunded', refundedAmount: order.amount, adminNote: `전액 환불${note ? ` · ${note}` : ''}` },
-              `${order.id} ${won(order.amount)} 전액 환불했습니다.`,
-            )
-          }
+          disabled={saving}
+          onClick={() => onRun(order.id, { action: 'refund', amount: order.refundable, note })}
         >
-          전액 환불
+          전액 환불 ({won(order.refundable)})
         </button>
       </>
     )
   }
 
-  if (order.status === 'paid' || order.status === 'preparing') {
+  if (BEFORE_SHIPPING.includes(order.status)) {
     const trackingNo = tracking.trim()
     return (
       <>
         <button
           type="button"
           className="admin-btn admin-btn--danger"
-          disabled={!note}
+          disabled={!note || saving}
           title={!note ? '취소 사유를 입력하세요.' : undefined}
-          onClick={() =>
-            onUpdate(
-              order.id,
-              { status: 'cancelled', delayDays: undefined, adminNote: `대리 취소 · ${note}` },
-              `${order.id} 주문을 취소했습니다.`,
-            )
-          }
+          onClick={() => onRun(order.id, { action: 'cancel', reason: note })}
         >
-          주문 취소
+          주문 취소·환불
         </button>
-        <button
-          type="button"
-          className="admin-btn admin-btn--primary"
-          disabled={!trackingNo}
-          title={!trackingNo ? '송장번호를 입력하세요.' : undefined}
-          onClick={() =>
-            onUpdate(
-              order.id,
-              { status: 'shipping', trackingNo, delayDays: undefined, adminNote: '판매자 대신 발송 처리' },
-              `${order.id} 발송 처리했습니다. (송장 ${trackingNo})`,
-            )
-          }
-        >
-          발송 처리
-        </button>
+        {order.status !== 'pending' && (
+          <button
+            type="button"
+            className="admin-btn admin-btn--primary"
+            disabled={!trackingNo || saving}
+            title={!trackingNo ? '송장번호를 입력하세요.' : undefined}
+            onClick={() => onRun(order.id, { action: 'ship', carrier: carrier.trim(), trackingNo })}
+          >
+            발송 처리
+          </button>
+        )}
       </>
     )
   }
@@ -342,9 +393,8 @@ function OrderActions({ order, memo, refund, tracking, onUpdate }) {
       <button
         type="button"
         className="admin-btn admin-btn--primary"
-        onClick={() =>
-          onUpdate(order.id, { status: 'delivered', adminNote: '판매자 대신 배송 완료 처리' }, `${order.id} 배송 완료 처리했습니다.`)
-        }
+        disabled={saving}
+        onClick={() => onRun(order.id, { action: 'deliver' })}
       >
         배송 완료 처리
       </button>

@@ -45,6 +45,13 @@ export const STATUS = {
     refunded: ['환불 완료', 'gray'],
     cancelled: ['취소', 'gray'],
   },
+  payment: {
+    ready: ['결제 대기', 'orange'],
+    paid: ['결제 완료', 'green'],
+    partial_cancelled: ['부분 취소', 'blue'],
+    cancelled: ['전액 취소', 'gray'],
+    failed: ['실패', 'red'],
+  },
   settlement: {
     scheduled: ['지급 예정', 'blue'],
     paid: ['지급 완료', 'green'],

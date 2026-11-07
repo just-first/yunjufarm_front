@@ -1,0 +1,622 @@
+import 'server-only'
+import { db, must } from '@/lib/db/supabase.js'
+import { TossError } from '@/lib/payments/toss.js'
+import { cancelTossPayment, loadGroup, releaseOrders } from '@/lib/shop/orders.js'
+import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
+
+// 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
+// 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
+//
+// 주문 관리의 한 줄 = 판매자 주문(orders) 한 건. 한 번 결제(order_groups)에 판매자가 여럿이면 여러 줄입니다.
+// 결제 시도도 하지 않고 떠난 주문(pending + 유효한 결제 없음)은 보이지 않습니다.
+
+const fail = (error, status = 400) => ({ error, status })
+const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const DAY = 86_400_000
+
+/** KST 'YYYY-MM-DD HH:mm' */
+const kst = (iso) => (iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) : null)
+/** KST 'YYYY-MM-DD' */
+const kstDay = (date) => new Date(date).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+/** KST 날짜 'YYYY-MM-DD'의 그날 끝(다음 날 0시, KST) */
+const kstDayEnd = (day) => new Date(new Date(`${day}T00:00:00+09:00`).getTime() + DAY)
+
+const doneRefunds = (o) => (o.refunds ?? []).filter((r) => r.status === 'done').reduce((s, r) => s + r.amount, 0)
+const orderTotal = (o) => o.amount + o.shipping_fee
+
+async function nameMap(table, key, col, ids) {
+  const unique = [...new Set(ids.filter(Boolean))]
+  if (!unique.length) return {}
+  const rows = []
+  for (let i = 0; i < unique.length; i += 200) {
+    rows.push(...must(await db().from(table).select(`${key}, ${col}`).in(key, unique.slice(i, i + 200))))
+  }
+  return Object.fromEntries(rows.map((r) => [r[key], r[col]]))
+}
+
+// ---------------------------------------------------------------------------
+// 주문 관리
+// ---------------------------------------------------------------------------
+
+const ORDER_SELECT =
+  '*, order_items(product_name, option_label, qty, unit_price), shipments(*), refunds(*), disputes(*), ' +
+  'order_groups!inner(id, buyer_id, ordered_at, payments(*))'
+
+const KIND_LABEL = { cancel: '취소', refund: '환불', exchange: '교환' }
+
+function toAdminOrder(o, { buyers, sellers, now }) {
+  const payment = currentPayment(o.order_groups.payments)
+  const shipment = [...(o.shipments ?? [])].sort((a, b) => ((a.shipped_at ?? '') < (b.shipped_at ?? '') ? 1 : -1))[0]
+  const refunds = [...(o.refunds ?? [])].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  const requested = refunds.find((r) => r.status === 'requested')
+  const dispute = [...(o.disputes ?? [])].sort((a, b) => (a.opened_at < b.opened_at ? 1 : -1))[0]
+  const refunded = doneRefunds(o)
+  const lastHandled = refunds.find((r) => r.status === 'done' || r.status === 'rejected')
+  const startedAt = payment?.paid_at ?? o.created_at
+  const waiting = o.status === 'paid' || o.status === 'preparing'
+
+  return {
+    id: o.id,
+    groupId: o.group_id,
+    orderedAt: kst(o.order_groups.ordered_at),
+    memberName: buyers[o.order_groups.buyer_id] ?? '-',
+    sellerName: sellers[o.seller_id] ?? '-',
+    itemsLabel: (o.order_items ?? []).map((i) => `${i.product_name}${i.option_label ? ` ${i.option_label}` : ''} ×${i.qty}`).join(', '),
+    amount: o.amount,
+    shippingFee: o.shipping_fee,
+    total: orderTotal(o),
+    status: o.status,
+    payment: payment
+      ? {
+          method: payment.raw?.easyPay?.provider ?? METHOD_LABEL[payment.method] ?? payment.raw?.method ?? '-',
+          status: payment.status,
+          isVbank: payment.method === 'vbank',
+          receiptUrl: payment.receipt_url,
+        }
+      : null,
+    trackingNo: shipment?.tracking_no ? `${shipment.carrier ?? ''} ${shipment.tracking_no}`.trim() : null,
+    refundedAmount: refunded || null,
+    refundable: Math.max(0, orderTotal(o) - refunded),
+    adminNote: lastHandled
+      ? lastHandled.status === 'rejected'
+        ? `환불 거절 · ${lastHandled.reject_reason ?? ''}`
+        : `${KIND_LABEL[lastHandled.kind] ?? '환불'} ${lastHandled.amount.toLocaleString('ko-KR')}원 · ${lastHandled.reason ?? ''}`
+      : null,
+    delayDays: waiting ? Math.floor((now - new Date(startedAt).getTime()) / DAY) : 0,
+    // 반품 신청(refunds requested) 또는 분쟁(disputes)
+    dispute:
+      dispute && dispute.status !== 'resolved'
+        ? {
+            reason: dispute.reason,
+            openedAt: kst(dispute.opened_at),
+            requestedAmount: dispute.requested_amount ?? orderTotal(o) - refunded,
+            buyerClaim: dispute.buyer_claim,
+            sellerClaim: dispute.seller_claim,
+          }
+        : requested
+          ? {
+              reason: requested.reason ?? '반품 신청',
+              openedAt: kst(requested.created_at),
+              requestedAmount: Math.min(requested.amount, orderTotal(o) - refunded),
+              buyerClaim: requested.reason,
+              sellerClaim: null,
+            }
+          : null,
+  }
+}
+
+const shown = (o) => o.status !== 'pending' || o.order_groups.payments.some((p) => p.status === 'ready' || p.status === 'paid')
+
+async function mapOrders(rows) {
+  const [buyers, sellers] = await Promise.all([
+    nameMap('profiles', 'id', 'name', rows.map((o) => o.order_groups.buyer_id)),
+    nameMap('seller_profiles', 'user_id', 'shop_name', rows.map((o) => o.seller_id)),
+  ])
+  const now = Date.now()
+  return rows.map((o) => toAdminOrder(o, { buyers, sellers, now }))
+}
+
+export async function listAdminOrders() {
+  const rows = must(await db().from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(500))
+  return mapOrders(rows.filter(shown))
+}
+
+async function loadAdminOrder(id) {
+  const row = must(await db().from('orders').select(ORDER_SELECT).eq('id', id).maybeSingle())
+  return row ? (await mapOrders([row]))[0] : null
+}
+
+/**
+ * 관리자 주문 처리
+ *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 중 (판매자 대신 발송)
+ *   deliver                           배송 중 → 배송 완료
+ *   cancel  { reason }                보내기 전 주문 취소 + 이 판매자 몫만 토스 부분 취소, 재고 복구
+ *   refund  { amount, note }          반품·분쟁 환불(전액·부분). 전액이면 '취소', 부분이면 '배송 완료'로 닫습니다
+ *   reject  { note }                  반품·분쟁 거절 → '배송 완료'
+ * @returns {Promise<{ item: object, message: string } | { error: string, status: number }>}
+ */
+export async function adminOrderAction(id, body, adminId) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return fail('주문을 찾을 수 없습니다.', 404)
+  const order = must(await db().from('orders').select('*, refunds(*), disputes(*)').eq('id', id).maybeSingle())
+  if (!order) return fail('주문을 찾을 수 없습니다.', 404)
+  const now = new Date().toISOString()
+  let message
+
+  switch (body?.action) {
+    case 'ship': {
+      const trackingNo = clean(body.trackingNo, 50)
+      const carrier = clean(body.carrier, 30) || null
+      if (!trackingNo) return fail('송장번호를 입력하세요.')
+      if (!['paid', 'preparing'].includes(order.status)) return fail('결제 완료·준비 중인 주문만 발송 처리할 수 있습니다.', 409)
+      must(await db().from('orders').update({ status: 'shipping' }).eq('id', id).in('status', ['paid', 'preparing']))
+      must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now }))
+      message = `발송 처리했습니다. (송장 ${trackingNo})`
+      break
+    }
+    case 'deliver': {
+      if (order.status !== 'shipping') return fail('배송 중인 주문만 배송 완료 처리할 수 있습니다.', 409)
+      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id).eq('status', 'shipping'))
+      must(await db().from('shipments').update({ delivered_at: now }).eq('order_id', id).is('delivered_at', null))
+      message = '배송 완료 처리했습니다.'
+      break
+    }
+    case 'cancel': {
+      const reason = clean(body.reason, 200)
+      if (!reason) return fail('취소 사유를 입력하세요.')
+      const result = await cancelBeforeShipping(order, reason, adminId)
+      if (result.error) return result
+      message = result.message
+      break
+    }
+    case 'refund': {
+      const result = await refundAfterShipping(order, body, adminId)
+      if (result.error) return result
+      message = result.message
+      break
+    }
+    case 'reject': {
+      const note = clean(body.note, 500)
+      if (!note) return fail('거절 사유를 입력하세요.')
+      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
+      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'rejected', reject_reason: note, processed_by: adminId, processed_at: now })
+          .eq('order_id', id)
+          .eq('status', 'requested'),
+      )
+      must(
+        await db()
+          .from('disputes')
+          .update({ status: 'resolved', resolution: `환불 거절 · ${note}`, resolved_by: adminId, resolved_at: now })
+          .eq('order_id', id)
+          .neq('status', 'resolved'),
+      )
+      message = '환불 요청을 거절했습니다.'
+      break
+    }
+    default:
+      return fail('알 수 없는 처리입니다.')
+  }
+  return { item: await loadAdminOrder(id), message }
+}
+
+async function cancelBeforeShipping(order, reason, adminId) {
+  if (!['pending', 'paid', 'preparing'].includes(order.status)) return fail('보내기 전 주문만 취소할 수 있습니다.', 409)
+  const group = await loadGroup(order.group_id)
+  const payment = currentPayment(group.payments)
+  if (!payment || !['ready', 'paid', 'partial_cancelled'].includes(payment.status)) return fail('취소할 결제가 없습니다.', 409)
+  if (payment.method === 'vbank' && payment.status !== 'ready') {
+    return fail('입금된 가상계좌는 환불 계좌가 필요합니다. 토스페이먼츠 상점관리자에서 환불한 뒤 [결제·수익 관리]에서 다시 확인하세요.', 409)
+  }
+
+  // 입금 전 가상계좌는 부분 취소가 안 되므로 묶음 전체를 취소합니다.
+  const whole = payment.status === 'ready'
+  const targets = whole ? group.orders.filter((o) => o.status !== 'cancelled') : group.orders.filter((o) => o.id === order.id)
+  const amount = whole ? null : orderTotal(order)
+  try {
+    await cancelTossPayment(group, payment, { reason, amount, key: `admin-cancel-${order.id}` })
+  } catch (err) {
+    if (err instanceof TossError) return fail(`토스 취소 실패: ${err.message}`, 400)
+    throw err
+  }
+  await releaseOrders(group, targets.map((o) => o.id))
+  if (!whole) {
+    must(
+      await db().from('refunds').insert({
+        order_id: order.id,
+        payment_id: payment.id,
+        amount: orderTotal(order),
+        reason,
+        kind: 'cancel',
+        status: 'done',
+        requested_by: adminId,
+        processed_by: adminId,
+        processed_at: new Date().toISOString(),
+      }),
+    )
+  }
+  return {
+    message: whole
+      ? `입금 전 가상계좌라 같은 결제의 주문 ${targets.length}건을 모두 취소했습니다.`
+      : `주문을 취소하고 ${orderTotal(order).toLocaleString('ko-KR')}원을 환불했습니다.`,
+  }
+}
+
+async function refundAfterShipping(order, body, adminId) {
+  if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문만 환불할 수 있습니다.', 409)
+  const remaining = orderTotal(order) - doneRefunds(order)
+  const amount = Number(body.amount)
+  if (!Number.isInteger(amount) || amount < 1 || amount > remaining) {
+    return fail(`환불 금액은 1원 이상 ${remaining.toLocaleString('ko-KR')}원 이하로 입력하세요.`)
+  }
+  const group = await loadGroup(order.group_id)
+  const payment = currentPayment(group.payments)
+  if (!payment || !['paid', 'partial_cancelled'].includes(payment.status)) return fail('환불할 결제가 없습니다.', 409)
+  if (payment.method === 'vbank') {
+    return fail('가상계좌 결제는 환불 계좌가 필요합니다. 토스페이먼츠 상점관리자에서 환불한 뒤 [결제·수익 관리]에서 다시 확인하세요.', 409)
+  }
+  if (payment.balance_amount != null && amount > payment.balance_amount) return fail('남은 결제 금액보다 많이 환불할 수 없습니다.')
+
+  const note = clean(body.note, 500)
+  const requested = (order.refunds ?? []).filter((r) => r.status === 'requested')
+  const reason = note || requested[0]?.reason || '반품 환불'
+  const done = doneRefunds(order)
+  try {
+    await cancelTossPayment(group, payment, { reason, amount, key: `admin-refund-${order.id}-${done}-${amount}` })
+  } catch (err) {
+    if (err instanceof TossError) return fail(`토스 환불 실패: ${err.message}`, 400)
+    throw err
+  }
+
+  const now = new Date().toISOString()
+  const full = amount === remaining
+  must(await db().from('orders').update({ status: full ? 'cancelled' : 'delivered' }).eq('id', order.id))
+  const processed = { status: 'done', amount, processed_by: adminId, processed_at: now }
+  if (requested.length) {
+    // 가장 최근 신청을 처리한 것으로 남기고, 나머지 신청은 함께 닫습니다.
+    const [latest, ...rest] = [...requested].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    must(await db().from('refunds').update({ ...processed, ...(note && { reason: `${latest.reason ?? ''} · ${note}` }) }).eq('id', latest.id))
+    if (rest.length) {
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'rejected', reject_reason: '같은 주문의 다른 신청으로 처리됨', processed_by: adminId, processed_at: now })
+          .in('id', rest.map((r) => r.id)),
+      )
+    }
+  } else {
+    must(
+      await db()
+        .from('refunds')
+        .insert({ order_id: order.id, payment_id: payment.id, reason, kind: 'refund', requested_by: adminId, ...processed }),
+    )
+  }
+  must(
+    await db()
+      .from('disputes')
+      .update({
+        status: 'resolved',
+        resolution: `${full ? '전액' : '부분'} 환불 ${amount.toLocaleString('ko-KR')}원${note ? ` · ${note}` : ''}`,
+        resolved_by: adminId,
+        resolved_at: now,
+      })
+      .eq('order_id', order.id)
+      .neq('status', 'resolved'),
+  )
+  return { message: `${amount.toLocaleString('ko-KR')}원 ${full ? '전액' : '부분'} 환불했습니다.` }
+}
+
+// ---------------------------------------------------------------------------
+// 결제·수익 관리
+// ---------------------------------------------------------------------------
+
+export async function listAdminPayments() {
+  const rows = must(
+    await db()
+      .from('payments')
+      .select('*, order_groups(id, buyer_id, total_amount, ordered_at)')
+      .order('created_at', { ascending: false })
+      .limit(500),
+  )
+  const buyers = await nameMap('profiles', 'id', 'name', rows.map((p) => p.order_groups?.buyer_id))
+  return rows.map((p) => {
+    const raw = p.raw ?? {}
+    const balance = p.balance_amount ?? (p.status === 'paid' ? p.amount : 0)
+    return {
+      id: p.id,
+      groupId: p.group_id,
+      buyerName: buyers[p.order_groups?.buyer_id] ?? '-',
+      method: raw.easyPay?.provider ? `간편결제 · ${raw.easyPay.provider}` : (METHOD_LABEL[p.method] ?? raw.method ?? '-'),
+      amount: p.amount,
+      balance: ['paid', 'partial_cancelled'].includes(p.status) ? balance : 0,
+      refunded: ['paid', 'partial_cancelled', 'cancelled'].includes(p.status) && p.paid_at ? p.amount - balance : 0,
+      status: p.status,
+      createdAt: kst(p.created_at),
+      paidAt: kst(p.paid_at),
+      cancelledAt: kst(p.cancelled_at),
+      receiptUrl: p.receipt_url,
+      paymentKey: p.provider_tx_id,
+      failReason: p.status === 'failed' ? (raw.message ?? raw.failure?.message ?? null) : null,
+      vbank: raw.virtualAccount
+        ? { account: raw.virtualAccount.accountNumber, dueDate: kst(raw.virtualAccount.dueDate) }
+        : null,
+    }
+  })
+}
+
+// ---------------------------------------------------------------------------
+// 매출·수익 통계 (대시보드 + 결제·수익 관리)
+// ---------------------------------------------------------------------------
+
+/**
+ * 매출 = 결제된 판매자 주문 금액(상품+배송비), 환불 = 처리 완료된 환불·취소 금액.
+ * 수수료 수익 = (매출 - 환불) × 판매자 수수료율. 정산 금액과 같은 계산입니다.
+ * 결제 전 주문, 입금 전에 취소된 가상계좌 주문은 빠집니다.
+ */
+async function salesRows(since) {
+  const rows = must(
+    await db()
+      .from('orders')
+      .select('id, seller_id, amount, shipping_fee, status, created_at, refunds(amount, status), order_items(product_id, product_name, qty)')
+      .gte('created_at', since.toISOString())
+      .neq('status', 'pending')
+      .limit(10000),
+  )
+  return rows
+    .map((o) => ({ ...o, gross: orderTotal(o), refunded: Math.min(orderTotal(o), doneRefunds(o)) }))
+    .filter((o) => o.status !== 'cancelled' || o.refunded > 0)
+}
+
+const monthKey = (iso) => kstDay(iso).slice(0, 7)
+
+export async function getRevenueStats() {
+  const now = new Date()
+  const thisMonth = kstDay(now).slice(0, 7)
+  const [y, m] = thisMonth.split('-').map(Number)
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (5 - i), 1))
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+  })
+  const since = new Date(`${months[0]}-01T00:00:00+09:00`)
+  // 주간 통계용 8주 전부터와 비교해 더 이른 쪽부터 읽습니다.
+  const weekStart = startOfWeekKst(now)
+  const eightWeeks = new Date(weekStart.getTime() - 7 * 7 * DAY)
+  const from = eightWeeks < since ? eightWeeks : since
+
+  const [rows, rates, paidOut] = await Promise.all([
+    salesRows(from),
+    db()
+      .from('seller_profiles')
+      .select('user_id, shop_name, commission_rate')
+      .then((r) => must(r)),
+    db()
+      .from('settlements')
+      .select('payout_amount, paid_at')
+      .eq('status', 'paid')
+      .gte('paid_at', since.toISOString())
+      .then((r) => must(r)),
+  ])
+  const rate = Object.fromEntries(rates.map((s) => [s.user_id, Number(s.commission_rate ?? 10)]))
+  const shop = Object.fromEntries(rates.map((s) => [s.user_id, s.shop_name]))
+  const commissionOf = (o) => Math.round(((o.gross - o.refunded) * (rate[o.seller_id] ?? 10)) / 100)
+
+  const monthly = months.map((month) => {
+    const list = rows.filter((o) => monthKey(o.created_at) === month)
+    const gross = list.reduce((s, o) => s + o.gross, 0)
+    const refunds = list.reduce((s, o) => s + o.refunded, 0)
+    return {
+      month,
+      orders: list.length,
+      gross,
+      refunds,
+      net: gross - refunds,
+      commission: list.reduce((s, o) => s + commissionOf(o), 0),
+      paidOut: paidOut.filter((p) => monthKey(p.paid_at) === month).reduce((s, p) => s + p.payout_amount, 0),
+    }
+  })
+
+  const weekly = Array.from({ length: 8 }, (_, i) => {
+    const start = new Date(weekStart.getTime() - (7 - i) * 7 * DAY)
+    const end = new Date(start.getTime() + 7 * DAY)
+    const amount = rows
+      .filter((o) => new Date(o.created_at) >= start && new Date(o.created_at) < end)
+      .reduce((s, o) => s + o.gross - o.refunded, 0)
+    return { label: `${kstDay(start).slice(5).replace('-', '/')}~`, amount }
+  })
+
+  const monthRows = rows.filter((o) => monthKey(o.created_at) === thisMonth)
+  const bySellerMap = {}
+  for (const o of monthRows) bySellerMap[o.seller_id] = (bySellerMap[o.seller_id] ?? 0) + o.gross - o.refunded
+  const bySeller = Object.entries(bySellerMap)
+    .map(([id, amount]) => ({ name: shop[id] ?? '-', amount }))
+    .sort((a, b) => b.amount - a.amount)
+
+  const d30 = now.getTime() - 30 * DAY
+  const sold = {}
+  for (const o of rows) {
+    if (o.status === 'cancelled' || new Date(o.created_at).getTime() < d30) continue
+    for (const it of o.order_items ?? []) {
+      const key = it.product_id ?? it.product_name
+      sold[key] ??= { id: key, name: it.product_name, sellerName: shop[o.seller_id] ?? '-', sold30d: 0 }
+      sold[key].sold30d += it.qty
+    }
+  }
+  const topProducts = Object.values(sold)
+    .sort((a, b) => b.sold30d - a.sold30d)
+    .slice(0, 5)
+
+  return { monthly, weekly, bySeller, topProducts, thisMonth: monthly[monthly.length - 1] }
+}
+
+/** 이번 주 월요일 0시(KST) */
+function startOfWeekKst(now) {
+  const today = new Date(`${kstDay(now)}T00:00:00+09:00`)
+  const dow = new Date(today.getTime() + 9 * 3600_000).getUTCDay() // 0=일
+  return new Date(today.getTime() - ((dow + 6) % 7) * DAY)
+}
+
+// ---------------------------------------------------------------------------
+// 정산 관리
+// ---------------------------------------------------------------------------
+
+const maskAccount = (v) => (v ? `${'*'.repeat(Math.max(0, String(v).length - 4))}${String(v).slice(-4)}` : '')
+
+function toSettlement(s) {
+  const p = s.seller_profiles ?? {}
+  const net = s.sales - s.refunds
+  return {
+    id: s.id,
+    sellerId: s.seller_id,
+    sellerName: p.shop_name ?? '-',
+    period: `${s.period_start} ~ ${s.period_end}`,
+    periodEnd: s.period_end,
+    sales: s.sales,
+    refunds: s.refunds,
+    net,
+    commissionRate: Number(s.commission_rate),
+    commission: s.commission,
+    payout: s.payout_amount,
+    payoutDate: s.payout_date,
+    paidAt: s.paid_at ? kst(s.paid_at) : null,
+    status: s.status,
+    holdReason: s.hold_reason,
+    bank: p.settlement_bank ? `${p.settlement_bank} ${maskAccount(p.settlement_account)} (${p.settlement_holder ?? '-'})` : '등록 안 됨',
+    itemCount: s.settlement_items?.[0]?.count ?? 0,
+  }
+}
+
+const SETTLEMENT_SELECT =
+  '*, seller_profiles(shop_name, settlement_bank, settlement_account, settlement_holder), settlement_items(count)'
+
+export async function listSettlements() {
+  const rows = must(await db().from('settlements').select(SETTLEMENT_SELECT).order('period_end', { ascending: false }).limit(500))
+  return rows.map(toSettlement)
+}
+
+/**
+ * 정산 만들기: periodEnd(KST 날짜)까지 배송 완료·구매 확정된 주문 중 아직 정산에 안 들어간 것을
+ * 판매자별로 묶어 '지급 예정' 정산을 만듭니다. 지급 예정일 = 기간 끝 + 7일.
+ * @returns {Promise<{ created: number, items: object[] } | { error: string, status: number }>}
+ */
+export async function generateSettlements(periodEnd) {
+  if (typeof periodEnd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd) || Number.isNaN(Date.parse(periodEnd))) {
+    return fail('정산 기간 끝 날짜를 확인하세요.')
+  }
+  if (periodEnd >= kstDay(new Date())) return fail('정산 기간은 어제까지만 정할 수 있습니다.')
+
+  const orders = must(
+    await db()
+      .from('orders')
+      .select('id, seller_id, amount, shipping_fee, created_at, refunds(amount, status)')
+      .in('status', ['delivered', 'confirmed'])
+      .lt('created_at', kstDayEnd(periodEnd).toISOString())
+      .limit(10000),
+  )
+  if (!orders.length) return { created: 0, items: [] }
+
+  const settled = new Set()
+  for (let i = 0; i < orders.length; i += 200) {
+    const ids = orders.slice(i, i + 200).map((o) => o.id)
+    for (const r of must(await db().from('settlement_items').select('order_id').in('order_id', ids))) settled.add(r.order_id)
+  }
+  const pending = orders.filter((o) => !settled.has(o.id))
+  if (!pending.length) return { created: 0, items: [] }
+
+  const sellerIds = [...new Set(pending.map((o) => o.seller_id))]
+  const profiles = must(await db().from('seller_profiles').select('user_id, commission_rate').in('user_id', sellerIds))
+  const rate = Object.fromEntries(profiles.map((p) => [p.user_id, Number(p.commission_rate ?? 10)]))
+  const payoutDate = kstDay(new Date(new Date(`${periodEnd}T00:00:00+09:00`).getTime() + 7 * DAY))
+
+  const createdIds = []
+  for (const sellerId of sellerIds) {
+    const list = pending.filter((o) => o.seller_id === sellerId)
+    const r = rate[sellerId] ?? 10
+    const lines = list.map((o) => {
+      const amount = orderTotal(o) - Math.min(orderTotal(o), doneRefunds(o))
+      return { order: o, amount, commission: Math.round((amount * r) / 100) }
+    })
+    const sales = list.reduce((s, o) => s + orderTotal(o), 0)
+    const refunds = list.reduce((s, o) => s + Math.min(orderTotal(o), doneRefunds(o)), 0)
+    const commission = lines.reduce((s, l) => s + l.commission, 0)
+    const settlement = must(
+      await db()
+        .from('settlements')
+        .insert({
+          seller_id: sellerId,
+          period_start: list.map((o) => kstDay(o.created_at)).sort()[0],
+          period_end: periodEnd,
+          sales,
+          refunds,
+          commission_rate: r,
+          commission,
+          pg_fee: 0,
+          payout_amount: sales - refunds - commission,
+          status: 'scheduled',
+          payout_date: payoutDate,
+        })
+        .select('id')
+        .single(),
+    )
+    const { error } = await db()
+      .from('settlement_items')
+      .insert(lines.map((l) => ({ settlement_id: settlement.id, order_id: l.order.id, amount: l.amount, commission: l.commission, pg_fee: 0 })))
+    if (error) {
+      await db().from('settlements').delete().eq('id', settlement.id)
+      throw new Error(`Supabase: ${error.message}`)
+    }
+    createdIds.push(settlement.id)
+  }
+  const rows = must(await db().from('settlements').select(SETTLEMENT_SELECT).in('id', createdIds))
+  return { created: createdIds.length, items: rows.map(toSettlement) }
+}
+
+/**
+ * 정산 상태 바꾸기
+ *   hold { reason }  지급 예정 → 보류
+ *   release          보류 → 지급 예정
+ *   pay              지급 예정 → 지급 완료 (판매자 계좌로 직접 송금한 뒤)
+ */
+export async function settlementAction(ids, action, reason) {
+  const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200)
+  if (!list.length) return fail('정산을 선택하세요.')
+  const plans = {
+    hold: { from: 'scheduled', patch: { status: 'held', hold_reason: clean(reason, 300) } },
+    release: { from: 'held', patch: { status: 'scheduled', hold_reason: null } },
+    pay: { from: 'scheduled', patch: { status: 'paid', paid_at: new Date().toISOString() } },
+  }
+  const plan = plans[action]
+  if (!plan) return fail('알 수 없는 처리입니다.')
+  if (action === 'hold' && !plan.patch.hold_reason) return fail('보류 사유를 입력하세요.')
+
+  const changed = must(
+    await db().from('settlements').update(plan.patch).in('id', list).eq('status', plan.from).select('id'),
+  ).map((r) => r.id)
+  if (!changed.length) return fail('이미 처리된 정산입니다. 새로고침해 주세요.', 409)
+  const rows = must(await db().from('settlements').select(SETTLEMENT_SELECT).in('id', changed))
+  return { items: rows.map(toSettlement) }
+}
+
+// ---------------------------------------------------------------------------
+// 대시보드 '처리할 일' 건수
+// ---------------------------------------------------------------------------
+
+export async function countRefundDisputes() {
+  const { count, error } = await db()
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['refund_requested', 'disputed'])
+  if (error) throw new Error(`Supabase: ${error.message}`)
+  return count ?? 0
+}
+
+export async function countUnshipped(days) {
+  const { count, error } = await db()
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['paid', 'preparing'])
+    .lt('created_at', new Date(Date.now() - days * DAY).toISOString())
+  if (error) throw new Error(`Supabase: ${error.message}`)
+  return count ?? 0
+}

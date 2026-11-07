@@ -13,11 +13,16 @@ export default function DashboardStats({ stats }) {
       </div>
       <div>
         <h3 className="dash-subhead">판매자별 이번 달 매출</h3>
-        <BarList items={stats.bySeller.map((s) => ({ label: s.name, value: s.amount }))} format={won} />
+        {stats.bySeller.length ? (
+          <BarList items={stats.bySeller.map((s) => ({ label: s.name, value: s.amount }))} format={won} />
+        ) : (
+          <p className="admin-panel__note">이번 달 결제된 주문이 아직 없습니다.</p>
+        )}
       </div>
       <div>
         <h3 className="dash-subhead">인기 상품 TOP 5 (최근 30일)</h3>
-        <div className="admin-table-wrap">
+        {stats.topProducts.length === 0 && <p className="admin-panel__note">최근 30일 판매가 아직 없습니다.</p>}
+        <div className="admin-table-wrap" hidden={!stats.topProducts.length}>
           <table className="admin-table">
             <thead>
               <tr>

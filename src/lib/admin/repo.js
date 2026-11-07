@@ -4,7 +4,6 @@ import { listCachedAnswers } from '@/lib/ai/support/faqStore.js'
 import { listLatestPolicies } from '@/lib/content/policies.js'
 import { POLICY_DOCS } from '@/data/policies.js'
 import { listContent, listSurveys } from './content.js'
-import * as db from './mock/data.js'
 import { countMissingMarketPrices, countPendingReports, listAdminProducts, listReports } from './products.js'
 import { countPendingSellers, listAdminSellers } from './sellers.js'
 import { listAdminMembers } from './members.js'
@@ -12,16 +11,14 @@ import { listKnowledge, listQuickButtons } from './chatbot.js'
 import { getAdminSettings } from './settings.js'
 import { builtInWords, listBannedWords } from './bannedWords.js'
 import { getAiUsageReport } from './aiUsage.js'
+import { countRefundDisputes, countUnshipped, getRevenueStats, listAdminOrders, listAdminPayments, listSettlements } from './orders.js'
 import { getAlertRules } from '@/lib/settings/site.js'
 import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiries.js'
 
-// 관리자 화면이 데이터를 가져오는 곳입니다.
-// 지금은 목데이터(mock/data.js)를 돌려주고, DB를 붙이면 각 함수 안쪽만 실제 조회로 바꿉니다.
-// 화면 쪽은 이 함수들만 사용하므로 수정할 필요가 없습니다.
+// 관리자 화면이 데이터를 가져오는 곳입니다. 모두 실제 DB를 읽습니다.
+// 화면 쪽은 이 함수들만 사용합니다.
 
-const sellerName = (id) => db.sellers.find((s) => s.id === id)?.name ?? '-'
-const memberName = (id) => db.members.find((m) => m.id === id)?.name ?? '-'
-const productName = (id) => db.products.find((p) => p.id === id)?.name ?? id
+const dbMessage = (error) => error.message.replace(/^Supabase: /, '')
 
 // 판매자 관리: DB(seller_profiles)를 읽습니다. (sellers.js)
 export async function getSellers() {
@@ -44,24 +41,34 @@ export async function getProductAdmin() {
   }
 }
 
-// 매출 통계는 아직 목데이터라 목데이터 상품을 씁니다.
-const mockProducts = () => db.products.map((p) => ({ ...p, sellerName: sellerName(p.sellerId) }))
-
+// 주문·결제·정산: DB(orders · payments · settlements)와 토스 API. (orders.js)
 export async function getOrders() {
-  return db.orders.map((o) => ({
-    ...o,
-    memberName: memberName(o.memberId),
-    sellerName: sellerName(o.sellerId),
-    itemsLabel: o.items.map((i) => `${productName(i.productId)} ×${i.qty}`).join(', '),
-  }))
+  try {
+    const [orders, rules] = await Promise.all([listAdminOrders(), getAlertRules()])
+    return { orders, delayAlertDays: rules.unshippedAlertDays, dbError: null }
+  } catch (error) {
+    console.error('[admin] 주문 데이터를 읽지 못했습니다', error.message)
+    return { orders: [], delayAlertDays: 3, dbError: dbMessage(error) }
+  }
+}
+
+export async function getPayments() {
+  try {
+    const [payments, revenue] = await Promise.all([listAdminPayments(), getRevenueStats()])
+    return { payments, revenue, dbError: null }
+  } catch (error) {
+    console.error('[admin] 결제 데이터를 읽지 못했습니다', error.message)
+    return { payments: [], revenue: null, dbError: dbMessage(error) }
+  }
 }
 
 export async function getSettlements() {
-  return db.settlements.map((s) => {
-    const net = s.sales - s.refunds
-    const commission = Math.round((net * s.commissionRate) / 100)
-    return { ...s, sellerName: sellerName(s.sellerId), net, commission, payout: net - commission }
-  })
+  try {
+    return { settlements: await listSettlements(), dbError: null }
+  } catch (error) {
+    console.error('[admin] 정산 데이터를 읽지 못했습니다', error.message)
+    return { settlements: [], dbError: dbMessage(error) }
+  }
 }
 
 // 문의는 DB(inquiries · inquiry_messages)를 읽습니다. 못 읽어도 화면은 열고 dbError로 알려줍니다.
@@ -198,16 +205,23 @@ export async function getAiUsage() {
   }
 }
 
+// 대시보드 통계: 매출은 실제 주문(orders.js getRevenueStats), 설문은 실제 응답입니다.
 export async function getSalesStats() {
-  const products = mockProducts()
-  const settlements = await getSettlements()
-  const bySeller = db.sellers
-    .filter((s) => s.status === 'active' || s.status === 'suspended')
-    .map((s) => ({ name: s.name, amount: s.monthSales }))
-    .sort((a, b) => b.amount - a.amount)
-  const topProducts = [...products].sort((a, b) => b.sold30d - a.sold30d).slice(0, 5)
-  const survey = await getDashboardSurvey()
-  return { weekly: db.salesStats.weekly, bySeller, topProducts, survey, settlements }
+  const [revenue, survey] = await Promise.all([
+    getRevenueStats().catch((error) => {
+      console.error('[admin] 매출 통계를 읽지 못했습니다', error.message)
+      return null
+    }),
+    getDashboardSurvey(),
+  ])
+  return {
+    weekly: revenue?.weekly ?? [],
+    bySeller: revenue?.bySeller ?? [],
+    topProducts: revenue?.topProducts ?? [],
+    thisMonth: revenue?.thisMonth ?? null,
+    survey,
+    failed: !revenue,
+  }
 }
 
 // 대시보드 설문 응답: 진행 중인 설문 중 첫 번째의 실제 응답 수(DB). 없거나 못 읽으면 null.
@@ -225,12 +239,12 @@ async function getDashboardSurvey() {
 
 export const alertCounts = {
   sellerApplications: countPendingSellers,
-  refundDisputes: async () => db.orders.filter((o) => o.status === 'disputed' || o.status === 'refund_requested').length,
+  refundDisputes: countRefundDisputes,
   reports: countPendingReports,
   sellerDelays: async () => {
     const rules = await getAlertRules()
     const lateReplies = await countLateSellerInquiries(rules.unansweredAlertDays * 24).catch(() => 0)
-    const unshipped = db.orders.filter((o) => (o.delayDays ?? 0) >= rules.unshippedAlertDays).length
+    const unshipped = await countUnshipped(rules.unshippedAlertDays)
     return lateReplies + unshipped
   },
   priceCrawlFailures: countMissingMarketPrices,

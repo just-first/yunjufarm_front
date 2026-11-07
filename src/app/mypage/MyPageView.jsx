@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
-import { CLAIM_STATUSES, readOrders, updateOrder } from '@/components/orders.js'
+import { CLAIM_STATUSES, orderApi } from '@/components/orders.js'
 import OrderList from './OrderList.jsx'
 import DeliveryList from './DeliveryList.jsx'
 import WishTab from './WishTab.jsx'
@@ -21,10 +21,7 @@ const TABS = [
   { id: 'inquiries', label: '문의' },
 ]
 
-// 주문은 아직 이 브라우저에 저장합니다(주문·결제를 서버로 옮길 때 바뀝니다). 찜·후기·문의는 서버에 있습니다.
-const LOCAL_TABS = ['orders', 'delivery', 'claims']
-
-const nowIso = () => new Date().toISOString()
+// 주문·찜·후기·문의 모두 서버(DB)에 있습니다. 주문 API: src/app/api/orders
 const currentTime = () => new Date()
 
 export default function MyPageView({ shipping }) {
@@ -32,16 +29,27 @@ export default function MyPageView({ shipping }) {
   const { wish, ready } = useCart()
   const [tab, setTab] = useState('orders')
   const [orders, setOrders] = useState(null)
+  const [loadError, setLoadError] = useState('')
   // 배송 예정일 계산 기준 시각. 서버 화면과 어긋나지 않게 화면이 뜬 뒤 정합니다.
   const [now, setNow] = useState(null)
 
-  // 주문은 브라우저 저장소에 있어서 화면이 뜬 뒤에 읽습니다. 주소 끝(#wish 등)으로 탭을 바로 열 수 있습니다.
+  // 주문은 화면이 뜬 뒤 서버에서 읽습니다. 주소 끝(#wish 등)으로 탭을 바로 열 수 있습니다.
   useEffect(() => {
+    let alive = true
+    orderApi('/api/orders')
+      .then((d) => alive && setOrders(d.orders))
+      .catch((e) => {
+        if (!alive) return
+        setLoadError(e.message)
+        setOrders([])
+      })
     // oxlint-disable-next-line react/set-state-in-effect
-    setOrders(readOrders())
     setNow(currentTime())
     const hash = window.location.hash.slice(1)
     if (TABS.some((t) => t.id === hash)) setTab(hash)
+    return () => {
+      alive = false
+    }
   }, [])
 
   const pick = (id) => {
@@ -49,14 +57,14 @@ export default function MyPageView({ shipping }) {
     window.history.replaceState(null, '', `#${id}`)
   }
 
-  // 취소는 바로 '취소 완료', 반품은 확인이 필요해 '반품 신청'으로 남깁니다.
-  const claim = (order, kind, reason) => {
-    setOrders(
-      updateOrder(order.id, {
-        status: kind === 'cancel' ? '취소 완료' : '반품 신청',
-        claim: { kind, reason, at: nowIso() },
-      }),
-    )
+  // 취소는 토스 결제까지 바로 취소('취소 완료'), 반품은 관리자 확인이 필요해 '반품 신청'으로 남깁니다.
+  // 실패하면 메시지를 던져 OrderList가 보여 줍니다.
+  const claim = async (order, kind, reason) => {
+    const { order: next } = await orderApi(`/api/orders/${encodeURIComponent(order.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action: kind, reason }),
+    })
+    setOrders((list) => list.map((o) => (o.id === next.id ? next : o)))
     pick('claims')
   }
 
@@ -107,7 +115,7 @@ export default function MyPageView({ shipping }) {
         </div>
 
         <div id="my-panel" role="tabpanel" aria-labelledby={`my-tab-${tab}`} className="mk-tabpanel">
-          {LOCAL_TABS.includes(tab) && <p className="mk-mock">주문 기능을 서버로 옮기기 전이라, 이 브라우저에서 한 주문만 보여요.</p>}
+          {loadError && ['orders', 'delivery', 'claims'].includes(tab) && <p className="mk-field__error" role="alert">{loadError}</p>}
 
           {tab === 'wish' ? (
             <WishTab />

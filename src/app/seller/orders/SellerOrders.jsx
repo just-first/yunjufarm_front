@@ -1,0 +1,334 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { formatPrice } from '@/data/products.js'
+
+// 생산자 센터 → 주문 확인.
+// 새 주문을 확인(상품 준비 중)하고, 송장을 넣어 발송 처리합니다. 품절 등으로 못 보내면 판매 취소(손님 결제 환불).
+// 반품·분쟁은 관리자가 처리합니다. (GET /api/seller/orders · PATCH /api/seller/orders/[id])
+
+const TABS = [
+  ['todo', '보낼 주문', (o) => o.status === 'paid' || o.status === 'preparing'],
+  ['shipping', '배송 중', (o) => o.status === 'shipping'],
+  ['done', '배송 완료', (o) => o.status === 'delivered' || o.status === 'confirmed'],
+  ['claims', '반품·취소', (o) => ['refund_requested', 'disputed', 'cancelled'].includes(o.status)],
+  ['all', '전체', () => true],
+]
+const DONE_STATUS = ['delivered', 'confirmed']
+const CARRIERS = ['CJ대한통운', '우체국택배', '한진택배', '롯데택배', '로젠택배', '경동택배']
+
+async function patch(id, body) {
+  const res = await fetch(`/api/seller/orders/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? '처리하지 못했어요.')
+  return data
+}
+
+export function SellerBar() {
+  return (
+    <div className="mk-studio__bar">
+      <div className="mk-wrap">
+        <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
+        <span className="mk-seller-nav">
+          <Link href="/seller">상품 올리기</Link>
+          <Link href="/seller/orders">주문 확인</Link>
+          <Link href="/seller/settlements">정산 내역</Link>
+          <Link href="/seller/inbox">문의·후기함</Link>
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export default function SellerOrders() {
+  const [orders, setOrders] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [tab, setTab] = useState('todo')
+  const [openId, setOpenId] = useState(null)
+  const [flash, setFlash] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    fetch('/api/seller/orders')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
+      .then((data) => alive && setOrders(data.orders))
+      .catch(() => alive && setFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const replace = (item, message) => {
+    setOrders((list) => list.map((o) => (o.id === item.id ? item : o)))
+    setFlash(message)
+  }
+
+  const filter = TABS.find(([id]) => id === tab)[2]
+  const visible = (orders ?? []).filter(filter)
+
+  return (
+    <div className="mk mk-studio">
+      <SellerBar />
+      <div className="mk-wrap mk-studio__layout">
+        <div className="mk-studio__main">
+          <section className="mk-panel">
+            <h1 className="mk-panel__title">주문 확인</h1>
+            <p className="mk-shop__hint">
+              결제가 끝난 주문만 보여요. 주문을 열어 송장번호를 넣고 [발송 처리]를 누르면 손님 화면에 배송 조회가 떠요.
+            </p>
+            {flash && (
+              <p className="mk-seller-flash" role="status">
+                {flash}
+              </p>
+            )}
+
+            <div className="mk-tabs" role="tablist">
+              {TABS.map(([id, label, fn]) => {
+                const count = (orders ?? []).filter(fn).length
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === id}
+                    className="mk-tab"
+                    onClick={() => {
+                      setTab(id)
+                      setOpenId(null)
+                    }}
+                  >
+                    {label}
+                    {orders && count > 0 && id !== 'all' && <span className="mk-tab__count">{count}</span>}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="mk-tabpanel">
+              {failed ? (
+                <p className="mk-empty">주문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
+              ) : !orders ? (
+                <p className="mk-empty">불러오고 있어요…</p>
+              ) : visible.length === 0 ? (
+                <p className="mk-empty">{tab === 'todo' ? '지금 보낼 주문이 없어요.' : '해당하는 주문이 없어요.'}</p>
+              ) : (
+                <ul className="mk-inquiries">
+                  {visible.map((o) => {
+                    const open = openId === o.id
+                    return (
+                      <li key={o.id} className="mk-panel mk-inquiries__item">
+                        <button
+                          type="button"
+                          className="mk-inquiries__row"
+                          aria-expanded={open}
+                          onClick={() => setOpenId(open ? null : o.id)}
+                        >
+                          <span className={`mk-inquiries__status ${DONE_STATUS.includes(o.status) ? 'is-done' : ''}`}>
+                            {o.statusLabel}
+                          </span>
+                          <span className="mk-inquiries__title">
+                            <strong>{o.items.map((i) => `${i.name}${i.option ? ` ${i.option}` : ''} ×${i.qty}`).join(', ')}</strong>
+                            <small>
+                              {o.groupId} · {o.receiver.name || '-'} · {o.orderedAt} · {formatPrice(o.total)}
+                            </small>
+                          </span>
+                        </button>
+                        {open && <OrderDetail order={o} onDone={replace} />}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function OrderDetail({ order: o, onDone }) {
+  const [carrier, setCarrier] = useState(o.shipment?.carrier ?? CARRIERS[0])
+  const [trackingNo, setTrackingNo] = useState(o.shipment?.trackingNo ?? '')
+  const [reason, setReason] = useState('')
+  const [canceling, setCanceling] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const run = async (body) => {
+    setBusy(true)
+    setError('')
+    try {
+      const { item, message } = await patch(o.id, body)
+      onDone(item, message)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toShip = o.status === 'paid' || o.status === 'preparing'
+
+  return (
+    <div className="mk-inquiries__detail">
+      <dl className="mk-dl">
+        {o.items.map((i) => (
+          <div key={i.id}>
+            <dt>
+              {i.name}
+              {i.option && ` · ${i.option}`} ×{i.qty}
+            </dt>
+            <dd>{formatPrice(i.price * i.qty)}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>배송비</dt>
+          <dd>{o.shippingFee ? formatPrice(o.shippingFee) : '무료'}</dd>
+        </div>
+        <div className="mk-summary__total">
+          <dt>합계 ({o.method})</dt>
+          <dd>{formatPrice(o.total)}</dd>
+        </div>
+        {o.refunded > 0 && (
+          <div>
+            <dt>환불된 금액</dt>
+            <dd>−{formatPrice(o.refunded)}</dd>
+          </div>
+        )}
+      </dl>
+
+      {o.receiver.address && (
+        <dl className="mk-dl">
+          <div>
+            <dt>받는 분</dt>
+            <dd>
+              {o.receiver.name} · {o.receiver.phone}
+            </dd>
+          </div>
+          <div>
+            <dt>주소</dt>
+            <dd>{o.receiver.address}</dd>
+          </div>
+          {o.receiver.memo && (
+            <div>
+              <dt>배송 메모</dt>
+              <dd>{o.receiver.memo}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+
+      {o.shipment && !toShip && (
+        <p className="mk-shop__hint">
+          송장 {o.shipment.carrier ?? ''} {o.shipment.trackingNo} · 발송 {o.shipment.shippedAt}
+          {o.shipment.deliveredAt && ` · 도착 ${o.shipment.deliveredAt}`}
+        </p>
+      )}
+      {o.claim && (
+        <p className="mk-shop__hint">
+          손님 반품 신청({o.claim.at}): {o.claim.reason} — 관리자가 확인한 뒤 처리해요.
+        </p>
+      )}
+      {o.status === 'disputed' && <p className="mk-shop__hint">분쟁 중인 주문이에요. 관리자가 연락드릴 수 있어요.</p>}
+      {o.closeNote && <p className="mk-shop__hint">{o.closeNote}</p>}
+
+      {(toShip || o.status === 'shipping') && (
+        <div className="mk-field__pair">
+          <div className="mk-field">
+            <label htmlFor={`carrier-${o.id}`}>택배사</label>
+            <input id={`carrier-${o.id}`} list="carriers" value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+            <datalist id="carriers">
+              {CARRIERS.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </div>
+          <div className="mk-field">
+            <label htmlFor={`tracking-${o.id}`}>송장번호</label>
+            <input
+              id={`tracking-${o.id}`}
+              inputMode="numeric"
+              value={trackingNo}
+              onChange={(e) => setTrackingNo(e.target.value)}
+              placeholder="숫자만 입력"
+            />
+          </div>
+        </div>
+      )}
+
+      {canceling && (
+        <div className="mk-field">
+          <label htmlFor={`reason-${o.id}`}>취소 사유 (손님에게 보여요)</label>
+          <input
+            id={`reason-${o.id}`}
+            value={reason}
+            maxLength={200}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="예: 기상 악화로 수확량이 부족해 보내 드릴 수 없어요."
+          />
+          <span className="mk-field__hint">취소하면 손님 결제가 바로 환불되고 재고가 되돌아가요. 되돌릴 수 없어요.</span>
+        </div>
+      )}
+
+      {error && (
+        <p className="mk-field__error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="mk-reviews__actions">
+        {o.status === 'paid' && !canceling && (
+          <button type="button" className="mk-btn mk-btn--outline" disabled={busy} onClick={() => run({ action: 'prepare' })}>
+            주문 확인 (준비 중으로)
+          </button>
+        )}
+        {toShip && !canceling && (
+          <button
+            type="button"
+            className="mk-btn mk-btn--green"
+            disabled={busy || !trackingNo.trim()}
+            onClick={() => run({ action: 'ship', carrier, trackingNo })}
+          >
+            {busy ? '처리 중…' : '발송 처리'}
+          </button>
+        )}
+        {o.status === 'shipping' && (
+          <button
+            type="button"
+            className="mk-btn mk-btn--outline"
+            disabled={busy || !trackingNo.trim() || (trackingNo === o.shipment?.trackingNo && carrier === o.shipment?.carrier)}
+            onClick={() => run({ action: 'tracking', carrier, trackingNo })}
+          >
+            송장 고치기
+          </button>
+        )}
+        {toShip &&
+          (canceling ? (
+            <>
+              <button type="button" className="mk-btn mk-btn--outline" disabled={busy} onClick={() => setCanceling(false)}>
+                그만두기
+              </button>
+              <button
+                type="button"
+                className="mk-btn mk-btn--dark"
+                disabled={busy || !reason.trim()}
+                onClick={() => run({ action: 'cancel', reason })}
+              >
+                {busy ? '취소하는 중…' : '판매 취소하고 환불'}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="mk-link-btn" onClick={() => setCanceling(true)}>
+              보낼 수 없어요 (판매 취소)
+            </button>
+          ))}
+      </div>
+    </div>
+  )
+}

@@ -1,5 +1,5 @@
 // 관리자 메뉴 구성. 사이드바가 이 목록을 읽습니다.
-// 각 메뉴 화면은 src/app/admin/(panel)/<slug>/page.jsx에 있고, 지금은 목데이터(src/lib/admin/mock/data.js)를 보여줍니다.
+// 각 메뉴 화면은 src/app/admin/(panel)/<slug>/page.jsx에 있고, 데이터는 src/lib/admin/repo.js가 DB에서 읽습니다.
 // 화면 폴더가 없는 메뉴는 [section] 경로의 "준비 중" 화면으로 열립니다.
 // phase: 1 = 1차 오픈, 2 = 2차 오픈
 export const ADMIN_MENU = [
@@ -20,6 +20,12 @@ export const ADMIN_MENU = [
     label: '주문 관리',
     phase: 1,
     features: ['전체 주문 조회', '판매자 대리 처리', '분쟁 환불 처리'],
+  },
+  {
+    slug: 'payments',
+    label: '결제·수익 관리',
+    phase: 1,
+    features: ['토스 결제 내역·영수증', '월별 매출·환불·수수료 수익', '토스 결제 상태 다시 확인'],
   },
   {
     slug: 'settlements',

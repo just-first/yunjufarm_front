@@ -21,12 +21,15 @@ export default function OrderList({ orders, onClaim, empty }) {
   // 지금 사유를 고르고 있는 주문 { id, kind }
   const [open, setOpen] = useState(null)
   const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   if (orders.length === 0) return empty
 
   const start = (id, kind) => {
     setOpen({ id, kind })
     setReason(REASONS[kind][0])
+    setError('')
   }
 
   return (
@@ -68,10 +71,18 @@ export default function OrderList({ orders, onClaim, empty }) {
             {editing && (
               <form
                 className="mk-claim"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault()
-                  onClaim(o, open.kind, reason)
-                  setOpen(null)
+                  setBusy(true)
+                  setError('')
+                  try {
+                    await onClaim(o, open.kind, reason)
+                    setOpen(null)
+                  } catch (err) {
+                    setError(err.message)
+                  } finally {
+                    setBusy(false)
+                  }
                 }}
               >
                 <label htmlFor={`reason-${o.id}`}>{open.kind === 'cancel' ? '취소' : '반품'} 사유</label>
@@ -82,15 +93,16 @@ export default function OrderList({ orders, onClaim, empty }) {
                 </select>
                 <p className="mk-form__hint">
                   {open.kind === 'cancel'
-                    ? '아직 보내기 전이라 바로 취소돼요. 입금하셨다면 입금하신 계좌로 환불해 드려요.'
-                    : '상품 사진을 1:1 문의로 보내 주시면 확인 후 반품을 도와드려요. (수령 후 24시간 이내)'}
+                    ? '아직 보내기 전이라 바로 취소되고, 결제한 수단으로 환불돼요. (카드는 카드사에 따라 3~7일)'
+                    : '관리자가 확인한 뒤 환불해 드려요. 상품 사진을 1:1 문의로 보내 주시면 더 빨라요. (수령 후 24시간 이내)'}
                 </p>
+                {error && <p className="mk-field__error" role="alert">{error}</p>}
                 <div className="mk-claim__actions">
                   <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => setOpen(null)}>
                     닫기
                   </button>
-                  <button type="submit" className="mk-btn mk-btn--dark mk-btn--sm">
-                    {open.kind === 'cancel' ? '주문 취소하기' : '반품 신청하기'}
+                  <button type="submit" className="mk-btn mk-btn--dark mk-btn--sm" disabled={busy}>
+                    {busy ? '처리 중…' : open.kind === 'cancel' ? '주문 취소하기' : '반품 신청하기'}
                   </button>
                 </div>
               </form>
