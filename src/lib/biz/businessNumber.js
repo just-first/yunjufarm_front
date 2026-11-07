@@ -8,6 +8,13 @@ const WEIGHTS = [1, 3, 7, 1, 3, 7, 1, 3, 5]
 /** '235-87-03341' → '2358703341' */
 export const normalizeBizNumber = (value) => String(value ?? '').replace(/\D/g, '')
 
+// 테스트용 사업자번호. 국세청·공정위 조회 없이 입점 신청을 접수합니다(관리자 승인은 그대로 필요).
+// 검증 숫자도 맞는 번호라 형식 검사는 통과합니다. 실제 오픈 전에 이 번호로 승인된 판매자는 정리하세요.
+export const TEST_BIZ_NUMBER = '000-00-00000'
+
+/** 테스트용 사업자번호인지 */
+export const isTestBizNumber = (value) => normalizeBizNumber(value) === normalizeBizNumber(TEST_BIZ_NUMBER)
+
 /** '2358703341' → '235-87-03341' (10자리가 아니면 그대로) */
 export function formatBizNumber(value) {
   const d = normalizeBizNumber(value)

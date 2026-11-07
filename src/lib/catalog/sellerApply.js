@@ -1,5 +1,5 @@
 import 'server-only'
-import { formatBizNumber, isValidBizNumber, normalizeBizNumber, toYmd } from '@/lib/biz/businessNumber.js'
+import { formatBizNumber, isTestBizNumber, isValidBizNumber, normalizeBizNumber, toYmd } from '@/lib/biz/businessNumber.js'
 import { validateBiz } from '@/lib/biz/verify.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { ExternalApiError } from '@/lib/external/http.js'
@@ -36,7 +36,9 @@ export async function getSellerApplication(userId) {
 }
 
 // 국세청 진위확인. 키가 없거나 국세청이 응답하지 않으면 확인 없이 접수하고 관리자가 직접 봅니다.
+// 테스트용 번호(000-00-00000)는 확인하지 않고 접수합니다. 관리자 화면에 '테스트 번호'로 보입니다.
 async function verify(values) {
+  if (isTestBizNumber(values.bizNumber)) return { biz_status: null, biz_verified_at: null }
   try {
     const result = await validateBiz({ bizNumber: values.bizNumber, openDate: values.bizOpenDate, ceoName: values.ceo })
     if (!result.valid) return { error: result.message }

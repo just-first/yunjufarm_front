@@ -1,6 +1,6 @@
 import { createRateLimiter } from '@/lib/api/rateLimit.js'
 import { handle } from '@/lib/api/handle.js'
-import { isValidBizNumber, toYmd } from '@/lib/biz/businessNumber.js'
+import { isTestBizNumber, isValidBizNumber, toYmd } from '@/lib/biz/businessNumber.js'
 import { validateBiz } from '@/lib/biz/verify.js'
 import { ExternalApiError, isConfigError } from '@/lib/external/http.js'
 
@@ -28,6 +28,8 @@ export const POST = handle(async (request) => {
   if (!String(body?.ceoName ?? '').trim()) {
     return Response.json({ error: '대표자 이름을 적어 주세요.' }, { status: 400 })
   }
+
+  if (isTestBizNumber(body.bizNumber)) return Response.json({ valid: true, message: '테스트용 사업자번호라 확인을 건너뛰었어요.', status: null })
 
   try {
     const result = await validateBiz(body)
