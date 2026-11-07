@@ -63,7 +63,7 @@ export function buildDocuments({ sellerProducts = [], cached = [], knowledge = [
 
   const policies = [
     ['shipping', '배송', '배송 발송 요일 도착 언제 와요 택배 배송비 무료배송 제주 도서산간', ({ now, rules }) => shippingBlock(now, rules)],
-    ['order', '주문·결제', '주문 결제 무통장입금 카드 계좌 입금 주문 취소 배송 조회 마이페이지', orderBlock],
+    ['order', '주문·결제', '주문 결제 결제수단 카드 간편결제 토스페이 카카오페이 네이버페이 계좌이체 가상계좌 무통장입금 휴대폰 영수증 주문 취소 반품 배송 조회 송장 마이페이지', orderBlock],
     ['refund', '교환·환불', '교환 환불 반품 상한 상품 파손 불량 단순 변심', refundBlock],
     ['company', '회사·고객센터', '회사 소개 윤주 고객센터 전화번호 운영 시간 주소 이메일 문의 생산자', companyBlock],
   ]
