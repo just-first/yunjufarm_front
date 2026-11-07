@@ -79,10 +79,15 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
     setSaving(true)
     setError('')
     try {
-      const { created, items } = await call('POST', { periodEnd })
+      const { created, skipped, items } = await call('POST', { periodEnd })
       setSettlements((list) => [...items, ...list])
       setStatus('scheduled')
-      setFlash(created ? `${periodEnd}까지의 정산 ${created}건을 만들었습니다.` : '새로 정산할 주문이 없습니다.')
+      const done = created ? `${periodEnd}까지의 정산 ${created}건을 만들었습니다.` : '새로 정산할 주문이 없습니다.'
+      setFlash(
+        skipped
+          ? `${created ? `${done} ` : ''}같은 주문을 동시에 정산하는 중이라 ${skipped}건은 건너뛰었습니다. 새로고침해 확인하세요.`
+          : done,
+      )
     } catch (err) {
       setError(err.message)
     } finally {
