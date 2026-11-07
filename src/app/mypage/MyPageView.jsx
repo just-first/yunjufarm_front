@@ -24,10 +24,10 @@ const TABS = [
 // 주문·찜·후기·문의 모두 서버(DB)에 있습니다. 주문 API: src/app/api/orders
 const currentTime = () => new Date()
 
-export default function MyPageView({ shipping }) {
+export default function MyPageView({ shipping, initialTab }) {
   const { user } = useAuth()
   const { wish, ready } = useCart()
-  const [tab, setTab] = useState('orders')
+  const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : 'orders')
   const [orders, setOrders] = useState(null)
   const [loadError, setLoadError] = useState('')
   // 배송 예정일 계산 기준 시각. 서버 화면과 어긋나지 않게 화면이 뜬 뒤 정합니다.
@@ -84,10 +84,6 @@ export default function MyPageView({ shipping }) {
             <p>{user?.email}</p>
           </div>
           <span style={{ display: 'flex', gap: 8 }}>
-            {/* 승인된 판매자는 생산자 센터로, 아니면 입점 신청 화면으로 갑니다. (src/app/seller/layout.jsx) */}
-            <Link href="/seller" className="mk-btn mk-btn--outline">
-              생산자 센터 · 입점 신청
-            </Link>
             <Link href="/mypage/account" className="mk-btn mk-btn--outline">
               계정 관리
             </Link>

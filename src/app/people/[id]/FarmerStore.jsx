@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { openChat } from '@/components/chat.js'
 import MarketCard from '@/components/MarketCard.jsx'
 
-const TABS = ['상품', '농장 이야기', '묻고 답하기']
+// 묻기는 위 '묻고 답하기' 버튼(상추봇)으로 합니다.
+const TABS = ['상품', '농장 이야기']
 
 export default function FarmerStore({ farmer, items }) {
   const [tab, setTab] = useState(TABS[0])
@@ -39,8 +40,9 @@ export default function FarmerStore({ farmer, items }) {
             >
               {following ? '단골 농부 ✓' : '단골 맺기'}
             </button>
+            {/* 상추봇이 상품 정보를 보고 먼저 답하고, 필요하면 농부에게 전달합니다. */}
             <button type="button" className="mk-btn mk-btn--outline" onClick={openChat}>
-              농부에게 묻기
+              묻고 답하기
             </button>
           </div>
         </section>
@@ -86,20 +88,6 @@ export default function FarmerStore({ farmer, items }) {
                 ))}
                 {!farmer.quote && !farmer.story?.length && <p>아직 농장 이야기를 쓰지 않았어요.</p>}
               </div>
-            </div>
-          )}
-
-          {tab === '묻고 답하기' && (
-            <div>
-              <div className="mk-note">
-                <p>
-                  <strong>보관법이나 배송이 궁금하신가요?</strong>
-                </p>
-                <p>상추봇이 상품 정보를 보고 먼저 답해 드리고, 필요하면 농부에게 전달해요.</p>
-              </div>
-              <button type="button" className="mk-btn mk-btn--green" style={{ marginTop: 16 }} onClick={openChat}>
-                질문하기
-              </button>
             </div>
           )}
         </div>

@@ -9,11 +9,20 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer__inner">
         <div className="footer__brand">
-          <Link href="/" className="logo logo--light">
+          <Link href="/" className="logo footer__logo">
             <LeafMark className="logo__mark" />
-            윤주
+            <span className="logo__text">
+              <strong>윤주 로컬마켓</strong>
+              <small>{company.name}</small>
+            </span>
           </Link>
-          <p>소비자에게 정직하게 전달하는 로컬푸드 전문기업</p>
+          <p>천안 생산자가 직접 올리고 보내는 로컬푸드 마켓</p>
+          <p className="footer__cs">
+            고객센터 <a href={`tel:${company.phone}`}>{company.phone}</a>
+            <small>
+              {company.hours.weekday} · {company.hours.closed}
+            </small>
+          </p>
         </div>
         <dl className="footer__info">
           <div><dt>상호</dt><dd>{company.name}</dd></div>
