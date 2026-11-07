@@ -301,6 +301,17 @@ img {
   gap: 8px;
 }
 
+/* 로고 이미지(public/images/logo.png, 가로로 긴 1255×220). 높이만 정하고 너비는 비율대로 */
+.logo--img img {
+  display: block;
+  width: auto;
+  height: 44px;
+}
+
+.footer__logo img {
+  height: 36px;
+}
+
 .header__main .logo__mark {
   width: 34px;
   height: 34px;
@@ -517,9 +528,8 @@ img {
     column-gap: 8px;
   }
 
-  .header__main .logo__mark {
-    width: 28px;
-    height: 28px;
+  .logo--img img {
+    height: 30px;
   }
 
   .logo__text strong {

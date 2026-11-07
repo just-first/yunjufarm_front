@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { company } from '../data/company.js'
-import { LeafMark } from './Icons.jsx'
 
 const YEAR = new Date().getFullYear()
 
@@ -9,12 +8,8 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer__inner">
         <div className="footer__brand">
-          <Link href="/" className="logo footer__logo">
-            <LeafMark className="logo__mark" />
-            <span className="logo__text">
-              <strong>윤주 로컬마켓</strong>
-              <small>{company.name}</small>
-            </span>
+          <Link href="/" className="logo logo--img footer__logo">
+            <img src="/images/logo.png" alt={`${company.name} 홈`} width="1255" height="220" loading="lazy" />
           </Link>
           <p>천안 생산자가 직접 올리고 보내는 로컬푸드 마켓</p>
           <p className="footer__cs">
