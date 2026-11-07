@@ -1,6 +1,6 @@
 import { createRateLimiter } from '@/lib/api/rateLimit.js'
 import { handle } from '@/lib/api/handle.js'
-import { formatBizNumber, isValidBizNumber } from '@/lib/biz/businessNumber.js'
+import { formatBizNumber, isTestBizNumber, isValidBizNumber } from '@/lib/biz/businessNumber.js'
 import { checkBizStatus, lookupMailOrder } from '@/lib/biz/verify.js'
 import { isConfigError } from '@/lib/external/http.js'
 
@@ -24,6 +24,15 @@ export const POST = handle(async (request) => {
   const bizNumber = body?.bizNumber
   if (!isValidBizNumber(bizNumber)) {
     return Response.json({ error: '사업자등록번호 10자리를 확인해 주세요.' }, { status: 400 })
+  }
+
+  if (isTestBizNumber(bizNumber)) {
+    return Response.json({
+      bizNumber: formatBizNumber(bizNumber),
+      status: null,
+      mailOrder: null,
+      warnings: ['테스트용 사업자번호예요. 국세청 확인 없이 접수되니 나머지 칸은 직접 적어 주세요.'],
+    })
   }
 
   // 두 기관은 서로 상관없으니 같이 부르고, 한쪽이 실패해도 다른 쪽 결과는 돌려줍니다.

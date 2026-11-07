@@ -1,5 +1,6 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { isTestBizNumber } from '@/lib/biz/businessNumber.js'
 
 // 관리자 → 판매자 관리. 입점 신청(seller_profiles.status = 'pending')을 승인·반려하고, 운영 중인 판매자를 정지·해제합니다.
 //
@@ -39,7 +40,11 @@ function toSeller(row, stats) {
     address: row.address,
     bizNumber: row.biz_number,
     bizOpenDate: row.biz_open_date,
-    bizCheck: row.biz_verified_at ? `국세청 확인 (${row.biz_status ?? '상태 미상'})` : '미확인 — 사업자등록증으로 직접 확인',
+    bizCheck: isTestBizNumber(row.biz_number)
+      ? '테스트 번호 — 국세청 확인 생략'
+      : row.biz_verified_at
+        ? `국세청 확인 (${row.biz_status ?? '상태 미상'})`
+        : '미확인 — 사업자등록증으로 직접 확인',
     mailOrderNumber: row.mail_order_number,
     status: row.status,
     appliedAt: day(row.created_at),
