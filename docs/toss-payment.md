@@ -1,6 +1,6 @@
 # 토스페이먼츠 결제 · 결제/수익/정산 관리 보고서
 
-브랜치: `feature/back/toss-payment` (develop 미머지)
+develop에 머지됨 (PR #44)
 결제 방식: 토스 SDK v2. 회원만 결제할 수 있고, 카드·간편결제·계좌이체·가상계좌·휴대폰을 모두 받습니다.
 키 종류에 따라 화면이 자동으로 바뀝니다(`src/app/order/PaymentWidget.jsx`).
 
@@ -10,7 +10,7 @@
 
 ## 1. 다른 컴퓨터에서 실행
 
-1. `git checkout feature/back/toss-payment` → `npm install` (새 의존성 `@tosspayments/tosspayments-sdk`)
+1. `git checkout develop && git pull` → `npm install` (새 의존성 `@tosspayments/tosspayments-sdk`)
 2. `.env.local`에 아래 두 줄 추가 (`.env.example` 참고). 기존 Supabase 키도 있어야 합니다.
    ```
    NEXT_PUBLIC_TOSS_CLIENT_KEY=test_ck_…   # 개발자센터 → API 키 (내 계정 테스트 키)
@@ -81,7 +81,6 @@ DB 마이그레이션은 필요 없습니다. 기존 테이블·RPC(`decrement_s
 2. **웹훅 등록**: 개발자센터 → 웹훅에 `https://<배포주소>/api/payments/webhook` 등록(결제 상태 변경, 가상계좌 입금).
 3. **배포 환경 변수**: Vercel에 `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` 추가 후 재배포.
 4. **실서비스 전환 시**: 토스 계약·심사 → 라이브 키(`live_…`)로 교체. 결제·수익 관리의 '테스트 결제' 안내가 사라집니다.
-5. 이 브랜치를 쓸지 결정되면 develop으로 PR.
 
 ## 6. 아직 안 된 것 · 한계
 

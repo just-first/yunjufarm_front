@@ -1,55 +1,82 @@
 # yunjufarm
 
-윤주(주)농업회사법인 홈페이지 (Next.js App Router)
+윤주(주)농업회사법인 농산물 직거래 쇼핑몰 (Next.js 16 App Router · React 19 · Supabase · 토스페이먼츠)
+
+외부 농가(생산자)가 상품을 올리고, 회원이 사서 결제하고, 관리자가 주문·결제·정산을 관리합니다.
 
 ## 실행
 
 ```bash
 npm install
-cp .env.example .env.local   # 처음 한 번, 안의 값을 채워주세요
-npm run dev      # 개발 서버 (http://localhost:3000)
-npm run build    # 배포용 빌드 (.next/)
-npm run start    # 빌드 결과 실행
-npm run lint
-npm run ai:check # OpenRouter 설정 확인
+cp .env.example .env.local   # 처음 한 번, 값을 채워 주세요 (커밋 금지)
+npm run dev                  # 개발 서버 (http://localhost:3000)
+npm run build                # 배포용 빌드
+npm run start                # 빌드 결과 실행
+npm run lint                 # oxlint
+npm run ai:check             # OpenRouter 설정 확인 (-- --list: 모델 목록)
+npm run api:check            # 사업자 확인·시세 API 키 확인
 ```
+
+`.env.local`에 필요한 값 (자세한 설명은 `.env.example`):
+
+- **Supabase**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (팀 DB)
+- **AI**: `OPENROUTER_API_KEY` 외 예산 설정
+- **결제**: `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` (같은 종류의 키끼리)
+- **외부 API**: `DATA_GO_KR_SERVICE_KEY`, `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`
+- **기타**: `ADMIN_API_TOKEN`, `CRON_SECRET`
+
+배포는 Vercel이고, 같은 이름으로 환경 변수를 넣습니다. 시세 갱신 크론은 `vercel.json`에 있습니다 (`/api/cron/market-prices`, 매일 07:00 UTC).
 
 ## 페이지
 
-| 경로 | 파일 | 내용 |
-|---|---|---|
-| `/` | `src/app/page.jsx` | 메인 |
-| `/products` | `src/app/products/page.jsx` | 상품 목록 |
-| `/products/:id` | `src/app/products/[id]/page.jsx` | 상품 상세 정보 |
-| `/about` | `src/app/about/page.jsx` | 기업 소개 |
-| `/people` | `src/app/people/page.jsx` | 함께하는 사람들 |
-| `/support` | `src/app/support/page.jsx` | 고객센터 게시판 |
-| `/chatbot` | `src/app/chatbot/page.jsx` | 챗봇 상담 |
-| `/credits` | `src/app/credits/page.jsx` | 사진 출처 |
+| 구분 | 경로 |
+|---|---|
+| 쇼핑 | `/` 메인, `/products`, `/products/[id]`, `/cart` |
+| 소개 | `/about`, `/people`, `/people/[id]` 농가, `/credits` 사진 출처 |
+| 고객 | `/support` 고객센터, `/policy/[kind]` 약관·정책 |
+| 주문·결제 | `/order` → `/order/success`·`/order/fail` → `/order/complete` |
+| 회원 | `/mypage` (주문·배송·취소/반품), `/mypage/account`, `/auth/reset-password` |
+| 생산자 | `/seller-apply` 입점 신청, `/seller` 상품 올리기, `/seller/orders` 주문 확인·발송, `/seller/settlements` 정산 내역, `/seller/inbox` 문의·후기, `/seller/settings` |
+| 관리자 | `/admin/login`, `/admin` 대시보드, `orders`, `payments`, `settlements`, `products`, `sellers`, `members`, `inquiries`, `content`, `chatbot`, `banned-words`, `settings`, `usage` |
 
-로그인·회원가입은 상단바 오른쪽 사람 아이콘을 누르면 열리는 창에서 진행합니다.
+- 로그인·회원가입은 상단바 사람 아이콘을 누르면 뜨는 창에서 합니다 (이메일, Google).
+- 챗봇 상담은 따로 된 페이지가 아니고, 화면 오른쪽 아래 떠 있는 버튼(`ChatPanel`)에서 엽니다.
+- 예전 `/orders` 주소는 `/mypage#orders`로 보냅니다.
 
 ## 구조
 
 ```
 src/
-  app/          라우트 (App Router). 폴더 = 주소, page.jsx = 화면
-    layout.jsx  모든 페이지가 공유하는 상단바·푸터·폰트·메타데이터
-    globals.css 전체 스타일
-    api/ai/     AI 호출을 중계하는 서버 라우트 (API 키 보호)
-  components/   여러 페이지에서 쓰는 조각
-  data/         상품·농가·회사 정보
+  app/            라우트. 폴더 = 주소, page.jsx = 화면
+    api/          서버 API (orders, payments, cart, seller, admin, ai, chatbot …)
+    globals.css   공통 스타일 / market.css 쇼핑몰 화면 스타일
+  components/     여러 화면이 함께 쓰는 조각 (Header, AuthContext, CartContext, ChatPanel …)
+  data/           고정 데이터 (회사 정보, 정책 문구, 사진 출처 등)
   lib/
-    ai/         OpenRouter AI 모듈 (아래 참고)
-    admin/      관리자 인증
-public/images/  사진
+    db/           Supabase 클라이언트 (서버용 db()는 service role)
+    shop/         장바구니·주문·리뷰·문의 (구매자)
+    catalog/      상품·판매자 상품·입점 신청
+    seller/       생산자 센터 주문·정산
+    admin/        관리자 기능
+    payments/     토스페이먼츠 API
+    ai/           OpenRouter AI 모듈
+    auth/ account/ api/ biz/ prices/ content/ settings/ external/
+supabase/
+  migrations/     DB 마이그레이션 (0001~)
+  seed.sql
+scripts/          ai-check, api-check, create-admin(관리자 계정 발급), seed-yunju-products
+docs/             문서 (아래)
 ```
 
-- 기본은 **서버 컴포넌트**입니다. `useState`·`useEffect`처럼 브라우저에서 동작하는 기능이 필요한 파일에만 첫 줄에 `'use client'`를 적습니다.
-  (`ProductFilter`, `ProductDetailView`, `SupportBoard`, `ChatRoom`, `Header`, `LoginModal`, `AuthContext`, `FloatingButtons`)
-- 페이지 제목·설명은 각 `page.jsx`의 `export const metadata`로 지정합니다.
-- 이동 링크는 `next/link`의 `<Link href="...">`를 씁니다. 현재 주소는 `usePathname()`으로 확인합니다.
+- 기본은 **서버 컴포넌트**입니다. 브라우저 기능(`useState` 등)이 필요한 파일만 첫 줄에 `'use client'`를 적습니다.
+- 서버 전용 코드는 `import 'server-only'`로 막습니다. 비밀 키는 서버에만 있습니다.
 - `@/` 는 `src/` 를 가리킵니다 (`jsconfig.json`).
+
+## 결제
+
+토스페이먼츠 테스트 결제가 붙어 있습니다. 회원만 결제할 수 있고, 카드·간편결제·계좌이체·가상계좌·휴대폰을 받습니다.
+테스트 키라 돈은 나가지 않지만, 주문·결제·재고 차감은 팀 DB에 실제로 쌓입니다.
+흐름·관리자/생산자 기능·남은 일은 [docs/toss-payment.md](docs/toss-payment.md)에 있습니다.
 
 ## AI 기능
 
@@ -90,16 +117,19 @@ const vectors = await embedDocuments(chunks)          // 미리 만들어 저장
 const hit = searchVectors(await embedQuery(질문), 저장된조각들, { topK: 3 })
 ```
 
-쓰려면 `.env.local`에 `OPENROUTER_API_KEY`가 있어야 합니다
-([발급](https://openrouter.ai/keys)). 키는 서버에만 남고 브라우저로 내려가지 않습니다.
+`OPENROUTER_API_KEY`는 서버에만 남고 브라우저로 내려가지 않습니다 ([발급](https://openrouter.ai/keys)).
+AI 에이전트(Claude Code 등)용 지침은 [AGENTS.md](AGENTS.md)에 있습니다.
+
+## 문서
+
+- [PRD.md](docs/PRD.md) 서비스 기획 · [architecture.md](docs/architecture.md) 구조도 · [benchmark.md](docs/benchmark.md) 벤치마킹
+- [db-schema.md](docs/db-schema.md) DB 설계 · [toss-payment.md](docs/toss-payment.md) 결제·정산
+- [ai-module.md](docs/ai-module.md) AI 모듈 · [ai-product-copy.md](docs/ai-product-copy.md) AI 상품 문구 · [recommend.md](docs/recommend.md) 추천
+- [external-apis.md](docs/external-apis.md) 사업자 확인·원물 시세 API · [handoff.md](docs/handoff.md) 인수인계
 
 ## 참고
 
-- 로그인·회원가입, 고객센터 문의글은 백엔드 연동 전까지 브라우저 `localStorage`에 저장됩니다.
-  서버에서 미리 만든 화면과 어긋나지 않도록, 저장된 값은 화면이 뜬 뒤(`useEffect`)에 불러옵니다.
-- 구글·네이버·카카오 간편가입은 각 서비스의 API 키를 발급받아 연동해야 합니다.
-- 사진 출처와 라이선스는 `/credits` 페이지(`src/data/credits.js`)에 있습니다. CC BY 사진은 출처 표기를 유지해야 합니다.
-- `src/data/products.js`의 가격·산지 정보와 `src/data/farmers.js`의 농가 정보는 예시 데이터입니다. 실제 정보로 교체해주세요.
-- 상품 상세의 고정 항목(수확일·맛·재배 방식·소비기한·재고 등)은 `src/data/productDetails.js`, 발송 마감 시각·발송 요일은 `src/data/shipping.js`에 있습니다. 모두 예시 값입니다.
-- 사진·데이터가 아직 없는 자리는 `src/components/Placeholder.jsx`의 `<Placeholder>`(사진 자리)와 `<Tbd>`(글자 자리)로 표시합니다. 자료가 준비되면 이 둘을 실제 `<img>`나 값으로 바꿔주세요.
-- 사진은 아직 일반 `<img>` 태그를 씁니다. 필요하면 `next/image`로 바꿔 자동 최적화를 쓸 수 있습니다.
+- 비로그인 장바구니만 브라우저(`localStorage`)에 두었다가, 로그인하면 서버 장바구니에 합칩니다. 회원·주문·문의는 모두 DB에 있습니다.
+- 사진 출처와 라이선스는 `/credits`(`src/data/credits.js`)에 있습니다. CC BY 사진은 출처 표기를 유지해야 합니다.
+- 사진·값이 아직 없는 자리는 `src/components/Placeholder.jsx`의 `<Placeholder>`·`<Tbd>`로 표시합니다.
+- 협업 규칙(브랜치·커밋·PR)은 [claude.md](claude.md)를 따릅니다.
