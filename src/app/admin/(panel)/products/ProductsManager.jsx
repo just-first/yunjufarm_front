@@ -36,7 +36,7 @@ const REPORT_TABS = [
   ['dismissed', '기각'],
 ]
 
-const TARGET_LABEL = { product: '상품', review: '리뷰' }
+const TARGET_LABEL = { product: '상품', review: '구매 후기' }
 
 const CRAWL = {
   ok: ['시세 있음', 'green'],
@@ -88,7 +88,7 @@ export default function ProductsManager({ initialProducts, initialReports, initi
 
   return (
     <>
-      <PageHead title="상품 관리" desc="전체 상품을 조회해 숨기거나 강제 수정하고, 신고된 상품·리뷰와 시세 비교를 확인합니다." />
+      <PageHead title="상품 관리" desc="전체 상품을 조회해 숨기거나 강제 수정하고, 신고된 상품·구매 후기와 시세 비교를 확인합니다." />
       {dbError && (
         <p className="admin-mock" role="alert">
           <strong>상품 데이터를 불러오지 못했습니다.</strong> {dbError}
@@ -473,9 +473,9 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                   type="button"
                   className="admin-btn admin-btn--danger"
                   disabled={saving}
-                  onClick={() => resolve('hide_review', `${open.targetLabel} 리뷰를 숨겼습니다.`)}
+                  onClick={() => resolve('hide_review', `${open.targetLabel} 구매 후기를 숨겼습니다.`)}
                 >
-                  리뷰 숨김
+                  구매 후기 숨김
                 </button>
               )}
             </>
@@ -494,7 +494,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                 ['신고자', open.reporter],
                 ['신고일', open.createdAt],
                 ['처리 결과', open.resolution],
-                ['리뷰 상태', open.target === 'review' ? (open.reviewHidden ? '숨김' : '보이는 중') : undefined],
+                ['구매 후기 상태', open.target === 'review' ? (open.reviewHidden ? '숨김' : '보이는 중') : undefined],
               ].filter(([, v]) => v != null)}
             />
             <h3>신고 내용</h3>
@@ -512,7 +512,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
               </>
             )}
             {open.target === 'review' && open.status === 'pending' && (
-              <p className="admin-panel__note">리뷰는 지우지 않고 숨깁니다. 손님 화면에서만 빠지고 기록은 남습니다.</p>
+              <p className="admin-panel__note">구매 후기는 지우지 않고 숨깁니다. 손님 화면에서만 빠지고 기록은 남습니다.</p>
             )}
             {error && (
               <p className="admin-panel__note" role="alert">

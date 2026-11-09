@@ -224,7 +224,7 @@ export default function BannedWordsManager({ initialWords, builtIn, dbError }) {
             className="admin-input"
             value={sample}
             onChange={(e) => setSample(e.target.value)}
-            placeholder="상품 설명이나 리뷰 문구를 붙여 넣으면 걸리는 금지어를 보여줍니다."
+            placeholder="상품 설명이나 구매 후기 문구를 붙여 넣으면 걸리는 금지어를 보여줍니다."
           />
           <small>사전 금지어와 기본 목록으로 검사합니다. 인증 표현은 인증서를 등록한 상품이면 허용됩니다.</small>
         </label>

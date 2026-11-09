@@ -26,7 +26,7 @@ import {
 // 단계별 상품 등록(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
 // 저장 전 값으로 그려 스크롤을 따라오게 둡니다. 지금 단계에 해당하는 영역은 wizard.css가 강조합니다.
 //
-// 사진·AI 문구·저장은 생산자 센터(SellerStudio)와 같은 API(/api/products/images · /api/products/copy · /api/products)를 씁니다.
+// 사진·AI 문구·저장은 판매자 센터(SellerStudio)와 같은 API(/api/products/images · /api/products/copy · /api/products)를 씁니다.
 // 레시피·고치기는 아직 /seller에서 합니다(저장한 상품은 /seller 목록의 '고치기'로 이어서 채웁니다).
 //
 // demo: 로그인 없이 보는 데모(/demo/seller-new). API를 부르지 않습니다 — 사진은 브라우저 안에서만 보이고,
@@ -409,12 +409,12 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                     ‘{done.name}’ 상품 페이지가 열렸어요. <Link href={`/products/${done.slug}`}>상품 페이지 보기 →</Link>
                   </>
                 ) : (
-                  `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 생산자 센터 목록에서 ‘고치기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
+                  `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 판매자 센터 목록에서 ‘고치기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
                 )}
               </p>
             </div>
             <Link href="/seller" className="mk-btn mk-btn--outline">
-              생산자 센터로
+              판매자 센터로
             </Link>
           </div>
         </div>
@@ -426,9 +426,9 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
     <div className="mk mk-studio sw-page">
       <div className="mk-studio__bar">
         <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
+          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
           <span>
-            {farmer.name} 님 · <Link href="/seller">← 생산자 센터로</Link>
+            {farmer.name} 님 · <Link href="/seller">← 판매자 센터로</Link>
           </span>
         </div>
       </div>
@@ -438,16 +438,16 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
           <div className="sw-demo sw-demo--banner" role="note">
             <div>
               <strong>저장되지 않는 디자인 시안이에요</strong>
-              <p>여기서 적은 내용은 상품으로 등록되지 않아요. 사진은 이 브라우저에서만 보이고, AI 문구는 예시로 채워져요. 실제 등록은 판매자 계정으로 생산자 센터에서 해 주세요.</p>
+              <p>여기서 적은 내용은 상품으로 등록되지 않아요. 사진은 이 브라우저에서만 보이고, AI 문구는 예시로 채워져요. 실제 등록은 판매자 계정으로 판매자 센터에서 해 주세요.</p>
             </div>
             <Link href="/seller" className="mk-btn mk-btn--green">
-              생산자 센터로 가기
+              판매자 센터로 가기
             </Link>
           </div>
         )}
         {!demo && (
           <p className="sw-note" role="note">
-            레시피는 저장한 뒤 생산자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
+            레시피는 저장한 뒤 판매자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
           </p>
         )}
 
@@ -658,7 +658,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                           </div>
                         ))}
                       </dl>
-                      <span className="mk-field__hint">바꾸려면 생산자 센터의 ‘판매자 정보’에서 고쳐 주세요.</span>
+                      <span className="mk-field__hint">바꾸려면 판매자 센터의 ‘판매자 정보’에서 고쳐 주세요.</span>
                     </details>
                     <div className="sw-optional">
                       <span className="sw-optional__label">상품 페이지에 더 보여 줄 정보 (선택)</span>
@@ -741,7 +741,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                     {demo ? (
                       <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>
                     ) : (
-                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 생산자 센터 목록의 ‘고치기’로 이어서 하세요.</p>
+                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 판매자 센터 목록의 ‘고치기’로 이어서 하세요.</p>
                     )}
                     {saved && (
                       <div className="sw-demo" role="status">
@@ -749,7 +749,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                           <strong>저장되지 않았어요</strong> 실제 화면이라면 여기서 {saved === 'publish' ? '판매가 시작돼요' : '작성 중으로 저장돼요'}. 이 시안은
                           상품을 등록하지 않아요.
                         </p>
-                        <Link href="/seller">생산자 센터로 가기 →</Link>
+                        <Link href="/seller">판매자 센터로 가기 →</Link>
                       </div>
                     )}
                   </>

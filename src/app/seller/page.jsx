@@ -6,7 +6,7 @@ import SellerStudio from './SellerStudio.jsx'
 import '../market.css'
 
 export const metadata = {
-  title: '생산자 센터',
+  title: '판매자 센터',
   description: '천안 생산자가 직접 상품을 올리고 품절을 관리하는 화면입니다.',
 }
 

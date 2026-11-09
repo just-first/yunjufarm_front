@@ -4,7 +4,7 @@ import { CATEGORIES, DETAIL_IMAGE_SLOT, PHOTO_SLOTS, STORAGE_TYPES } from '@/app
 // 엑셀로 상품 올리기 양식의 칸 정의와 양식 파일 만들기. (읽기·검사는 productImport.js)
 //
 // 양식 파일은 저장소에 그대로 보관합니다 → public/templates/product-upload-template.xlsx
-// 생산자 센터의 '양식 엑셀 받기'가 이 파일을 내려받습니다.
+// 판매자 센터의 '양식 엑셀 받기'가 이 파일을 내려받습니다.
 // ⚠️ 아래 칸(COLUMNS)·예시·도움말을 바꾸면 `npm run template:build`로 파일을 다시 만들어 함께 커밋하세요.
 //
 // 서버 전용(server-only)이 아닌 건 위 스크립트가 Node에서 바로 불러 쓰기 때문입니다.
@@ -68,7 +68,7 @@ const HELP = [
   '   엑셀 안에 붙여 넣은 사진은 가져오지 않아요.',
   '   이미 다른 쇼핑몰·블로그에 올려 둔 내 사진이 있으면, 그 사진 주소(https://로 시작)를 사진 칸에 적어도 가져와요.',
   '   (JPG·PNG·WEBP, 5MB 이하) 다른 사람이 찍은 사진은 쓰면 안 돼요.',
-  '5. 생산자 센터 > 엑셀로 올리기에서 이 파일을 올리면, 저장 전에 미리보기로 확인할 수 있어요.',
+  '5. 판매자 센터 > 엑셀로 올리기에서 이 파일을 올리면, 저장 전에 미리보기로 확인할 수 있어요.',
   `   한 번에 상품 ${MAX_IMPORT_PRODUCTS}개까지 올릴 수 있어요.`,
 ]
 

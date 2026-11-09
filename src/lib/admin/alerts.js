@@ -21,7 +21,7 @@ export const ALERT_SOURCES = [
   },
   {
     key: 'reports',
-    label: '신고된 상품·리뷰',
+    label: '신고된 상품·구매 후기',
     href: '/admin/products?tab=reports',
     count: alertCounts.reports,
   },

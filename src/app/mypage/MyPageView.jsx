@@ -17,11 +17,11 @@ const TABS = [
   { id: 'delivery', label: '배송 조회' },
   { id: 'claims', label: '취소/반품' },
   { id: 'wish', label: '찜' },
-  { id: 'reviews', label: '후기' },
+  { id: 'reviews', label: '구매 후기' },
   { id: 'inquiries', label: '문의' },
 ]
 
-// 주문·찜·후기·문의 모두 서버(DB)에 있습니다. 주문 API: src/app/api/orders
+// 주문·찜·구매 후기·문의 모두 서버(DB)에 있습니다. 주문 API: src/app/api/orders
 const currentTime = () => new Date()
 
 export default function MyPageView({ shipping, initialTab }) {

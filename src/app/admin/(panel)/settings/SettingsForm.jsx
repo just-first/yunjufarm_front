@@ -218,12 +218,12 @@ export default function SettingsForm({ initial, topics }) {
             hint="결제 후 이 기간 넘게 발송하지 않은 주문을 알려줍니다."
           />
           <NumberField
-            label="후기 요청"
+            label="구매 후기 요청"
             unit="일"
             value={schedule.draft.reviewRequestDays}
             onChange={setField(schedule, 'reviewRequestDays')}
             error={scheduleErrors.reviewRequestDays}
-            hint="배송 완료 후 이 기간이 지나면 후기 작성을 안내합니다."
+            hint="배송 완료 후 이 기간이 지나면 구매 후기 작성을 안내합니다."
           />
           <NumberField
             label="결제 대기 주문 자동 취소"

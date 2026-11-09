@@ -56,7 +56,7 @@ DB 마이그레이션 `0028_settlement_item_unique_order.sql`(주문 하나는 �
 - 매출 = 결제된 판매자 주문(상품+배송비), 환불 = 처리 완료된 취소·환불.
 - 수수료 수익 = (매출 − 환불) × 판매자 수수료율.
 
-### 생산자 센터 (판매자 본인 것만)
+### 판매자 센터 (판매자 본인 것만)
 
 - **주문 확인**(`/seller/orders`): 결제된 주문만 보입니다. 주문 확인(→ 상품 준비 중), 택배사·송장 입력 후 발송 처리, 송장 고치기.
   - 판매 취소(품절 등): 이 판매자 몫만 토스 부분 취소하고 재고를 되돌립니다. 입금된 가상계좌는 관리자에게 요청합니다.
@@ -103,4 +103,4 @@ DB 마이그레이션 `0028_settlement_item_unique_order.sql`(주문 하나는 �
   - 주문 흐름: `src/app/order/*`
   - 마이페이지: `src/app/mypage/*`
   - 관리자: `src/app/admin/(panel)/{orders,payments,settlements}`
-  - 생산자 센터: `src/app/seller/{orders,settlements}`
+  - 판매자 센터: `src/app/seller/{orders,settlements}`

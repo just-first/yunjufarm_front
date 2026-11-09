@@ -70,7 +70,7 @@ const NUMBER_FIELDS = {
     ['autoConfirmDays', 'auto_confirm_days', '자동 구매확정', 60],
     ['unansweredAlertDays', 'unanswered_alert_days', '판매자 미답변 알림', 30],
     ['unshippedAlertDays', 'unshipped_alert_days', '미발송 알림', 60],
-    ['reviewRequestDays', 'review_request_days', '후기 요청', 60],
+    ['reviewRequestDays', 'review_request_days', '구매 후기 요청', 60],
     ['pendingOrderExpireMin', 'pending_order_expire_min', '결제 대기 주문 자동 취소', 1440],
   ],
 }

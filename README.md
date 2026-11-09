@@ -38,7 +38,7 @@ npm run api:check            # 사업자 확인·시세 API 키 확인
 | 고객 | `/support` 고객센터, `/policy/[kind]` 약관·정책 |
 | 주문·결제 | `/order` → `/order/success`·`/order/fail` → `/order/complete` |
 | 회원 | `/mypage` (주문·배송·취소/반품), `/mypage/account`, `/auth/reset-password` |
-| 생산자 | `/seller-apply` 입점 신청, `/seller` 상품 올리기, `/seller/orders` 주문 확인·발송, `/seller/settlements` 정산 내역, `/seller/inbox` 문의·후기, `/seller/settings` |
+| 판매자 | `/seller-apply` 입점 신청, `/seller` 상품 올리기, `/seller/orders` 주문 확인·발송, `/seller/settlements` 정산 내역, `/seller/inbox` 문의·구매 후기함, `/seller/settings` |
 | 관리자 | `/admin/login`, `/admin` 대시보드, `orders`, `payments`, `settlements`, `products`, `sellers`, `members`, `inquiries`, `content`, `chatbot`, `banned-words`, `settings`, `usage` |
 
 - 로그인·회원가입은 상단바 사람 아이콘을 누르면 뜨는 창에서 합니다 (이메일, Google).
@@ -56,9 +56,9 @@ src/
   data/           고정 데이터 (회사 정보, 정책 문구, 사진 출처 등)
   lib/
     db/           Supabase 클라이언트 (서버용 db()는 service role)
-    shop/         장바구니·주문·리뷰·문의 (구매자)
+    shop/         장바구니·주문·구매 후기·문의 (구매자)
     catalog/      상품·판매자 상품·입점 신청
-    seller/       생산자 센터 주문·정산
+    seller/       판매자 센터 주문·정산
     admin/        관리자 기능
     payments/     토스페이먼츠 API
     ai/           OpenRouter AI 모듈
@@ -124,6 +124,7 @@ AI 에이전트(Claude Code 등)용 지침은 [AGENTS.md](AGENTS.md)에 있습�
 
 ## 문서
 
+- [terminology.md](docs/terminology.md) 화면 용어 기준
 - [PRD.md](docs/PRD.md) 서비스 기획 · [architecture.md](docs/architecture.md) 구조도 · [benchmark.md](docs/benchmark.md) 벤치마킹
 - [db-schema.md](docs/db-schema.md) DB 설계 · [toss-payment.md](docs/toss-payment.md) 결제·정산
 - [ai-module.md](docs/ai-module.md) AI 모듈 · [ai-product-copy.md](docs/ai-product-copy.md) AI 상품 문구 · [recommend.md](docs/recommend.md) 추천
