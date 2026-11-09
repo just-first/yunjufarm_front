@@ -451,10 +451,48 @@
   }
 }
 
-.sw-note {
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--mk-tint);
+/* '이렇게 드세요' 아래 AI 레시피: 제목만 보이고 눌러서 펼칩니다. */
+.sw-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-recipe {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--mk-line);
+  background: #fff;
+}
+
+.sw-recipe summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.sw-recipe summary span {
+  color: var(--mk-muted);
+  font-size: 0.9rem;
+}
+
+.sw-recipe p,
+.sw-recipe ol {
+  margin: 6px 0 0;
+  font-size: 0.93rem;
+}
+
+.sw-recipe ol {
+  padding-left: 20px;
+}
+
+.sw-recipe .sw-recipe__sub {
+  margin-top: 10px;
+  font-weight: 700;
   color: var(--mk-green-dark);
-  font-size: 0.95rem;
+}
+
+.sw-recipe .mk-link-btn {
+  margin-top: 10px;
 }
