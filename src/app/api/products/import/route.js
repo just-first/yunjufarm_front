@@ -1,27 +1,15 @@
 import { handle } from '@/lib/api/handle.js'
 import { requireSeller, requireSellerAccount } from '@/lib/catalog/sellerAuth.js'
-import { MAX_FILE_BYTES, buildTemplate, previewImport } from '@/lib/catalog/productImport.js'
+import { MAX_FILE_BYTES, previewImport } from '@/lib/catalog/productImport.js'
 
 // 엑셀로 상품 한꺼번에 올리기 (생산자 센터 /seller/import). 판매자 로그인이 필요합니다.
+// 양식 파일은 저장소에 보관한 public/templates/product-upload-template.xlsx를 그대로 내려받습니다. (productTemplate.js)
 //
-// GET  /api/products/import            양식 엑셀 파일 내려받기
 // POST /api/products/import            multipart: file(.xlsx·.csv), farmerId
 //   저장하지 않고 상품별로 묶어 검사만 합니다.
-//   응답: { items: [{ key, rows, body, photos, errors, warnings, missing, categoryLabel }] }
+//   응답: { items: [{ key, rows, body, photos, errors, warnings, missing, categoryLabel }], notice }
+//   notice: 엑셀 안에 붙여 넣은 사진이 있어 가져오지 않았다는 안내 (없으면 null)
 //   실제 저장은 상품 하나씩 /api/products/import/item으로 보냅니다.
-
-export const GET = handle(async () => {
-  const login = await requireSeller()
-  if (login.error) return login.error
-  const file = await buildTemplate()
-  return new Response(file, {
-    headers: {
-      'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'content-disposition': `attachment; filename="products.xlsx"; filename*=UTF-8''${encodeURIComponent('상품_올리기_양식.xlsx')}`,
-      'cache-control': 'no-store',
-    },
-  })
-})
 
 export const POST = handle(async (request) => {
   const login = await requireSeller()

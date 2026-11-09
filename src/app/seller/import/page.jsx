@@ -1,7 +1,7 @@
 import { connection } from 'next/server'
 import { getSellerUser } from '@/lib/auth/serverSession.js'
 import { getSellerAccountFor } from '@/lib/catalog/sellerAccount.js'
-import { MAX_IMPORT_PRODUCTS } from '@/lib/catalog/productImport.js'
+import { MAX_IMPORT_PRODUCTS, TEMPLATE_DOWNLOAD_NAME, TEMPLATE_PATH } from '@/lib/catalog/productTemplate.js'
 import SellerImport from './SellerImport.jsx'
 import '../../market.css'
 import './import.css'
@@ -16,5 +16,12 @@ export default async function SellerImportPage() {
   await connection()
   const user = await getSellerUser()
   const account = user ? await getSellerAccountFor(user.id).catch(() => null) : null
-  return <SellerImport farmerId={account?.farmer.id ?? null} maxProducts={MAX_IMPORT_PRODUCTS} />
+  return (
+    <SellerImport
+      farmerId={account?.farmer.id ?? null}
+      maxProducts={MAX_IMPORT_PRODUCTS}
+      templateHref={TEMPLATE_PATH}
+      templateName={TEMPLATE_DOWNLOAD_NAME}
+    />
+  )
 }
