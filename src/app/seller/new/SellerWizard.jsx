@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 import ProductDetailView from '@/app/products/[id]/ProductDetailView.jsx'
 import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
 import OptionsEditor from '../OptionsEditor.jsx'
@@ -394,6 +395,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
   if (done) {
     return (
       <div className="mk mk-studio sw-page">
+        <SellerBar farmer={farmer} />
         <div className="mk-wrap sw">
           <div className="mk-done" role="status">
             <span className="mk-done__check" aria-hidden="true">
@@ -409,13 +411,19 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                     ‘{done.name}’ 상품 페이지가 열렸어요. <Link href={`/products/${done.slug}`}>상품 페이지 보기 →</Link>
                   </>
                 ) : (
-                  `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 판매자 센터 목록에서 ‘고치기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
+                  `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 상품 관리에서 ‘이어서 쓰기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
                 )}
               </p>
             </div>
-            <Link href="/seller" className="mk-btn mk-btn--outline">
-              판매자 센터로
-            </Link>
+            <span className="mk-done__actions">
+              <Link href="/seller" className="mk-btn mk-btn--green">
+                상품 관리에서 보기
+              </Link>
+              {/* 같은 주소라 Link로는 화면이 비워지지 않아, 새로 불러와 빈 등록 화면을 엽니다. */}
+              <a href="/seller/new" className="mk-btn mk-btn--outline">
+                다른 상품 올리기
+              </a>
+            </span>
           </div>
         </div>
       </div>
@@ -424,14 +432,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
 
   return (
     <div className="mk mk-studio sw-page">
-      <div className="mk-studio__bar">
-        <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
-          <span>
-            {farmer.name} 님 · <Link href="/seller">← 판매자 센터로</Link>
-          </span>
-        </div>
-      </div>
+      <SellerBar farmer={farmer} />
 
       <div className="mk-wrap sw">
         {demo && (
@@ -447,7 +448,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
         )}
         {!demo && (
           <p className="sw-note" role="note">
-            레시피는 저장한 뒤 판매자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
+            레시피는 저장한 뒤 상품 관리의 ‘고치기’에서 넣을 수 있어요.
           </p>
         )}
 
@@ -741,7 +742,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                     {demo ? (
                       <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>
                     ) : (
-                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 판매자 센터 목록의 ‘고치기’로 이어서 하세요.</p>
+                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 상품 관리의 ‘이어서 쓰기’로 이어서 하세요.</p>
                     )}
                     {saved && (
                       <div className="sw-demo" role="status">

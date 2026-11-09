@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 import { formatPrice } from '@/data/products.js'
 
 // 판매자 센터 → 주문 확인.
@@ -27,23 +27,6 @@ async function patch(id, body) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error ?? '처리하지 못했어요.')
   return data
-}
-
-export function SellerBar() {
-  return (
-    <div className="mk-studio__bar">
-      <div className="mk-wrap">
-        <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
-        <span className="mk-seller-nav">
-          <Link href="/seller/new">상품 올리기</Link>
-          <Link href="/seller/import">엑셀로 올리기</Link>
-          <Link href="/seller/orders">주문 확인</Link>
-          <Link href="/seller/settlements">정산 내역</Link>
-          <Link href="/seller/inbox">문의·구매 후기함</Link>
-        </span>
-      </div>
-    </div>
-  )
 }
 
 export default function SellerOrders() {

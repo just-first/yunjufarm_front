@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Fragment, useRef, useState } from 'react'
-import { SellerBar } from '../orders/SellerOrders.jsx'
+import SellerBar from '../SellerBar.jsx'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { DETAIL_IMAGE_SLOT, PHOTO_LABELS, PHOTO_SLOTS } from '../productForm.js'
 
@@ -371,12 +371,12 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                 {running ? `올리는 중… (${done}/${total})` : anyUploading ? '사진 올리는 중…' : `고른 상품 ${pickedCount}개 올리기`}
               </button>
               {!running && total === 0 && noPhoto > 0 && (
-                <span className="mk-field__hint">사진이 없는 상품 {noPhoto}개는 ‘작성 중’으로 저장돼요. 나중에 내 상품에서 붙여도 돼요.</span>
+                <span className="mk-field__hint">사진이 없는 상품 {noPhoto}개는 ‘작성 중’으로 저장돼요. 나중에 상품 관리에서 붙여도 돼요.</span>
               )}
               {total > 0 && !running && (
                 <span role="status">
                   {saved.length}개 저장{failed > 0 && `, ${failed}개 실패`}했어요.{' '}
-                  <Link href="/seller#mine">내 상품에서 보기 →</Link>
+                  <Link href="/seller">상품 관리에서 보기 →</Link>
                 </span>
               )}
             </div>
