@@ -677,25 +677,37 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
             </div>
           )}
 
+          {/* 새 상품은 단계별 등록 화면(/seller/new)에서 올립니다. 이 폼은 '고치기'를 눌렀을 때만 보입니다.
+              (startEdit가 바로 스크롤하므로 formRef는 항상 있는 이 줄에 둡니다) */}
           <div className="mk-studio__row" ref={formRef}>
+            {!editing ? (
+              <section className="mk-panel mk-studio__start">
+                <h1>새 상품 올리기</h1>
+                <p className="mk-form__hint">
+                  사진부터 가격까지 한 단계씩 물어봐요. 적는 동안 옆에서 실제 상품 페이지 모습을 바로 볼 수 있어요.
+                </p>
+                <div className="mk-studio__start-actions">
+                  <Link href="/seller/new" className="mk-btn mk-btn--green">
+                    새 상품 등록하기
+                  </Link>
+                  <Link href="/seller/import" className="mk-btn mk-btn--outline">
+                    엑셀로 한꺼번에 올리기
+                  </Link>
+                </div>
+                <p className="mk-field__hint">이미 올린 상품을 바꾸려면 아래 ‘내 상품’에서 ‘고치기’를 누르세요.</p>
+              </section>
+            ) : (
+            <>
             <form className="mk-panel mk-form" onSubmit={save(true)} noValidate>
               <div>
-                <h1>{editing ? '상품 고치기' : '새 상품 올리기'}</h1>
+                <h1>상품 고치기</h1>
                 <p className="mk-form__hint">
                   <span className="mk-req">*</span> 표시만 채우면 바로 판매할 수 있어요. 여기 적은 내용만 상품 페이지에 나가요.
                   다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고 나중에 이어서 하세요.
                 </p>
-                {editing && (
-                  <button type="button" className="mk-link-btn" onClick={reset}>
-                    고치기 그만두고 새 상품 올리기
-                  </button>
-                )}
-                {/* 단계별 등록 화면(/seller/new)으로 가는 길. 새 상품일 때만 보이고, 고치기는 이 폼 그대로 씁니다. */}
-                {!editing && (
-                  <Link href="/seller/new" className="mk-btn mk-btn--outline mk-studio__try">
-                    새 디자인으로 상품 등록하기
-                  </Link>
-                )}
+                <button type="button" className="mk-link-btn" onClick={reset}>
+                  고치기 그만두기
+                </button>
               </div>
 
               <div className="mk-field">
@@ -1344,6 +1356,8 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
               </button>
               {!canAskAI && <span className="mk-field__hint">상품 이름과 판매 단위·가격을 적으면 볼 수 있어요.</span>}
             </aside>
+            </>
+            )}
           </div>
 
           <section className="mk-panel" id="mine">
