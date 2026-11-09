@@ -2315,6 +2315,11 @@ label.agree__row {
   margin-top: 20px;
 }
 
+.recipe__product {
+  display: inline-flex;
+  margin-top: 20px;
+}
+
 .recipe__loading {
   margin-top: 16px;
   color: var(--forest);
@@ -3658,6 +3663,8 @@ label.agree__row {
   padding: 11px 15px;
   border-radius: 16px;
   white-space: pre-line;
+  /* 띄어쓰기 없는 긴 글자(주소 등)도 말풍선 안에서 줄을 바꿔 잘려 보이지 않게 */
+  overflow-wrap: anywhere;
   font-size: 0.95rem;
 }
 
@@ -3692,6 +3699,51 @@ label.agree__row {
 
 .bubble__links .bubble__link {
   margin-top: 8px;
+}
+
+/* 상추봇 레시피 답변의 요리 버튼. 누르면 레시피 창이 열립니다. */
+.bubble__recipes {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bubble__recipe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #cfdcc2;
+  border-radius: 10px;
+  background: var(--white);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.bubble__recipe strong {
+  font-size: 0.92rem;
+  color: var(--forest-dark);
+}
+
+.bubble__recipe strong::after {
+  content: ' →';
+}
+
+.bubble__recipe small {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.bubble__recipe:hover,
+.bubble__recipe:focus-visible {
+  border-color: var(--forest);
+  background: var(--leaf-faint);
 }
 
 .bubble__feedback {
