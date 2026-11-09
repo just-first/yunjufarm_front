@@ -48,3 +48,21 @@ export const recipeToSaved = (r) => ({
   ingredients: linesOf(r.ingredients).map(splitIngredient),
   steps: linesOf(r.steps),
 })
+
+export const DIFFICULTIES = ['쉬움', '보통', '어려움']
+// '직접 쓰기'로 만든 빈 레시피
+export const emptyRecipe = (title) => ({ ...recipeToEditable({ title }), edited: true, own: true })
+
+// 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
+export const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
+/**
+ * 요리를 '이렇게 드세요'에 넣은 소개 문구. 이미 있으면 그대로, 3개가 차 있으면 레시피 없는 요리 자리에 넣습니다.
+ * 레시피는 이 칸의 요리만 저장되므로(서버 reviewRecipes) 새 레시피의 요리는 꼭 여기 들어가야 합니다. 넣을 자리가 없으면 null
+ */
+export function withDish(copy, dish, recipeTitles) {
+  const list = dishesOf(copy)
+  if (list.includes(dish)) return copy
+  if (list.length < MAX_RECIPES) return { ...copy, dishes: [...list, dish].join(', ') }
+  const at = list.findIndex((d) => !recipeTitles.includes(d))
+  return at < 0 ? null : { ...copy, dishes: list.map((d, i) => (i === at ? dish : d)).join(', ') }
+}

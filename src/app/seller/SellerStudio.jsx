@@ -13,7 +13,19 @@ import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
 import { previewPage } from './productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from './editForm.js'
-import { DISH_MAX, MAX_RECIPES, dishesOf, linesOf, recipeKeyOf, recipeToEditable, recipeToSaved } from './recipeForm.js'
+import {
+  DIFFICULTIES,
+  DISH_MAX,
+  MAX_RECIPES,
+  dishName,
+  dishesOf,
+  emptyRecipe,
+  linesOf,
+  recipeKeyOf,
+  recipeToEditable,
+  recipeToSaved,
+  withDish,
+} from './recipeForm.js'
 import {
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
@@ -49,23 +61,6 @@ const FILTERS = [
 const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
 const MAX_TAGS = 5
 const PUBLIC_STATUS = ['active', 'soldout']
-
-// 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
-const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
-/**
- * 요리를 '이렇게 드세요'에 넣은 소개 문구. 이미 있으면 그대로, 3개가 차 있으면 레시피 없는 요리 자리에 넣습니다.
- * 레시피는 이 칸의 요리만 저장되므로(서버 reviewRecipes) 새 레시피의 요리는 꼭 여기 들어가야 합니다. 넣을 자리가 없으면 null
- */
-function withDish(copy, dish, recipeTitles) {
-  const list = dishesOf(copy)
-  if (list.includes(dish)) return copy
-  if (list.length < MAX_RECIPES) return { ...copy, dishes: [...list, dish].join(', ') }
-  const at = list.findIndex((d) => !recipeTitles.includes(d))
-  return at < 0 ? null : { ...copy, dishes: list.map((d, i) => (i === at ? dish : d)).join(', ') }
-}
-const DIFFICULTIES = ['쉬움', '보통', '어려움']
-
-const emptyRecipe = (title) => ({ ...recipeToEditable({ title }), edited: true, own: true })
 
 // 소개 문구에 들어가는 입력. 이게 바뀌면 'AI로 다시 쓰기'를 안내합니다. 가격·수량·사진은 문구에 안 쓰므로 뺍니다.
 const copyKeyOf = (form, legal, details) =>
