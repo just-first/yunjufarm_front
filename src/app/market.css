@@ -825,8 +825,21 @@
   color: var(--mk-muted);
 }
 
-.mk-studio__try {
-  margin-top: 14px;
+.mk-studio__start {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mk .mk-studio__start h1 {
+  font-size: 1.75rem;
+}
+
+.mk-studio__start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .mk-req {

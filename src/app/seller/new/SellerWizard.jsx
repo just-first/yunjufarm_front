@@ -428,7 +428,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
         <div className="mk-wrap">
           <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
           <span>
-            {farmer.name} 님 · <Link href="/seller">← 기존 등록 화면으로 돌아가기</Link>
+            {farmer.name} 님 · <Link href="/seller">← 생산자 센터로</Link>
           </span>
         </div>
       </div>
@@ -438,16 +438,16 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
           <div className="sw-demo sw-demo--banner" role="note">
             <div>
               <strong>저장되지 않는 디자인 시안이에요</strong>
-              <p>여기서 적은 내용은 상품으로 등록되지 않아요. 사진은 이 브라우저에서만 보이고, AI 문구는 예시로 채워져요. 실제 등록은 기존 화면에서 해 주세요.</p>
+              <p>여기서 적은 내용은 상품으로 등록되지 않아요. 사진은 이 브라우저에서만 보이고, AI 문구는 예시로 채워져요. 실제 등록은 판매자 계정으로 생산자 센터에서 해 주세요.</p>
             </div>
             <Link href="/seller" className="mk-btn mk-btn--green">
-              기존 화면에서 실제로 등록하기
+              생산자 센터로 가기
             </Link>
           </div>
         )}
         {!demo && (
           <p className="sw-note" role="note">
-            새 등록 화면이에요. 레시피는 저장한 뒤 생산자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
+            레시피는 저장한 뒤 생산자 센터 목록의 ‘고치기’에서 넣을 수 있어요.
           </p>
         )}
 
@@ -749,7 +749,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                           <strong>저장되지 않았어요</strong> 실제 화면이라면 여기서 {saved === 'publish' ? '판매가 시작돼요' : '작성 중으로 저장돼요'}. 이 시안은
                           상품을 등록하지 않아요.
                         </p>
-                        <Link href="/seller">기존 화면에서 실제로 등록하기 →</Link>
+                        <Link href="/seller">생산자 센터로 가기 →</Link>
                       </div>
                     )}
                   </>
