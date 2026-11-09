@@ -765,26 +765,49 @@
   gap: 24px;
 }
 
-.mk-studio__menu {
-  flex: 1 1 200px;
-  max-width: 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mk-studio__menu a {
-  padding: 14px 18px;
-  border-radius: 12px;
-  border-left: 4px solid transparent;
-  color: #3d4a3a;
-}
-
-.mk-studio__menu a[aria-current='page'] {
+/* 판매자 센터 메뉴 (src/app/seller/SellerBar.jsx). 좁은 화면에서는 옆으로 밀어서 봅니다. */
+.mk-seller-menu {
   background: var(--white);
-  border-left-color: var(--mk-lime);
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-seller-menu .mk-wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mk-seller-menu a {
+  flex: none;
+  padding: 14px 16px 11px;
+  border-bottom: 3px solid transparent;
+  color: #3d4a3a;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mk-seller-menu a:hover {
   color: var(--mk-ink);
-  font-weight: 700;
+}
+
+.mk-seller-menu a[aria-current='page'] {
+  border-bottom-color: var(--mk-green);
+  color: var(--mk-ink);
+  font-weight: 800;
+}
+
+/* 상품 관리 머리 (제목 + 상품 등록 버튼) */
+.mk-studio__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.mk .mk-studio__head h1 {
+  font-size: 1.75rem;
 }
 
 .mk-studio__main {
@@ -816,30 +839,14 @@
   gap: 26px;
 }
 
-.mk .mk-form h1 {
+.mk .mk-form h1,
+.mk .mk-form .mk-form__title {
   font-size: 1.75rem;
 }
 
 .mk-form__hint {
   margin-top: 6px;
   color: var(--mk-muted);
-}
-
-.mk-studio__start {
-  flex: 1 1 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.mk .mk-studio__start h1 {
-  font-size: 1.75rem;
-}
-
-.mk-studio__start-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 
 .mk-req {
@@ -1328,6 +1335,52 @@
   margin-left: auto;
 }
 
+.mk-mine__actions .mk-btn {
+  min-width: 112px;
+}
+
+/* 품절로 바꾸기 / 다시 팔기 */
+.mk-mine__toggle {
+  background: var(--white);
+  border-color: #c9d2c0;
+  color: var(--mk-ink);
+}
+
+.mk-mine__toggle:hover {
+  border-color: var(--mk-ink);
+}
+
+.mk-mine__toggle.is-soldout {
+  background: var(--mk-lime);
+  border-color: var(--mk-lime);
+}
+
+/* 지우기는 되돌릴 수 없어 다른 버튼과 떨어뜨리고 눈에 덜 띄게 둡니다. */
+.mk-mine__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--mk-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.mk-mine__delete svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mk-mine__delete:hover {
+  background: #fdecea;
+  color: var(--mk-red);
+}
+
 .mk-photo-add svg {
   width: 28px;
   height: 28px;
@@ -1460,8 +1513,88 @@
   color: var(--mk-muted);
 }
 
+.mk-done__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 상품 등록: 하나씩 / 엑셀로 고르기 (src/app/seller/register) */
+.mk-register {
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+
+.mk .mk-register h1 {
+  font-size: 1.75rem;
+}
+
+.mk-register__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.mk-register__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--mk-ink);
+  transition: border-color 0.15s;
+}
+
+.mk-register__card:hover,
+.mk-register__card:focus-visible {
+  border-color: var(--mk-green);
+}
+
+.mk-register__card strong {
+  font-size: 1.3rem;
+}
+
+.mk-register__card > span:not([class]) {
+  color: var(--mk-muted);
+}
+
+.mk-register__card small {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--mk-tint);
+  color: var(--mk-green);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.mk-register__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--mk-tint);
+  color: var(--mk-green);
+}
+
+.mk-register__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.mk-register__go {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--mk-green);
+  font-weight: 800;
+}
+
 .mk-mine {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -1479,6 +1612,168 @@
   border: 1px solid var(--mk-line);
 }
 
+.mk-mine li.is-editing {
+  border-color: var(--mk-green);
+  background: var(--mk-tint);
+}
+
+.mk-mine__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mk-mine__tabs button {
+  padding: 8px 14px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  background: var(--white);
+  color: #3d4a3a;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mk-mine__tabs button span {
+  margin-left: 2px;
+  color: var(--mk-muted);
+}
+
+.mk-mine__tabs button[aria-pressed='true'] {
+  border-color: var(--mk-ink);
+  background: var(--mk-ink);
+  color: var(--white);
+}
+
+.mk-mine__tabs button[aria-pressed='true'] span {
+  color: #c9e89a;
+}
+
+.mk-mine__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--mk-muted);
+}
+
+.mk-mine__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mk-mine__name strong {
+  font-size: 1.08rem;
+}
+
+.mk-mine__badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mk-mine__badge.is-ok {
+  background: #e3f2d3;
+  color: var(--mk-green);
+}
+
+.mk-mine__badge.is-bad {
+  background: #fdecea;
+  color: var(--mk-red);
+}
+
+.mk-mine__badge.is-draft {
+  background: #fff1d6;
+  color: #8a5a00;
+}
+
+.mk-mine__badge.is-off {
+  background: #eef0ea;
+  color: var(--mk-muted);
+}
+
+.mk-mine__info .mk-mine__note.is-draft {
+  color: #8a5a00;
+}
+
+.mk-mine__page {
+  margin-top: 2px;
+  color: var(--mk-green);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+/* 폰에서는 버튼을 상품 정보 아래 한 줄로 꽉 채웁니다. */
+@media (max-width: 560px) {
+  .mk-mine__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .mk-mine__actions .mk-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* '다시 팔기' 단위별 수량 칸: 상품 줄 아래 한 줄을 다 씁니다. */
+.mk-mine__restock {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--mk-tint);
+}
+
+.mk-mine__restock p {
+  margin: 0;
+  color: var(--mk-muted);
+  font-size: 0.95rem;
+}
+
+.mk-mine__restock p strong {
+  color: var(--mk-ink);
+}
+
+.mk-mine__restock-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.mk-mine__restock-fields label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.mk-mine__restock-fields input {
+  width: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--mk-line);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.mk-mine__restock .mk-mine__restock-error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.mk-mine__restock-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .mk-mine img {
   width: 64px;
   height: 64px;
@@ -1490,6 +1785,8 @@
   flex: 1 1 200px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .mk-mine__info span {
@@ -2431,13 +2728,7 @@
   resize: vertical;
 }
 
-/* 생산자 센터 → 주문 확인·정산 내역 (src/app/seller/orders · settlements) */
-.mk-seller-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
+/* 판매자 센터 → 주문 확인·정산 내역 (src/app/seller/orders · settlements) */
 .mk-seller-flash {
   margin: 0 0 12px;
   padding: 10px 14px;

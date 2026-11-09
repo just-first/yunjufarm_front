@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import SellerBar from './SellerBar.jsx'
 import { formatPrice } from '@/data/products.js'
 import MarketCard from '@/components/MarketCard.jsx'
 import LabelScanner from './LabelScanner.jsx'
@@ -11,6 +12,7 @@ import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
 import { previewPage } from './productPreview.js'
+import { DISH_MAX, MAX_RECIPES, dishesOf, linesOf, recipeKeyOf, recipeToEditable, recipeToSaved } from './recipeForm.js'
 import {
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
@@ -28,14 +30,19 @@ import {
   unitBases,
 } from './productForm.js'
 
-const MENU = [
-  { label: '상품 올리기', href: '/seller' },
-  { label: '엑셀로 올리기', href: '/seller/import' },
-  { label: '판매자 정보', href: '/seller/settings' },
-  { label: '문의·구매 후기함', href: '/seller/inbox' },
-  { label: '판매 중인 상품', href: '#mine' },
-  { label: '주문 확인', href: '/seller/orders' },
-  { label: '정산 내역', href: '/seller/settlements' },
+// 상품 관리 목록의 상태 표시와 위쪽 탭. (상품 status 값은 DB 그대로: active·soldout·draft·hidden)
+const STATUS = {
+  active: { label: '판매 중', tone: 'ok' },
+  soldout: { label: '품절', tone: 'bad' },
+  draft: { label: '작성 중', tone: 'draft' },
+  hidden: { label: '숨김', tone: 'off' },
+}
+const FILTERS = [
+  ['all', '전체'],
+  ['active', '판매 중'],
+  ['draft', '작성 중'],
+  ['soldout', '품절'],
+  ['hidden', '숨김'],
 ]
 
 const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
@@ -57,11 +64,6 @@ const toEditable = (copy) => ({
 const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
 const EMPTY_COPY = toEditable({})
 
-// '이렇게 드세요' 칸의 요리 이름들. 레시피는 이 요리마다 하나씩, 3개까지입니다. (서버 cleanCopy와 같은 30자)
-const MAX_RECIPES = 3
-const DISH_MAX = 30
-const dishesOf = (copy) =>
-  [...new Set((copy?.dishes ?? '').split(/[,\n]/).map((d) => d.trim().slice(0, DISH_MAX)).filter(Boolean))].slice(0, MAX_RECIPES)
 // 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
 const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
 /**
@@ -77,44 +79,7 @@ function withDish(copy, dish, recipeTitles) {
 }
 const DIFFICULTIES = ['쉬움', '보통', '어려움']
 
-// 레시피(배열)를 고치기 쉬운 글자로: 재료는 한 줄에 '재료 분량', 만드는 법은 한 줄에 한 단계
-// uid: 화면에서 레시피를 가리키는 값(요리 이름은 바꿀 수 있어서). edited: 생산자가 고쳤거나 직접 쓴 것.
-// from: DB에 저장된 레시피를 불러온 것 { key(원물 키), source } — 고치지 않으면 저장 때 다시 보내지 않습니다.
-// own: '직접 쓰기'로 만든 것(요리 이름을 고칠 수 있음)
-let lastUid = 0
-const recipeToEditable = (r, from = null) => ({
-  uid: (lastUid += 1),
-  title: r.title,
-  summary: r.summary ?? '',
-  cook_minutes: r.cook_minutes ? String(r.cook_minutes) : '',
-  difficulty: r.difficulty ?? '',
-  ingredients: (r.ingredients ?? []).map((i) => `${i.name} ${i.amount}`.trim()).join('\n'),
-  steps: (r.steps ?? []).join('\n'),
-  image_url: r.image_url ?? null,
-  edited: false,
-  own: false,
-  from,
-})
 const emptyRecipe = (title) => ({ ...recipeToEditable({ title }), edited: true, own: true })
-const linesOf = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean)
-// '재료 분량' 한 줄 → { name, amount }. 이름('설탕 또는 꿀')과 분량('한 줌(약 100g)') 모두 띄어쓰기가 있을 수 있어,
-// 둘째 칸부터 숫자·'약간'·'한' 같은 말로 시작하는 칸을 분량의 시작으로 봅니다. 없으면 마지막 칸이 분량입니다.
-const AMOUNT_START = /^([0-9½¼¾⅓⅔]|약|한|두|세|네|반|조금|적당|취향|넉넉|살짝|소량)/
-function splitIngredient(line) {
-  const words = line.split(/\s+/)
-  if (words.length < 2) return { name: line, amount: '' }
-  const at = words.findIndex((w, i) => i > 0 && AMOUNT_START.test(w))
-  const cut = at > 0 ? at : words.length - 1
-  return { name: words.slice(0, cut).join(' '), amount: words.slice(cut).join(' ') }
-}
-const recipeToSaved = (r) => ({
-  title: r.title,
-  summary: r.summary,
-  cook_minutes: toPrice(r.cook_minutes) || null,
-  difficulty: r.difficulty || null,
-  ingredients: linesOf(r.ingredients).map(splitIngredient),
-  steps: linesOf(r.steps),
-})
 
 // 소개 문구에 들어가는 입력. 이게 바뀌면 'AI로 다시 쓰기'를 안내합니다. 가격·수량·사진은 문구에 안 쓰므로 뺍니다.
 const copyKeyOf = (form, legal, details) =>
@@ -240,6 +205,8 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const formRef = useRef(null)
+  const [filter, setFilter] = useState('all') // 상품 관리 탭
+  const [restock, setRestock] = useState(null) // '다시 팔기' 칸 { id, values: { 단위 id: 수량 글자 }, saving, error }
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   // 용량(ml·L)은 가공식품에만 있습니다. 다른 종류로 바꾸면 무게로 돌립니다.
@@ -285,7 +252,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const dishes = dishesOf(copy)
   const missingDishes = dishes.filter((d) => !recipes.some((r) => r.title === d))
   // 레시피는 원물(시세 비교 농산물, 없으면 상품 이름) 기준으로 저장됩니다. 서버 recipeKeyOf와 같은 값
-  const recipeKey = (form.category !== 'base' && copy?.produce_item) || form.name.trim()
+  const recipeKey = recipeKeyOf(form, copy)
   const recipesFull = recipes.length >= MAX_RECIPES
   const canAskAI = Boolean(form.name.trim()) && optionsOk
   // 3개가 다 찬 '이렇게 드세요'에 새 요리를 넣으면 이 요리(레시피 없는 것) 자리에 들어갑니다.
@@ -535,8 +502,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setEditing(product.id)
     setDone(null)
     loadRecipes(product.id)
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+
+  // 고치기 폼은 '고치기'를 눌렀을 때만 그려지므로, 그려진 뒤에 폼으로 스크롤합니다.
+  useEffect(() => {
+    if (editing) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [editing])
 
   // 저장(작성 중)과 판매 시작을 나눕니다.
   // 법정 표시 항목을 한 번에 다 적기는 어려우므로, 먼저 저장해 두고 나중에 '고치기'로 채웁니다.
@@ -600,8 +571,37 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     if (data?.product) setItems((list) => list.map((it) => (it.id === id ? data.product : it)))
     else window.alert(data?.error ?? '바꾸지 못했어요. 잠시 후 다시 눌러 주세요.')
   }
-  // 다시 팔 때는 단위마다 수량이 달라 '고치기'로 엽니다.
-  const toggleSoldOut = (item) => (item.status === 'soldout' ? startEdit(item) : patchItem(item.id, { stock: 0 }))
+  // 다시 팔 때는 목록 안에 단위별 수량 칸만 엽니다. (단위가 없는 옛 상품은 '고치기'로)
+  const toggleSoldOut = (item) => {
+    if (item.status !== 'soldout') return patchItem(item.id, { stock: 0 })
+    if (!item.options?.length) return startEdit(item)
+    setRestock(restock?.id === item.id ? null : { id: item.id, values: {}, saving: false, error: '' })
+  }
+  const submitRestock = async (event) => {
+    event.preventDefault()
+    const stocks = Object.fromEntries(
+      Object.entries(restock.values)
+        .filter(([, v]) => v.trim() !== '')
+        .map(([id, v]) => [id, Number(v)]),
+    )
+    if (!Object.values(stocks).some((n) => n > 0)) {
+      setRestock({ ...restock, error: '한 단위 이상 수량을 적어 주세요.' })
+      return
+    }
+    setRestock({ ...restock, saving: true, error: '' })
+    const res = await fetch(`/api/products/${restock.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stocks }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (!data?.product) {
+      setRestock((r) => r && { ...r, saving: false, error: data?.error ?? '바꾸지 못했어요. 잠시 후 다시 눌러 주세요.' })
+      return
+    }
+    setItems((list) => list.map((it) => (it.id === data.product.id ? data.product : it)))
+    setRestock(null)
+  }
   const removeItem = async (item) => {
     if (!window.confirm(`‘${item.name}’을(를) 지울까요? 되돌릴 수 없어요.`)) return
     const res = await fetch(`/api/products/${item.id}`, { method: 'DELETE' }).catch(() => null)
@@ -620,6 +620,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     if (editing === item.id) reset()
   }
 
+  // 상품 관리 탭: 상태별 개수. 고른 탭의 상품이 다 없어지면(예: 마지막 품절 상품을 다시 팔기) 전체로 돌아갑니다.
+  const counts = {}
+  for (const it of items) counts[it.status] = (counts[it.status] ?? 0) + 1
+  const shownFilter = filter === 'all' || counts[filter] ? filter : 'all'
+  const shownItems = shownFilter === 'all' ? items : items.filter((it) => it.status === shownFilter)
+
   const category = CATEGORIES.find((c) => c.value === form.category)
   const preview = {
     id: 'preview',
@@ -632,25 +638,20 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
 
   return (
     <div className="mk mk-studio">
-      <div className="mk-studio__bar">
-        <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
-          <span>
-            {farmer.name} 님 · <Link href={`/people/${farmer.id}`}>내 상점 보기 →</Link>
-          </span>
-        </div>
-      </div>
+      <SellerBar farmer={farmer} />
 
       <div className="mk-wrap mk-studio__layout">
-        <nav className="mk-studio__menu" aria-label="생산자 메뉴">
-          {MENU.map((m, i) => (
-            <Link key={m.label} href={m.href} aria-current={i === 0 ? 'page' : undefined}>
-              {m.label}
-            </Link>
-          ))}
-        </nav>
-
         <div className="mk-studio__main">
+          <header className="mk-studio__head">
+            <div>
+              <h1>상품 관리</h1>
+              <p className="mk-form__hint">다 팔리면 ‘품절로 바꾸기’만 누르세요. 내용을 바꾸려면 ‘고치기’를 누르세요.</p>
+            </div>
+            <Link href="/seller/register" className="mk-btn mk-btn--green">
+              + 상품 등록
+            </Link>
+          </header>
+
           {done && (
             <div className="mk-done" role="status">
               <span className="mk-done__check" aria-hidden="true">
@@ -677,30 +678,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
             </div>
           )}
 
-          {/* 새 상품은 단계별 등록 화면(/seller/new)에서 올립니다. 이 폼은 '고치기'를 눌렀을 때만 보입니다.
-              (startEdit가 바로 스크롤하므로 formRef는 항상 있는 이 줄에 둡니다) */}
+          {/* 새 상품은 '상품 등록'(/seller/register)에서 올립니다. 이 폼은 '고치기'를 눌렀을 때만 보입니다. */}
+          {editing && (
           <div className="mk-studio__row" ref={formRef}>
-            {!editing ? (
-              <section className="mk-panel mk-studio__start">
-                <h1>새 상품 올리기</h1>
-                <p className="mk-form__hint">
-                  사진부터 가격까지 한 단계씩 물어봐요. 적는 동안 옆에서 실제 상품 페이지 모습을 바로 볼 수 있어요.
-                </p>
-                <div className="mk-studio__start-actions">
-                  <Link href="/seller/new" className="mk-btn mk-btn--green">
-                    새 상품 등록하기
-                  </Link>
-                  <Link href="/seller/import" className="mk-btn mk-btn--outline">
-                    엑셀로 한꺼번에 올리기
-                  </Link>
-                </div>
-                <p className="mk-field__hint">이미 올린 상품을 바꾸려면 아래 ‘내 상품’에서 ‘고치기’를 누르세요.</p>
-              </section>
-            ) : (
-            <>
             <form className="mk-panel mk-form" onSubmit={save(true)} noValidate>
               <div>
-                <h1>상품 고치기</h1>
+                <h2 className="mk-form__title">상품 고치기</h2>
                 <p className="mk-form__hint">
                   <span className="mk-req">*</span> 표시만 채우면 바로 판매할 수 있어요. 여기 적은 내용만 상품 페이지에 나가요.
                   다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고 나중에 이어서 하세요.
@@ -1356,60 +1339,131 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
               </button>
               {!canAskAI && <span className="mk-field__hint">상품 이름과 판매 단위·가격을 적으면 볼 수 있어요.</span>}
             </aside>
-            </>
-            )}
           </div>
+          )}
 
-          <section className="mk-panel" id="mine">
-            <h2>내 상품</h2>
-            <p className="mk-form__hint">
-              다 팔리면 ‘품절로 바꾸기’만 누르세요. 내용을 바꾸려면 ‘고치기’를 누르세요. 상품이 많으면{' '}
-              <Link href="/seller/import">엑셀로 한꺼번에 올리기 →</Link>
-            </p>
+          <section className="mk-panel" id="mine" aria-label="내 상품 목록">
             {items.length === 0 ? (
-              <p className="mk-field__hint">아직 올린 상품이 없어요.</p>
+              <div className="mk-mine__empty">
+                <p>아직 올린 상품이 없어요.</p>
+                <Link href="/seller/register" className="mk-btn mk-btn--green">
+                  첫 상품 등록하기
+                </Link>
+              </div>
             ) : (
-              <ul className="mk-mine">
-                {items.map((it) => {
-                  const draft = it.status === 'draft'
-                  const hidden = it.status === 'hidden'
-                  const soldOut = it.status === 'soldout'
-                  const units = it.options?.length ? it.options.map((o) => o.label).join(' · ') : it.unit
-                  const lowest = it.options?.length ? Math.min(...it.options.map((o) => o.price)) : it.price
-                  const image = it.images?.[0]?.url
-                  return (
-                    <li key={it.id}>
-                      {image ? <img src={image} alt="" /> : <span className="mk-mine__noimg" aria-hidden="true" />}
-                      <span className="mk-mine__info">
-                        <strong>{it.name}</strong>
-                        <span>
-                          {units} · {formatPrice(lowest)}
-                          {it.options?.length > 1 && '~'} ·{' '}
-                          {draft ? '작성 중 · 손님에게 안 보임' : hidden ? '숨김' : soldOut ? '품절' : `판매 중 · ${it.stock}개 남음`}
-                        </span>
-                      </span>
-                      <span className="mk-mine__actions">
-                        {!draft && !hidden && (
-                          <Link className="mk-btn mk-btn--outline" href={`/products/${it.slug}`}>
-                            상품 페이지
-                          </Link>
-                        )}
-                        <button type="button" className="mk-btn mk-btn--outline" onClick={() => startEdit(it)}>
-                          고치기
-                        </button>
-                        {!draft && !hidden && (
-                          <button type="button" className={`mk-btn ${soldOut ? 'mk-btn--lime' : 'mk-btn--dark'}`} onClick={() => toggleSoldOut(it)}>
-                            {soldOut ? '다시 팔기' : '품절로 바꾸기'}
+              <>
+                <div className="mk-mine__tabs" role="group" aria-label="상태별로 보기">
+                  {FILTERS.filter(([id]) => id === 'all' || counts[id]).map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={shownFilter === id} onClick={() => setFilter(id)}>
+                      {label} <span>{id === 'all' ? items.length : counts[id]}</span>
+                    </button>
+                  ))}
+                </div>
+                <ul className="mk-mine">
+                  {shownItems.map((it) => {
+                    const status = STATUS[it.status] ?? STATUS.hidden
+                    const draft = it.status === 'draft'
+                    const soldOut = it.status === 'soldout'
+                    const live = PUBLIC_STATUS.includes(it.status)
+                    const units = it.options?.length ? it.options.map((o) => o.label).join(' · ') : it.unit
+                    const lowest = it.options?.length ? Math.min(...it.options.map((o) => o.price)) : it.price
+                    const image = it.images?.[0]?.url
+                    const note = draft
+                      ? '손님에게 안 보여요. 빠진 항목을 채우면 판매할 수 있어요.'
+                      : it.status === 'hidden'
+                        ? it.hidden_reason
+                          ? `관리자가 숨겼어요 (사유: ${it.hidden_reason})`
+                          : '손님에게 안 보여요.'
+                        : soldOut
+                          ? '손님에게 품절로 보여요.'
+                          : `재고 ${it.stock}개 남음`
+                    return (
+                      <li key={it.id} className={editing === it.id ? 'is-editing' : undefined}>
+                        {image ? <img src={image} alt="" /> : <span className="mk-mine__noimg" aria-hidden="true" />}
+                        <div className="mk-mine__info">
+                          <span className="mk-mine__name">
+                            <span className={`mk-mine__badge is-${status.tone}`}>{status.label}</span>
+                            <strong>{it.name}</strong>
+                          </span>
+                          <span>
+                            {units} · {formatPrice(lowest)}
+                            {it.options?.length > 1 && '~'}
+                          </span>
+                          <span className={`mk-mine__note is-${status.tone}`}>{note}</span>
+                          {live && (
+                            <Link className="mk-mine__page" href={`/products/${it.slug}`}>
+                              상품 페이지 보기 →
+                            </Link>
+                          )}
+                        </div>
+                        <div className="mk-mine__actions">
+                          <button
+                            type="button"
+                            className={`mk-btn mk-btn--sm ${draft ? 'mk-btn--green' : 'mk-btn--outline'}`}
+                            onClick={() => startEdit(it)}
+                            disabled={editing === it.id}
+                          >
+                            {editing === it.id ? '고치는 중' : draft ? '이어서 쓰기' : '고치기'}
                           </button>
+                          {live && (
+                            <button
+                              type="button"
+                              className={`mk-btn mk-btn--sm mk-mine__toggle${soldOut ? ' is-soldout' : ''}`}
+                              onClick={() => toggleSoldOut(it)}
+                              aria-expanded={soldOut ? restock?.id === it.id : undefined}
+                            >
+                              {soldOut ? '다시 팔기' : '품절로 바꾸기'}
+                            </button>
+                          )}
+                          <button type="button" className="mk-mine__delete" onClick={() => removeItem(it)} aria-label={`${it.name} 지우기`}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                            </svg>
+                            지우기
+                          </button>
+                        </div>
+                        {restock?.id === it.id && (
+                          <form className="mk-mine__restock" onSubmit={submitRestock}>
+                            <p>
+                              <strong>단위마다 팔 수량을 적어 주세요.</strong> 비워 둔 단위는 품절로 남아요.
+                            </p>
+                            <div className="mk-mine__restock-fields">
+                              {it.options.map((o) => (
+                                <label key={o.id}>
+                                  <span>{o.label}</span>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="0"
+                                    step="1"
+                                    placeholder="0"
+                                    value={restock.values[o.id] ?? ''}
+                                    onChange={(e) => setRestock({ ...restock, values: { ...restock.values, [o.id]: e.target.value }, error: '' })}
+                                  />
+                                  개
+                                </label>
+                              ))}
+                            </div>
+                            {restock.error && (
+                              <p className="mk-mine__restock-error" role="alert">
+                                {restock.error}
+                              </p>
+                            )}
+                            <div className="mk-mine__restock-actions">
+                              <button type="submit" className="mk-btn mk-btn--sm mk-btn--green" disabled={restock.saving}>
+                                {restock.saving ? '바꾸는 중…' : '다시 팔기 시작'}
+                              </button>
+                              <button type="button" className="mk-btn mk-btn--sm mk-btn--outline" onClick={() => setRestock(null)}>
+                                그만두기
+                              </button>
+                            </div>
+                          </form>
                         )}
-                        <button type="button" className="mk-link-btn" onClick={() => removeItem(it)}>
-                          지우기
-                        </button>
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             )}
           </section>
         </div>

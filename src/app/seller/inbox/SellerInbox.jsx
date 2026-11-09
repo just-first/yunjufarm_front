@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 
 // 판매자 센터 → 문의·구매 후기함.
 // - 문의: 내 상품에 온 손님 문의. 답변을 달면 손님 화면(상품 문의·마이페이지)에 바로 보입니다.
@@ -43,14 +44,7 @@ export default function SellerInbox() {
 
   return (
     <div className="mk mk-studio">
-      <div className="mk-studio__bar">
-        <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
-          <span>
-            <Link href="/seller">← 상품 올리기로</Link>
-          </span>
-        </div>
-      </div>
+      <SellerBar />
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
 import { shrinkImage } from '../image.js'
 
@@ -115,14 +115,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
 
   return (
     <div className="mk mk-studio">
-      <div className="mk-studio__bar">
-        <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
-          <span>
-            <Link href="/seller">← 상품 올리기로</Link>
-          </span>
-        </div>
-      </div>
+      <SellerBar />
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">
