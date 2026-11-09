@@ -111,7 +111,7 @@ export default function SellerApplyForm({ loggedIn, initial }) {
         <section className="mk-panel mk-form" role="status">
           <h1>입점 신청을 접수했어요</h1>
           <p className="mk-form__hint">
-            {date(application.appliedAt)}에 접수했어요. 관리자가 확인한 뒤 승인되면 생산자 센터가 열려요.
+            {date(application.appliedAt)}에 접수했어요. 관리자가 확인한 뒤 승인되면 판매자 센터가 열려요.
           </p>
           <Link href="/" className="mk-btn mk-btn--outline">
             쇼핑 계속하기

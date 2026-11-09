@@ -3,7 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { DETAIL_IMAGE_SLOT } from '@/app/seller/productForm.js'
 import { maskName, profileNames } from './names.js'
 
-// 구매 후기(reviews). 받은 주문(배송 완료·구매 확정)의 상품 한 줄(order_items)마다 후기 하나를 씁니다.
+// 구매 후기(reviews). 받은 주문(배송 완료·구매 확정)의 상품 한 줄(order_items)마다 구매 후기 하나를 씁니다.
 // 서버 키로 읽고 쓰므로 RLS("구매자 후기 작성")와 같은 조건을 여기서 확인합니다.
 
 export const REVIEWABLE_STATUSES = ['delivered', 'confirmed']
@@ -11,7 +11,7 @@ export const MAX_REVIEW_LENGTH = 1000
 
 const REVIEW_COLUMNS = 'id, product_id, buyer_id, order_item_id, rating, body, images, status, created_at, seller_reply, seller_replied_at'
 
-/** 상품 상세에 보일 후기 (공개된 것만, 최근 순). 작성자 이름은 가립니다. */
+/** 상품 상세에 보일 구매 후기 (공개된 것만, 최근 순). 작성자 이름은 가립니다. */
 export async function listProductReviews(productId, { limit = 50 } = {}) {
   const rows = must(
     await db()
@@ -63,7 +63,7 @@ const firstImage = (images) =>
   [...(images ?? [])].filter((i) => i.slot !== DETAIL_IMAGE_SLOT).sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null
 
 /**
- * 마이페이지 후기 탭: 쓸 수 있는 상품 줄과 내가 쓴 후기.
+ * 마이페이지 구매 후기 탭: 쓸 수 있는 상품 줄과 내가 쓴 구매 후기.
  * @returns {Promise<{writable: object[], written: object[]}>}
  */
 export async function listMyReviews(userId) {
@@ -110,45 +110,45 @@ const cleanRating = (v) => {
 }
 const cleanBody = (v) => String(v ?? '').trim().slice(0, MAX_REVIEW_LENGTH)
 
-/** 후기 쓰기 */
+/** 구매 후기 쓰기 */
 export async function createReview(userId, { orderItemId, rating, body }) {
   const stars = cleanRating(rating)
   if (!stars) return { error: '별점을 1~5점 중에서 골라 주세요.', status: 400 }
   const text = cleanBody(body)
-  if (text.length < 5) return { error: '후기를 5자 이상 적어 주세요.', status: 400 }
+  if (text.length < 5) return { error: '구매 후기를 5자 이상 적어 주세요.', status: 400 }
 
   const item = (await myReceivedItems(userId)).find((it) => it.id === orderItemId)
-  if (!item) return { error: '받은 주문의 상품에만 후기를 쓸 수 있어요.', status: 403 }
-  if (!item.product_id) return { error: '판매가 끝난 상품이라 후기를 쓸 수 없어요.', status: 400 }
+  if (!item) return { error: '받은 주문의 상품에만 구매 후기를 쓸 수 있어요.', status: 403 }
+  if (!item.product_id) return { error: '판매가 끝난 상품이라 구매 후기를 쓸 수 없어요.', status: 400 }
 
   const { data, error } = await db()
     .from('reviews')
     .insert({ product_id: item.product_id, buyer_id: userId, order_item_id: item.id, rating: stars, body: text })
     .select('id')
     .single()
-  if (error?.code === '23505') return { error: '이미 후기를 쓴 상품이에요.', status: 409 }
+  if (error?.code === '23505') return { error: '이미 구매 후기를 쓴 상품이에요.', status: 409 }
   must({ data, error })
   return { id: data.id }
 }
 
-/** 내 후기 고치기 (별점·내용) */
+/** 내 구매 후기 고치기 (별점·내용) */
 export async function updateReview(userId, id, { rating, body }) {
   const stars = cleanRating(rating)
   if (!stars) return { error: '별점을 1~5점 중에서 골라 주세요.', status: 400 }
   const text = cleanBody(body)
-  if (text.length < 5) return { error: '후기를 5자 이상 적어 주세요.', status: 400 }
+  if (text.length < 5) return { error: '구매 후기를 5자 이상 적어 주세요.', status: 400 }
 
   const rows = must(
     await db().from('reviews').update({ rating: stars, body: text }).eq('id', id).eq('buyer_id', userId).select('id'),
   )
-  if (!rows.length) return { error: '후기를 찾을 수 없어요.', status: 404 }
+  if (!rows.length) return { error: '구매 후기를 찾을 수 없어요.', status: 404 }
   return { id }
 }
 
 
 // ---- 판매자 ----
 
-/** 생산자 센터 후기함: 내 상품에 달린 후기 (답글 안 단 것이 앞, 그 안에서는 최근 순) */
+/** 판매자 센터 구매 후기함: 내 상품에 달린 구매 후기 (답글 안 단 것이 앞, 그 안에서는 최근 순) */
 export async function listSellerReviews(sellerId) {
   const products = must(await db().from('products').select('id, slug, name').eq('seller_id', sellerId))
   if (!products.length) return []
@@ -179,13 +179,13 @@ export async function listSellerReviews(sellerId) {
     .sort(unrepliedFirst)
 }
 
-/** 판매자 답글 쓰기·고치기 (빈 값이면 답글 지우기). 내 상품의 후기에만 답합니다. */
+/** 판매자 답글 쓰기·고치기 (빈 값이면 답글 지우기). 내 상품의 구매 후기에만 답합니다. */
 export async function replyReview(sellerId, id, reply) {
   const text = String(reply ?? '').trim().slice(0, MAX_REVIEW_LENGTH)
   const review = must(
     await db().from('reviews').select('id, product:products(seller_id)').eq('id', String(id ?? '')).maybeSingle(),
   )
-  if (!review || review.product?.seller_id !== sellerId) return { error: '후기를 찾을 수 없어요.', status: 404 }
+  if (!review || review.product?.seller_id !== sellerId) return { error: '구매 후기를 찾을 수 없어요.', status: 404 }
   // 서버 키로 쓰면 트리거(reviews_before_update)가 답글 시각을 채우지 않아 여기서 넣습니다.
   must(
     await db()

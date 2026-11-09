@@ -3,7 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { adminOrderAction } from '@/lib/admin/orders.js'
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 
-// 생산자 센터: 주문 확인(발송·송장) · 정산 내역. 본인(seller_id = 로그인한 판매자) 것만 읽고 씁니다.
+// 판매자 센터: 주문 확인(발송·송장) · 정산 내역. 본인(seller_id = 로그인한 판매자) 것만 읽고 씁니다.
 // 취소·발송 처리는 관리자 처리(src/lib/admin/orders.js)를 그대로 써서 토스 취소·재고 복구가 똑같이 됩니다.
 // 반품·분쟁 환불은 관리자만 합니다. 전체 설명: docs/toss-payment.md
 
@@ -16,7 +16,7 @@ const doneRefunds = (o) => (o.refunds ?? []).filter((r) => r.status === 'done').
 
 // 판매자에게 보이는 주문 상태 (결제 전 pending은 아예 보이지 않습니다)
 export const SELLER_STATUS = {
-  paid: '새 주문',
+  paid: '결제 완료',
   preparing: '상품 준비 중',
   shipping: '배송 중',
   delivered: '배송 완료',
@@ -87,8 +87,8 @@ async function loadSellerOrder(sellerId, id) {
 
 /**
  * 판매자 주문 처리
- *   prepare                       새 주문 → 상품 준비 중 (주문 확인)
- *   ship     { carrier, trackingNo }   새 주문·준비 중 → 배송 중 + 송장 등록
+ *   prepare                       결제 완료 → 상품 준비 중 (주문 확인)
+ *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 배송 중 + 송장 등록
  *   tracking { carrier, trackingNo }   배송 중 주문의 송장 고치기
  *   cancel   { reason }           보내기 전 판매 취소 (품절 등). 이 판매자 몫만 토스 부분 취소 + 재고 복구
  * @returns {Promise<{ item: object, message: string } | { error: string, status: number }>}
@@ -101,7 +101,7 @@ export async function sellerOrderAction(sellerId, id, body) {
   let message
   switch (body?.action) {
     case 'prepare': {
-      if (order.status !== 'paid') return fail('새 주문만 준비 중으로 바꿀 수 있어요.', 409)
+      if (order.status !== 'paid') return fail('결제 완료 상태의 주문만 상품 준비 중으로 바꿀 수 있어요.', 409)
       must(await db().from('orders').update({ status: 'preparing' }).eq('id', id).eq('status', 'paid'))
       message = '주문을 확인했어요. 상품 준비 중으로 바꿨어요.'
       break

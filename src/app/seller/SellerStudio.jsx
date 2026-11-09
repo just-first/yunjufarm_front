@@ -32,7 +32,7 @@ const MENU = [
   { label: '상품 올리기', href: '/seller' },
   { label: '엑셀로 올리기', href: '/seller/import' },
   { label: '판매자 정보', href: '/seller/settings' },
-  { label: '문의·후기함', href: '/seller/inbox' },
+  { label: '문의·구매 후기함', href: '/seller/inbox' },
   { label: '판매 중인 상품', href: '#mine' },
   { label: '주문 확인', href: '/seller/orders' },
   { label: '정산 내역', href: '/seller/settlements' },
@@ -611,7 +611,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     }
     const data = res.status === 204 ? null : await res.json().catch(() => null)
     if (data?.hidden) {
-      // 주문 기록이 있는 상품은 지우지 않고 숨깁니다 (후기·주문 내역 보존)
+      // 주문 기록이 있는 상품은 지우지 않고 숨깁니다 (구매 후기·주문 내역 보존)
       setItems((list) => list.map((it) => (it.id === item.id ? { ...it, status: 'hidden' } : it)))
       window.alert('주문 기록이 있어 지우지 않고 숨겼어요. 손님에게는 보이지 않아요.')
     } else {
@@ -634,7 +634,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     <div className="mk mk-studio">
       <div className="mk-studio__bar">
         <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
+          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
           <span>
             {farmer.name} 님 · <Link href={`/people/${farmer.id}`}>내 상점 보기 →</Link>
           </span>

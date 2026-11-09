@@ -19,7 +19,7 @@ import {
 const TABS = [
   ['site', '사이트 문의'],
   ['seller-late', '판매자 미답변'],
-  ['seller', '판매자 문의 전체'],
+  ['seller', '상품 문의 전체'],
   ['all', '전체'],
 ]
 
@@ -33,7 +33,7 @@ const STATUS_FILTERS = [
 const formatAt = (iso) => (iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) : '')
 
 // 문의는 DB(inquiries · inquiry_messages)입니다. 답변은 POST /api/admin/inquiries/[id]로 저장되고
-// 손님 화면(고객센터 1:1 문의 · 상품 Q&A · 마이페이지)에 바로 보입니다.
+// 손님 화면(고객센터 1:1 문의 · 상품 문의 · 마이페이지)에 바로 보입니다.
 export default function InquiriesManager({ initialInquiries, dbError, initialScope, now, replyLimitHours }) {
   const [inquiries, setInquiries] = useState(initialInquiries)
   const [scope, setScope] = useState(TABS.some(([v]) => v === initialScope) ? initialScope : 'site')
@@ -121,7 +121,7 @@ export default function InquiriesManager({ initialInquiries, dbError, initialSco
             tone: lateCount ? 'red' : undefined,
           },
           {
-            label: '판매자 문의 답변 대기',
+            label: '상품 문의 답변 대기',
             value: `${inquiries.filter((q) => q.scope === 'seller' && q.status === 'waiting').length}건`,
           },
           { label: '전체 문의', value: `${inquiries.length}건` },
@@ -240,7 +240,7 @@ export default function InquiriesManager({ initialInquiries, dbError, initialSco
               <>
                 {open.scope === 'seller' && (
                   <p className="admin-panel__note">
-                    판매자가 답변해야 하는 문의입니다. 판매자는 생산자 센터 → 문의·후기함에서 답합니다. 급한 경우
+                    판매자가 답변해야 하는 문의입니다. 판매자는 판매자 센터 → 문의·구매 후기함에서 답합니다. 급한 경우
                     관리자가 대신 답변할 수 있습니다.
                   </p>
                 )}

@@ -7,7 +7,7 @@ import { getLatestMarketPrices } from '@/lib/prices/market.js'
 // 관리자 → 상품 관리. 전체 상품을 보고 숨기거나 가격·재고를 강제로 고치고, 신고를 처리합니다.
 //
 // 관리자가 숨기면 products.hidden_reason에 이유가 남고, 그동안 생산자는 판매로 되돌릴 수 없습니다. (0019)
-// 가격·재고 수정은 생산자 센터와 같은 updateSellerProduct()를 써서 판매 단위·품절 처리가 똑같이 맞춰집니다.
+// 가격·재고 수정은 판매자 센터와 같은 updateSellerProduct()를 써서 판매 단위·품절 처리가 똑같이 맞춰집니다.
 
 export const REASON_MAX = 300
 const DAY = 864e5
@@ -114,7 +114,7 @@ export async function hideProduct(id, reason) {
 
 /**
  * 숨김을 풉니다. 재고가 있으면 판매 중, 없으면 품절로 돌아갑니다.
- * 판매로 돌릴 때의 표시 의무 항목 검사는 생산자 센터와 같습니다. 빠진 게 있으면 이유를 돌려줍니다.
+ * 판매로 돌릴 때의 표시 의무 항목 검사는 판매자 센터와 같습니다. 빠진 게 있으면 이유를 돌려줍니다.
  */
 export async function unhideProduct(id) {
   const current = await productRow(id)
@@ -127,7 +127,7 @@ export async function unhideProduct(id) {
   return { item: { id, status: result.product.status, stock: result.product.stock, hidden_reason: null } }
 }
 
-/** 가격·재고 강제 수정. 생산자 센터의 수정과 같은 규칙(재고 0 → 품절)을 따릅니다. */
+/** 가격·재고 강제 수정. 판매자 센터의 수정과 같은 규칙(재고 0 → 품절)을 따릅니다. */
 export async function forceEditProduct(id, { price, stock }) {
   const result = await updateSellerProduct(id, { price, stock }, { admin: true })
   if (result.error) return result
@@ -141,7 +141,7 @@ const REPORT_COLUMNS = 'id, target_type, target_id, reason, detail, reporter_id,
 const koreaDay = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 const snippet = (text, max = 20) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
-/** 신고 목록. 대상 이름(상품명·리뷰 일부)과 신고자 이름을 붙입니다. */
+/** 신고 목록. 대상 이름(상품명·구매 후기 일부)과 신고자 이름을 붙입니다. */
 export async function listReports() {
   const rows = must(await db().from('reports').select(REPORT_COLUMNS).order('created_at', { ascending: false }))
   if (!rows.length) return []
@@ -169,8 +169,8 @@ export async function listReports() {
         r.target_type === 'product'
           ? productName(r.target_id)
           : review
-            ? `${productName(review.product_id)} 리뷰 · "${snippet(review.body ?? '')}"`
-            : '지워진 리뷰',
+            ? `${productName(review.product_id)} 구매 후기 · "${snippet(review.body ?? '')}"`
+            : '지워진 구매 후기',
       reviewHidden: review?.status === 'hidden',
       reason: r.reason,
       detail: r.detail ?? '',
@@ -192,14 +192,14 @@ export async function countPendingReports() {
 const ACTIONS = {
   dismiss: { status: 'dismissed', resolution: '기각' },
   hide_product: { status: 'resolved', resolution: '상품 숨김' },
-  hide_review: { status: 'resolved', resolution: '리뷰 숨김' },
+  hide_review: { status: 'resolved', resolution: '구매 후기 숨김' },
 }
 
 /**
  * 신고를 처리합니다.
  *   dismiss      문제없음(기각)
  *   hide_product 신고된 상품을 숨김 (숨김 사유: '신고 처리: {신고 사유}')
- *   hide_review  신고된 리뷰를 숨김. 지우지 않아 나중에 되돌리거나 분쟁 때 확인할 수 있습니다.
+ *   hide_review  신고된 구매 후기를 숨김. 지우지 않아 나중에 되돌리거나 분쟁 때 확인할 수 있습니다.
  * @returns {Promise<{error: string, status?: number} | {item: object}>}
  */
 export async function resolveReport(id, action) {
@@ -215,7 +215,7 @@ export async function resolveReport(id, action) {
     if (hidden.error) return hidden
   }
   if (action === 'hide_review') {
-    if (report.target_type !== 'review') return { error: '리뷰 신고가 아닙니다.' }
+    if (report.target_type !== 'review') return { error: '구매 후기 신고가 아닙니다.' }
     must(await db().from('reviews').update({ status: 'hidden' }).eq('id', report.target_id))
   }
 

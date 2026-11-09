@@ -117,7 +117,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
     <div className="mk mk-studio">
       <div className="mk-studio__bar">
         <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
+          <strong>윤주(주)농업회사법인 · 판매자 센터</strong>
           <span>
             <Link href="/seller">← 상품 올리기로</Link>
           </span>

@@ -13,7 +13,7 @@ export const ADMIN_MENU = [
     slug: 'products',
     label: '상품 관리',
     phase: 1,
-    features: ['전체 상품 조회', '상품 숨김·강제 수정', '신고된 상품·리뷰 처리'],
+    features: ['전체 상품 조회', '상품 숨김·강제 수정', '신고된 상품·구매 후기 처리'],
   },
   {
     slug: 'orders',

@@ -132,7 +132,7 @@ function WithdrawSection() {
       ) : (
         <form onSubmit={submit} style={{ maxWidth: 420 }}>
           <ul className="mk-shop__hint" style={{ paddingLeft: 18 }}>
-            <li>장바구니·찜·배송지·후기 등 계정 정보가 지워지고 되돌릴 수 없어요.</li>
+            <li>장바구니·찜·배송지·구매 후기 등 계정 정보가 지워지고 되돌릴 수 없어요.</li>
             <li>주문 내역은 전자상거래법에 따라 5년간 보관한 뒤 지워요.</li>
             <li>진행 중인 주문(배송 전·환불 중 등)이 있으면 끝난 뒤 탈퇴할 수 있어요.</li>
             <li>판매자 계정은 고객센터 1:1 문의로 요청해 주세요.</li>
