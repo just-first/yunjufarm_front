@@ -30,6 +30,7 @@ import {
 
 const MENU = [
   { label: '상품 올리기', href: '/seller' },
+  { label: '엑셀로 올리기', href: '/seller/import' },
   { label: '판매자 정보', href: '/seller/settings' },
   { label: '문의·후기함', href: '/seller/inbox' },
   { label: '판매 중인 상품', href: '#mine' },
@@ -1347,7 +1348,10 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
 
           <section className="mk-panel" id="mine">
             <h2>내 상품</h2>
-            <p className="mk-form__hint">다 팔리면 ‘품절로 바꾸기’만 누르세요. 내용을 바꾸려면 ‘고치기’를 누르세요.</p>
+            <p className="mk-form__hint">
+              다 팔리면 ‘품절로 바꾸기’만 누르세요. 내용을 바꾸려면 ‘고치기’를 누르세요. 상품이 많으면{' '}
+              <Link href="/seller/import">엑셀로 한꺼번에 올리기 →</Link>
+            </p>
             {items.length === 0 ? (
               <p className="mk-field__hint">아직 올린 상품이 없어요.</p>
             ) : (

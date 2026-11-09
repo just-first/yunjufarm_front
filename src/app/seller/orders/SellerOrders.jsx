@@ -36,6 +36,7 @@ export function SellerBar() {
         <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
         <span className="mk-seller-nav">
           <Link href="/seller">상품 올리기</Link>
+          <Link href="/seller/import">엑셀로 올리기</Link>
           <Link href="/seller/orders">주문 확인</Link>
           <Link href="/seller/settlements">정산 내역</Link>
           <Link href="/seller/inbox">문의·후기함</Link>
