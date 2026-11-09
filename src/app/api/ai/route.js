@@ -30,8 +30,14 @@ import { UNANSWERED_MARK, buildSupportPrompt, refreshKnowledge } from '@/lib/ai/
 const MODEL = FEATURE_MODELS.chat
 // 낮을수록 사이트 정보에 붙어 답하고 덜 지어냅니다.
 const TEMPERATURE = 0.3
-// 채팅창 답변은 2~4문장이면 충분합니다. 길게 뽑아 크레딧을 태우는 걸 막습니다.
-const MAX_TOKENS = 600
+// 채팅창 답변은 2~4문장이면 충분하지만, 한글은 글자당 토큰을 많이 써서 상품 여러 개를 설명하면
+// 600토큰으로는 문장 중간에서 잘렸습니다. 끝까지 쓰는 데 충분하게 두고, 길이는 프롬프트(2~4문장)로 맞춥니다.
+// 크레딧은 실제로 쓴 만큼만 나갑니다.
+const MAX_TOKENS = 1200
+// 그래도 상한에 걸려 잘리면(finish_reason 'length') 쓰던 답 뒤를 이어 쓰게 하는 횟수.
+const MAX_CONTINUES = 1
+// 이어 쓰고도 끝나지 않으면, 잘린 줄 모르고 읽지 않게 알립니다.
+const CUT_NOTE = '\n\n(답변이 길어 여기까지 보여 드렸어요. 더 궁금한 점은 이어서 물어봐 주세요.)'
 
 // 질문 하나의 최대 길이. 긴 글을 통째로 밀어 넣는 걸 막습니다.
 const MAX_QUESTION_CHARS = 1000
@@ -112,6 +118,42 @@ async function* stripMark(pieces, state) {
   }
   // 표시의 앞부분처럼 생긴 글자만 오고 끝났으면 그대로 내보냅니다.
   if (!state.decided && head.trim()) yield head
+}
+
+// ── 잘린 답 이어 쓰기 ─────────────────────────────────────
+// 답이 max_tokens에 걸려 멈추면, 지금까지 쓴 답을 assistant 메시지로 붙여 다시 보내 그 뒤를 이어 쓰게 합니다.
+// (Claude는 마지막 assistant 메시지를 이어 씁니다. 끝 공백이 있으면 거절하므로 떼고 보냅니다)
+
+const continued = (messages, sofar) =>
+  sofar.trim() ? [...messages, { role: 'assistant', content: sofar.trimEnd() }] : messages
+
+/** 한 번에 받기. 잘리면 이어 쓰고, 그래도 끝나지 않으면 CUT_NOTE를 붙입니다. */
+async function chatWhole(messages, options) {
+  let sofar = ''
+  for (let round = 0; ; round++) {
+    let reason = null
+    sofar += await chat(continued(messages, sofar), { ...options, onFinish: (r) => (reason = r) })
+    if (reason !== 'length') return { text: sofar, truncated: false }
+    if (round >= MAX_CONTINUES) return { text: sofar + CUT_NOTE, truncated: true }
+  }
+}
+
+/** 스트리밍. 잘리면 이어 쓴 조각을 같은 스트림으로 계속 내보냅니다. state.truncated: 끝내 잘렸는지 */
+async function* streamWhole(messages, options, state) {
+  let sofar = ''
+  for (let round = 0; ; round++) {
+    let reason = null
+    for await (const piece of chatStream(continued(messages, sofar), { ...options, onFinish: (r) => (reason = r) })) {
+      sofar += piece
+      yield piece
+    }
+    if (reason !== 'length') return
+    if (round >= MAX_CONTINUES) {
+      state.truncated = true
+      yield CUT_NOTE
+      return
+    }
+  }
 }
 
 // ── 입력 검사 ──────────────────────────────────────────────
@@ -225,16 +267,17 @@ export async function POST(request) {
 
   try {
     if (!body.stream) {
-      const { text, unanswered } = splitMark(await chat(checked.messages, options))
+      const whole = await chatWhole(checked.messages, options)
+      const { text, unanswered } = splitMark(whole.text)
       const answer = text.trim() || FALLBACK
-      record(answer, unanswered || answer === FALLBACK ? 'failed' : 'ok', 'ai')
+      record(answer, unanswered || whole.truncated || answer === FALLBACK ? 'failed' : 'ok', 'ai')
       return Response.json({ text: answer, ...meta })
     }
 
     // 첫 조각을 응답 전에 미리 받아 둡니다. OpenRouter 호출 자체가 실패하면
     // 200으로 빈 답을 보내는 대신 아래 catch에서 502를 돌려주기 위해서입니다.
-    const state = { decided: false, unanswered: false }
-    const pieces = stripMark(chatStream(checked.messages, options), state)
+    const state = { decided: false, unanswered: false, truncated: false }
+    const pieces = stripMark(streamWhole(checked.messages, options, state), state)
     const first = await pieces.next()
 
     let full = first.done ? FALLBACK : first.value
@@ -246,7 +289,8 @@ export async function POST(request) {
         session_id: sessionId,
         question,
         answer: full,
-        result: state.unanswered || first.done || cutOff ? 'failed' : 'ok',
+        // 끝내 잘린 답(truncated)도 관리자 챗봇 관리의 '답변 못 함'에 올려 답변을 보충하게 합니다.
+        result: state.unanswered || state.truncated || first.done || cutOff ? 'failed' : 'ok',
         source: 'ai',
       }),
     )

@@ -3663,6 +3663,8 @@ label.agree__row {
   padding: 11px 15px;
   border-radius: 16px;
   white-space: pre-line;
+  /* 띄어쓰기 없는 긴 글자(주소 등)도 말풍선 안에서 줄을 바꿔 잘려 보이지 않게 */
+  overflow-wrap: anywhere;
   font-size: 0.95rem;
 }
 
