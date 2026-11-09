@@ -13,6 +13,7 @@ import {
 // PUT    /api/products/:id   통째로 고치기 — 본문은 POST /api/products와 같습니다
 // PATCH  /api/products/:id   { stock, price, status } 중 필요한 것만 — 품절 처리는 { stock: 0 } (판매 중인 모든 단위, status가 soldout으로 바뀜)
 //                            price는 대표 단위에만 반영됩니다
+//                            단위마다 수량을 따로 바꿀 때는 { stocks: { 단위 id: 수량 } } ('다시 팔기')
 // DELETE /api/products/:id
 //
 // 넷 다 판매자 로그인 + 본인 상품(products.seller_id = 내 id)인지 DB에서 직접 확인한 뒤에만

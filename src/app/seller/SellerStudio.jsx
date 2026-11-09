@@ -12,6 +12,7 @@ import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
 import { previewPage } from './productPreview.js'
+import { DISH_MAX, MAX_RECIPES, dishesOf, linesOf, recipeKeyOf, recipeToEditable, recipeToSaved } from './recipeForm.js'
 import {
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
@@ -63,11 +64,6 @@ const toEditable = (copy) => ({
 const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
 const EMPTY_COPY = toEditable({})
 
-// '이렇게 드세요' 칸의 요리 이름들. 레시피는 이 요리마다 하나씩, 3개까지입니다. (서버 cleanCopy와 같은 30자)
-const MAX_RECIPES = 3
-const DISH_MAX = 30
-const dishesOf = (copy) =>
-  [...new Set((copy?.dishes ?? '').split(/[,\n]/).map((d) => d.trim().slice(0, DISH_MAX)).filter(Boolean))].slice(0, MAX_RECIPES)
 // 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
 const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
 /**
@@ -83,44 +79,7 @@ function withDish(copy, dish, recipeTitles) {
 }
 const DIFFICULTIES = ['쉬움', '보통', '어려움']
 
-// 레시피(배열)를 고치기 쉬운 글자로: 재료는 한 줄에 '재료 분량', 만드는 법은 한 줄에 한 단계
-// uid: 화면에서 레시피를 가리키는 값(요리 이름은 바꿀 수 있어서). edited: 생산자가 고쳤거나 직접 쓴 것.
-// from: DB에 저장된 레시피를 불러온 것 { key(원물 키), source } — 고치지 않으면 저장 때 다시 보내지 않습니다.
-// own: '직접 쓰기'로 만든 것(요리 이름을 고칠 수 있음)
-let lastUid = 0
-const recipeToEditable = (r, from = null) => ({
-  uid: (lastUid += 1),
-  title: r.title,
-  summary: r.summary ?? '',
-  cook_minutes: r.cook_minutes ? String(r.cook_minutes) : '',
-  difficulty: r.difficulty ?? '',
-  ingredients: (r.ingredients ?? []).map((i) => `${i.name} ${i.amount}`.trim()).join('\n'),
-  steps: (r.steps ?? []).join('\n'),
-  image_url: r.image_url ?? null,
-  edited: false,
-  own: false,
-  from,
-})
 const emptyRecipe = (title) => ({ ...recipeToEditable({ title }), edited: true, own: true })
-const linesOf = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean)
-// '재료 분량' 한 줄 → { name, amount }. 이름('설탕 또는 꿀')과 분량('한 줌(약 100g)') 모두 띄어쓰기가 있을 수 있어,
-// 둘째 칸부터 숫자·'약간'·'한' 같은 말로 시작하는 칸을 분량의 시작으로 봅니다. 없으면 마지막 칸이 분량입니다.
-const AMOUNT_START = /^([0-9½¼¾⅓⅔]|약|한|두|세|네|반|조금|적당|취향|넉넉|살짝|소량)/
-function splitIngredient(line) {
-  const words = line.split(/\s+/)
-  if (words.length < 2) return { name: line, amount: '' }
-  const at = words.findIndex((w, i) => i > 0 && AMOUNT_START.test(w))
-  const cut = at > 0 ? at : words.length - 1
-  return { name: words.slice(0, cut).join(' '), amount: words.slice(cut).join(' ') }
-}
-const recipeToSaved = (r) => ({
-  title: r.title,
-  summary: r.summary,
-  cook_minutes: toPrice(r.cook_minutes) || null,
-  difficulty: r.difficulty || null,
-  ingredients: linesOf(r.ingredients).map(splitIngredient),
-  steps: linesOf(r.steps),
-})
 
 // 소개 문구에 들어가는 입력. 이게 바뀌면 'AI로 다시 쓰기'를 안내합니다. 가격·수량·사진은 문구에 안 쓰므로 뺍니다.
 const copyKeyOf = (form, legal, details) =>
@@ -247,6 +206,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const photoSlot = useRef(null)
   const formRef = useRef(null)
   const [filter, setFilter] = useState('all') // 상품 관리 탭
+  const [restock, setRestock] = useState(null) // '다시 팔기' 칸 { id, values: { 단위 id: 수량 글자 }, saving, error }
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   // 용량(ml·L)은 가공식품에만 있습니다. 다른 종류로 바꾸면 무게로 돌립니다.
@@ -292,7 +252,7 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
   const dishes = dishesOf(copy)
   const missingDishes = dishes.filter((d) => !recipes.some((r) => r.title === d))
   // 레시피는 원물(시세 비교 농산물, 없으면 상품 이름) 기준으로 저장됩니다. 서버 recipeKeyOf와 같은 값
-  const recipeKey = (form.category !== 'base' && copy?.produce_item) || form.name.trim()
+  const recipeKey = recipeKeyOf(form, copy)
   const recipesFull = recipes.length >= MAX_RECIPES
   const canAskAI = Boolean(form.name.trim()) && optionsOk
   // 3개가 다 찬 '이렇게 드세요'에 새 요리를 넣으면 이 요리(레시피 없는 것) 자리에 들어갑니다.
@@ -611,8 +571,37 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     if (data?.product) setItems((list) => list.map((it) => (it.id === id ? data.product : it)))
     else window.alert(data?.error ?? '바꾸지 못했어요. 잠시 후 다시 눌러 주세요.')
   }
-  // 다시 팔 때는 단위마다 수량이 달라 '고치기'로 엽니다.
-  const toggleSoldOut = (item) => (item.status === 'soldout' ? startEdit(item) : patchItem(item.id, { stock: 0 }))
+  // 다시 팔 때는 목록 안에 단위별 수량 칸만 엽니다. (단위가 없는 옛 상품은 '고치기'로)
+  const toggleSoldOut = (item) => {
+    if (item.status !== 'soldout') return patchItem(item.id, { stock: 0 })
+    if (!item.options?.length) return startEdit(item)
+    setRestock(restock?.id === item.id ? null : { id: item.id, values: {}, saving: false, error: '' })
+  }
+  const submitRestock = async (event) => {
+    event.preventDefault()
+    const stocks = Object.fromEntries(
+      Object.entries(restock.values)
+        .filter(([, v]) => v.trim() !== '')
+        .map(([id, v]) => [id, Number(v)]),
+    )
+    if (!Object.values(stocks).some((n) => n > 0)) {
+      setRestock({ ...restock, error: '한 단위 이상 수량을 적어 주세요.' })
+      return
+    }
+    setRestock({ ...restock, saving: true, error: '' })
+    const res = await fetch(`/api/products/${restock.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stocks }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (!data?.product) {
+      setRestock((r) => r && { ...r, saving: false, error: data?.error ?? '바꾸지 못했어요. 잠시 후 다시 눌러 주세요.' })
+      return
+    }
+    setItems((list) => list.map((it) => (it.id === data.product.id ? data.product : it)))
+    setRestock(null)
+  }
   const removeItem = async (item) => {
     if (!window.confirm(`‘${item.name}’을(를) 지울까요? 되돌릴 수 없어요.`)) return
     const res = await fetch(`/api/products/${item.id}`, { method: 'DELETE' }).catch(() => null)
@@ -1417,7 +1406,12 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                             {editing === it.id ? '고치는 중' : draft ? '이어서 쓰기' : '고치기'}
                           </button>
                           {live && (
-                            <button type="button" className={`mk-btn mk-btn--sm mk-mine__toggle${soldOut ? ' is-soldout' : ''}`} onClick={() => toggleSoldOut(it)}>
+                            <button
+                              type="button"
+                              className={`mk-btn mk-btn--sm mk-mine__toggle${soldOut ? ' is-soldout' : ''}`}
+                              onClick={() => toggleSoldOut(it)}
+                              aria-expanded={soldOut ? restock?.id === it.id : undefined}
+                            >
                               {soldOut ? '다시 팔기' : '품절로 바꾸기'}
                             </button>
                           )}
@@ -1428,6 +1422,43 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                             지우기
                           </button>
                         </div>
+                        {restock?.id === it.id && (
+                          <form className="mk-mine__restock" onSubmit={submitRestock}>
+                            <p>
+                              <strong>단위마다 팔 수량을 적어 주세요.</strong> 비워 둔 단위는 품절로 남아요.
+                            </p>
+                            <div className="mk-mine__restock-fields">
+                              {it.options.map((o) => (
+                                <label key={o.id}>
+                                  <span>{o.label}</span>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min="0"
+                                    step="1"
+                                    placeholder="0"
+                                    value={restock.values[o.id] ?? ''}
+                                    onChange={(e) => setRestock({ ...restock, values: { ...restock.values, [o.id]: e.target.value }, error: '' })}
+                                  />
+                                  개
+                                </label>
+                              ))}
+                            </div>
+                            {restock.error && (
+                              <p className="mk-mine__restock-error" role="alert">
+                                {restock.error}
+                              </p>
+                            )}
+                            <div className="mk-mine__restock-actions">
+                              <button type="submit" className="mk-btn mk-btn--sm mk-btn--green" disabled={restock.saving}>
+                                {restock.saving ? '바꾸는 중…' : '다시 팔기 시작'}
+                              </button>
+                              <button type="button" className="mk-btn mk-btn--sm mk-btn--outline" onClick={() => setRestock(null)}>
+                                그만두기
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </li>
                     )
                   })}

@@ -517,10 +517,24 @@ export async function updateSellerProduct(id, body, { admin = false } = {}) {
     if (!PRODUCT_STATUS.includes(body.status)) return { error: `status는 ${PRODUCT_STATUS.join(', ')} 중 하나입니다.` }
     patch.status = body.status
   }
-  if (!Object.keys(patch).length) return { error: '바꿀 항목(stock, price, status)이 없습니다.' }
+  // stocks: 단위마다 수량을 따로 바꿀 때 { 단위 id: 수량 } ('다시 팔기'). stock(모든 단위를 같은 값으로)과는 함께 못 씁니다.
+  let stocks = null
+  if (body?.stocks !== undefined) {
+    if (patch.stock !== undefined) return { error: 'stock과 stocks는 함께 보낼 수 없습니다.' }
+    if (!body.stocks || typeof body.stocks !== 'object' || Array.isArray(body.stocks)) {
+      return { error: 'stocks는 { 단위 id: 수량 } 형식입니다.' }
+    }
+    stocks = Object.entries(body.stocks).map(([optionId, value]) => [optionId, toInt(value)])
+    if (!stocks.length) return { error: '바꿀 단위가 없습니다.' }
+    if (stocks.some(([, s]) => !(s >= 0 && s <= MAX_STOCK))) return { error: `재고는 0~${MAX_STOCK}개로 적어 주세요.` }
+  }
+  if (!Object.keys(patch).length && !stocks) return { error: '바꿀 항목(stock, stocks, price, status)이 없습니다.' }
 
   const current = await getProduct(id)
   if (!current) return { error: '상품을 찾을 수 없습니다.', status: 404 }
+  if (stocks && stocks.some(([optionId]) => !current.options.some((o) => o.id === optionId))) {
+    return { error: '없어진 단위가 있어요. 화면을 새로고침한 뒤 다시 해 주세요.' }
+  }
 
   const now = new Date().toISOString()
   const next = { ...patch, updated_at: now }
@@ -528,6 +542,12 @@ export async function updateSellerProduct(id, body, { admin = false } = {}) {
   // 작성 중·숨김 상품은 재고를 바꿔도 상태를 건드리지 않습니다.
   if (patch.stock !== undefined && patch.status === undefined && PUBLIC_STATUS.includes(current.status)) {
     next.status = patch.stock === 0 ? 'soldout' : 'active'
+  }
+  // 단위별 수량도 합계로 판매 중·품절을 정합니다. (DB 트리거 sync_product_stock도 같은 기준)
+  if (stocks && patch.status === undefined && PUBLIC_STATUS.includes(current.status)) {
+    const changed = new Map(stocks)
+    const total = current.options.reduce((sum, o) => sum + (changed.get(o.id) ?? o.stock ?? 0), 0)
+    next.status = total === 0 ? 'soldout' : 'active'
   }
 
   const status = next.status ?? current.status
@@ -556,6 +576,14 @@ export async function updateSellerProduct(id, body, { admin = false } = {}) {
   // 수량은 판매 중인 모든 단위에(품절 처리), 가격은 대표 단위에만 반영합니다.
   if (patch.stock !== undefined) {
     must(await db().from('product_options').update({ stock: patch.stock }).eq('product_id', id).eq('is_active', true))
+  }
+  if (stocks) {
+    const results = await Promise.all(
+      stocks.map(([optionId, stock]) =>
+        db().from('product_options').update({ stock }).eq('id', optionId).eq('product_id', id).eq('is_active', true),
+      ),
+    )
+    results.forEach(must)
   }
   if (patch.price !== undefined && current.options[0]) {
     must(await db().from('product_options').update({ price: patch.price }).eq('id', current.options[0].id))
