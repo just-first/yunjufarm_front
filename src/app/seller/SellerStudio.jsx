@@ -12,6 +12,7 @@ import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
 import { previewPage } from './productPreview.js'
+import { EMPTY_COPY, formFrom, toEditable, toSaved } from './editForm.js'
 import { DISH_MAX, MAX_RECIPES, dishesOf, linesOf, recipeKeyOf, recipeToEditable, recipeToSaved } from './recipeForm.js'
 import {
   CATEGORIES,
@@ -49,21 +50,6 @@ const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
 const MAX_TAGS = 5
 const PUBLIC_STATUS = ['active', 'soldout']
 
-// AI 결과(배열)를 고치기 쉬운 글자로, 저장할 때 다시 배열로 바꿉니다.
-const toEditable = (copy) => ({
-  summary: copy.summary ?? '',
-  description: (copy.description ?? []).join('\n\n'),
-  taste: copy.taste ?? '',
-  storage_tip: copy.storage_tip ?? '',
-  dishes: (copy.dishes ?? []).join(', '),
-  tags: copy.tags ?? [],
-  seo_description: copy.seo_description ?? '',
-  season: copy.season ?? '',
-  produce_item: copy.produce_item ?? null,
-})
-const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
-const EMPTY_COPY = toEditable({})
-
 // 요리 이름은 쉼표로 나눠 적으므로 이름 안의 쉼표·줄바꿈은 뺍니다.
 const dishName = (text) => String(text ?? '').replace(/[,\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, DISH_MAX)
 /**
@@ -92,47 +78,6 @@ const copyKeyOf = (form, legal, details) =>
     legal,
     details,
   ])
-
-// 저장된 상품(products + facts + images + copy) → 폼 값
-function formFrom(product) {
-  const f = product.facts ?? {}
-  const pick = (fields) =>
-    Object.fromEntries(fields.map((x) => [x.key, f[x.key] == null ? '' : String(f[x.key])]).filter(([, v]) => v))
-  const form = {
-    name: product.name,
-    // amount·amount_unit이 없는 옛 단위('5kg')는 이름에서 나눠 읽습니다.
-    options: (product.options ?? []).map((o) => {
-      const parsed = parseLabel(o.label)
-      return {
-        id: o.id,
-        amount: o.amount == null ? parsed.amount : String(Number(o.amount)),
-        unit: o.amount_unit ?? parsed.unit,
-        note: o.note ?? '',
-        price: String(o.price),
-        stock: String(o.stock),
-      }
-    }),
-    category: product.category,
-    harvest_note: f.harvest_note ?? '',
-    seller_note: f.seller_note ?? '',
-  }
-  const legal = pick(legalFields(product.category))
-  const details = pick(detailFields(product.category))
-  const photos = Object.fromEntries((product.images ?? []).map((i) => [i.slot, i.url]))
-  const copy = product.copy
-    ? toEditable({ ...product.copy, season: f.season, produce_item: product.produce_item })
-    : null
-  const copyMeta = product.copy
-    ? {
-        key: copyKeyOf(form, legal, details),
-        sourceHash: product.copy.source_hash,
-        generatedAt: product.copy.generated_at,
-        warnings: product.copy.warnings ?? [],
-        edited: product.copy.author === 'seller',
-      }
-    : null
-  return { form, legal, details, photos, copy, copyMeta }
-}
 
 // 자주 쓰는 값은 버튼으로, 그 밖의 값은 아래 칸에 직접 적습니다. 버튼을 다시 누르면 비웁니다(선택 항목일 때).
 function ChoiceInput({ id, label, required, choices, value, onChange, placeholder, suffix = '', numeric, maxLength, hint, error }) {
@@ -172,7 +117,8 @@ function ChoiceInput({ id, label, required, choices, value, onChange, placeholde
   )
 }
 
-export default function SellerStudio({ farmer, profile, initialItems }) {
+// initialEdit: 예전 고치기 화면을 바로 열 상품 id (/seller?edit=id — 단계별 고치기 화면에 아직 없는 기능용)
+export default function SellerStudio({ farmer, profile, initialItems, initialEdit = null }) {
   const [form, setForm] = useState(emptyValues)
   const [legal, setLegal] = useState({})
   const [details, setDetails] = useState({})
@@ -498,11 +444,19 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
     setDetails(next.details)
     setPhotos(next.photos)
     setCopy(next.copy)
-    setCopyMeta(next.copyMeta)
+    setCopyMeta(next.copyMeta && { ...next.copyMeta, key: copyKeyOf(next.form, next.legal, next.details) })
     setEditing(product.id)
     setDone(null)
     loadRecipes(product.id)
   }
+
+  useEffect(() => {
+    const item = initialEdit && initialItems.find((it) => it.id === initialEdit)
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (item) startEdit(item)
+    // 처음 열 때 한 번만
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // 고치기 폼은 '고치기'를 눌렀을 때만 그려지므로, 그려진 뒤에 폼으로 스크롤합니다.
   useEffect(() => {
@@ -1397,14 +1351,13 @@ export default function SellerStudio({ farmer, profile, initialItems }) {
                           )}
                         </div>
                         <div className="mk-mine__actions">
-                          <button
-                            type="button"
+                          {/* 고치기는 단계별 화면(/seller/edit/[id])에서 합니다. */}
+                          <Link
                             className={`mk-btn mk-btn--sm ${draft ? 'mk-btn--green' : 'mk-btn--outline'}`}
-                            onClick={() => startEdit(it)}
-                            disabled={editing === it.id}
+                            href={`/seller/edit/${it.id}`}
                           >
-                            {editing === it.id ? '고치는 중' : draft ? '이어서 쓰기' : '고치기'}
-                          </button>
+                            {draft ? '이어서 쓰기' : '고치기'}
+                          </Link>
                           {live && (
                             <button
                               type="button"

@@ -5,7 +5,7 @@ import SellerWizard from './SellerWizard.jsx'
 import '../../market.css'
 import './wizard.css'
 
-// 단계별 상품 등록. 새 상품은 모두 이 화면에서 올리고, 고치기는 /seller의 폼을 씁니다.
+// 단계별 상품 등록. 새 상품은 모두 이 화면에서 올리고, 고치기는 같은 화면을 /seller/edit/[id]에서 씁니다.
 export const metadata = {
   title: '상품 등록',
   robots: { index: false },

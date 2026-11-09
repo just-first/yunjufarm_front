@@ -78,6 +78,18 @@
   font-weight: 700;
 }
 
+/* 고치기: 아직 예전 화면에만 있는 기능 안내 */
+.mk .sw-legacy {
+  margin: 0;
+  color: var(--mk-muted);
+  font-size: 0.9rem;
+}
+
+.sw-legacy a {
+  color: var(--mk-green);
+  font-weight: 700;
+}
+
 /* 진행 막대: 칸마다 단계 이름을 달고, 누르면 그 단계로 갑니다. */
 .sw-progress {
   list-style: none;
