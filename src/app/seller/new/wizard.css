@@ -463,7 +463,7 @@
   }
 }
 
-/* '이렇게 드세요' 아래 AI 레시피: 제목만 보이고 눌러서 펼칩니다. */
+/* '이렇게 드세요' 아래 레시피: 요리 이름만 보이고, 눌러서 펼쳐 고칩니다. */
 .sw-recipes {
   display: flex;
   flex-direction: column;
@@ -475,6 +475,13 @@
   border-radius: 10px;
   border: 1px solid var(--mk-line);
   background: #fff;
+}
+
+.sw-recipe[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 14px;
 }
 
 .sw-recipe summary {
@@ -489,22 +496,31 @@
   font-size: 0.9rem;
 }
 
-.sw-recipe p,
-.sw-recipe ol {
-  margin: 6px 0 0;
-  font-size: 0.93rem;
+.sw-recipe .mk-field__hint {
+  margin: 0;
 }
 
-.sw-recipe ol {
-  padding-left: 20px;
+/* 시간과 난이도는 한 줄에 */
+.sw-recipe__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
 }
 
-.sw-recipe .sw-recipe__sub {
-  margin-top: 10px;
-  font-weight: 700;
-  color: var(--mk-green-dark);
+.sw-recipe__row input {
+  width: 110px;
 }
 
-.sw-recipe .mk-link-btn {
-  margin-top: 10px;
+.sw-recipe__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mk .sw-recipe__remove {
+  color: #b42318;
+}
+
+.sw-recipe__pick {
+  align-self: flex-start;
 }

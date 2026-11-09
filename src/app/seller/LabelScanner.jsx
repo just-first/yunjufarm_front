@@ -11,7 +11,8 @@ import { shrinkImage, toDataUrl } from './image.js'
 // 품목보고번호는 숫자 14자리 안팎입니다. 길이가 너무 다르면 잘못 읽었을 가능성이 큽니다.
 const looksLikeReportNo = (value) => /^\d{10,16}$/.test(String(value ?? ''))
 
-export default function LabelScanner({ onRead }) {
+// desc: 버튼 위 안내 (단계별 화면은 채운 칸이 다음 단계에 있어 문구가 다릅니다)
+export default function LabelScanner({ onRead, desc = '포장 뒷면의 표시사항 표를 찍으면 아래 칸을 채워 드려요.' }) {
   const inputRef = useRef(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
@@ -55,7 +56,7 @@ export default function LabelScanner({ onRead }) {
     <div className="mk-scan">
       <div className="mk-scan__head">
         <strong>사진으로 한 번에 채우기</strong>
-        <p>포장 뒷면의 표시사항 표를 찍으면 아래 칸을 채워 드려요.</p>
+        <p>{desc}</p>
       </div>
 
       <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={pick} hidden />
