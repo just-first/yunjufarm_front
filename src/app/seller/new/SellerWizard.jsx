@@ -9,6 +9,7 @@ import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
+import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
 import { dishesOf, recipeKeyOf, recipeToEditable, recipeToSaved } from '../recipeForm.js'
 import {
   CATEGORIES,
@@ -25,13 +26,15 @@ import {
   unitBases,
 } from '../productForm.js'
 
-// 단계별 상품 등록(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
+// 단계별 상품 등록·고치기(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
 // 저장 전 값으로 그려 스크롤을 따라오게 둡니다. 지금 단계에 해당하는 영역은 wizard.css가 강조합니다.
 //
 // 사진·AI 문구·레시피·저장은 상품 관리(SellerStudio)와 같은 API
 // (/api/products/images · /api/products/copy · /api/products/recipes · /api/products)를 씁니다.
 // 레시피는 '이렇게 드세요'의 요리마다 알아서 채웁니다(AI 문구를 받았을 때, 요리 칸을 고치고 나왔을 때).
-// 레시피를 한 줄씩 고치는 건 저장한 뒤 상품 관리의 '고치기'에서 합니다.
+// 레시피를 한 줄씩 고치는 건 아직 예전 고치기 화면(/seller?edit=상품 id)에서 합니다.
+//
+// product: 고치기(/seller/edit/[id]). 저장된 상품을 불러와 아무 단계로나 가서 고치고 PUT으로 저장합니다.
 //
 // demo: 로그인 없이 보는 데모(/demo/seller-new). API를 부르지 않습니다 — 사진은 브라우저 안에서만 보이고,
 // AI 문구는 예시로 만들고, 저장은 하지 않습니다.
@@ -60,21 +63,6 @@ const MAX_TAGS = 5
 
 const PUBLIC_STATUS = ['active', 'soldout']
 const toPrice = (text) => Number(String(text).replace(/[^0-9]/g, '')) || 0
-
-// AI 결과(배열)를 고치기 쉬운 글자로, 저장할 때 다시 배열로 바꿉니다. (SellerStudio와 같은 변환)
-const toEditable = (copy) => ({
-  summary: copy.summary ?? '',
-  description: (copy.description ?? []).join('\n\n'),
-  taste: copy.taste ?? '',
-  storage_tip: copy.storage_tip ?? '',
-  dishes: (copy.dishes ?? []).join(', '),
-  tags: copy.tags ?? [],
-  seo_description: copy.seo_description ?? '',
-  season: copy.season ?? '',
-  produce_item: copy.produce_item ?? null,
-})
-const toSaved = (copy) => ({ ...copy, dishes: copy.dishes.split(/[,\n]/) })
-const EMPTY_COPY = toEditable({})
 
 // 'AI로 문구 다듬기' 시안용 예시. 실제로는 /api/products/copy가 판매자 메모로 씁니다.
 function demoCopy(form) {
@@ -185,22 +173,27 @@ function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
   )
 }
 
-export default function SellerWizard({ farmer, profile, demo = false }) {
+export default function SellerWizard({ farmer, profile, product = null, demo = false }) {
+  const editing = product?.id ?? null
+  const [initial] = useState(() => (product ? formFrom(product) : null))
   const [step, setStep] = useState(0)
-  const [form, setForm] = useState(emptyValues)
-  const [legal, setLegal] = useState({})
-  const [details, setDetails] = useState({})
-  const [photos, setPhotos] = useState({})
+  const [form, setForm] = useState(() => initial?.form ?? emptyValues())
+  const [legal, setLegal] = useState(initial?.legal ?? {})
+  const [details, setDetails] = useState(initial?.details ?? {})
+  const [photos, setPhotos] = useState(initial?.photos ?? {})
   const [uploading, setUploading] = useState({})
   const [photoError, setPhotoError] = useState(null) // { slot, message }
   // AI가 채운 소개 문구. meta: { sourceHash, generatedAt, warnings, edited }
-  const [copy, setCopy] = useState(null)
-  const [copyMeta, setCopyMeta] = useState(null)
+  const [copy, setCopy] = useState(initial?.copy ?? null)
+  const [copyMeta, setCopyMeta] = useState(initial?.copyMeta ?? null)
   const [copyLoading, setCopyLoading] = useState(false)
   const [copyError, setCopyError] = useState('')
   const copyRequest = useRef(null)
-  // AI 레시피: '이렇게 드세요' 요리마다 하나. 화면에서는 보기·다시 쓰기만 하고, 고치기는 저장 뒤 상품 관리에서 합니다.
+  // AI 레시피: '이렇게 드세요' 요리마다 하나. 화면에서는 보기·다시 쓰기만 합니다.
+  // savedRecipeTitles: 고치기로 불러온 저장된 레시피 — 요리를 빼고 저장하면 DB에서도 지웁니다.
   const [recipes, setRecipes] = useState([])
+  const [savedRecipeTitles, setSavedRecipeTitles] = useState([])
+  const [recipeLoading, setRecipeLoading] = useState(Boolean(editing))
   const [recipeWriting, setRecipeWriting] = useState([]) // 지금 쓰고 있는 요리 이름
   const [recipeError, setRecipeError] = useState('')
   const recipeRequest = useRef(null)
@@ -385,8 +378,27 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
       setRecipeError(`${data.failed.map((f) => `‘${f.title}’`).join(', ')} 레시피는 쓰지 못했어요. ${data.failed[0].error}`)
     }
   }
+  useEffect(() => {
+    if (!editing) return
+    const controller = new AbortController()
+    ;(async () => {
+      const res = await fetch(`/api/products/recipes?product=${editing}`, { signal: controller.signal }).catch(() => null)
+      const data = await res?.json().catch(() => null)
+      if (controller.signal.aborted) return
+      setRecipeLoading(false)
+      if (!res?.ok || !data?.recipes) {
+        setRecipeError('저장된 레시피를 불러오지 못했어요. 새로고침해 주세요.')
+        return
+      }
+      setRecipes(data.recipes.map((r) => recipeToEditable(r, { key: data.key, source: 'ai' })))
+      setSavedRecipeTitles(data.recipes.map((r) => r.title))
+    })()
+    return () => controller.abort()
+  }, [editing])
+
   // 요리 칸을 고치고 나오면, 레시피가 없는 요리만 채웁니다. (쓰는 중이던 요리도 여기 다시 들어갑니다)
   const fillMissingRecipes = () => {
+    if (recipeLoading) return
     const todo = dishesOf(copy).filter((d) => !recipes.some((r) => r.title === d))
     if (todo.length) writeRecipes(todo)
     else if (recipeWriting.length) writeRecipes([])
@@ -413,18 +425,20 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
       return
     }
     if (publish && missing.length) return
-    if (recipeWriting.length) {
-      setSaveError('레시피를 쓰고 있어요. 다 쓰이면 다시 눌러 주세요.')
+    if (recipeWriting.length || recipeLoading) {
+      setSaveError(recipeLoading ? '저장된 레시피를 불러오고 있어요. 잠시 후 다시 눌러 주세요.' : '레시피를 쓰고 있어요. 다 쓰이면 다시 눌러 주세요.')
       return
     }
+    // 판매 중인 상품을 작성 중으로 저장하면 손님에게서 내려갑니다.
+    if (editing && !publish && PUBLIC_STATUS.includes(product.status) && !window.confirm('작성 중으로 저장하면 손님에게 상품이 보이지 않아요. 계속할까요?')) return
     if (demo) {
       setSaved(publish ? 'publish' : 'draft')
       return
     }
 
     setSaving(true)
-    const res = await fetch('/api/products', {
-      method: 'POST',
+    const res = await fetch(editing ? `/api/products/${editing}` : '/api/products', {
+      method: editing ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
         payload({
@@ -434,7 +448,8 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
           }),
           // 저장된 레시피를 그대로 받은 것(같은 원물)은 이미 상품 페이지에 보이므로 다시 보내지 않습니다.
           recipes: shownRecipes.filter((r) => r.edited || r.from?.key !== recipeKeyOf(form, copy)).map(recipeToSaved),
-          removedRecipes: [],
+          // 불러온 레시피 중 요리를 뺀 것은 지웁니다.
+          removedRecipes: savedRecipeTitles.filter((t) => !shownRecipes.some((r) => r.title === t)),
         }),
       ),
     }).catch(() => null)
@@ -444,7 +459,12 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
       setSaveError(data?.error ?? '저장하지 못했어요. 잠시 후 다시 눌러 주세요.')
       return
     }
-    setDone({ name: data.product.name, slug: data.product.slug, published: PUBLIC_STATUS.includes(data.product.status) })
+    setDone({
+      name: data.product.name,
+      slug: data.product.slug,
+      published: PUBLIC_STATUS.includes(data.product.status),
+      retired: data.retired ?? 0,
+    })
     window.scrollTo({ top: 0 })
   }
 
@@ -497,25 +517,33 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
               </svg>
             </span>
             <div className="mk-done__text">
-              <strong>{done.published ? '판매를 시작했어요!' : '작성 중으로 저장했어요'}</strong>
+              <strong>{editing ? '고친 내용을 저장했어요' : done.published ? '판매를 시작했어요!' : '작성 중으로 저장했어요'}</strong>
               <p>
                 {done.published ? (
                   <>
-                    ‘{done.name}’ 상품 페이지가 열렸어요. <Link href={`/products/${done.slug}`}>상품 페이지 보기 →</Link>
+                    ‘{done.name}’ {editing ? '상품 페이지에 고친 내용이 보여요.' : '상품 페이지가 열렸어요.'}{' '}
+                    <Link href={`/products/${done.slug}`}>상품 페이지 보기 →</Link>
                   </>
                 ) : (
                   `‘${done.name}’은(는) 아직 손님에게 보이지 않아요. 상품 관리에서 ‘이어서 쓰기’로 남은 항목을 채우면 판매를 시작할 수 있어요.`
                 )}
+                {done.retired > 0 && ` 뺀 단위 ${done.retired}개는 배송 중인 주문이 있어 판매중단으로 두었어요.`}
               </p>
             </div>
             <span className="mk-done__actions">
               <Link href="/seller" className="mk-btn mk-btn--green">
                 상품 관리에서 보기
               </Link>
-              {/* 같은 주소라 Link로는 화면이 비워지지 않아, 새로 불러와 빈 등록 화면을 엽니다. */}
-              <a href="/seller/new" className="mk-btn mk-btn--outline">
-                다른 상품 올리기
-              </a>
+              {editing ? (
+                <a href={`/seller/edit/${editing}`} className="mk-btn mk-btn--outline">
+                  더 고치기
+                </a>
+              ) : (
+                // 같은 주소라 Link로는 화면이 비워지지 않아, 새로 불러와 빈 등록 화면을 엽니다.
+                <a href="/seller/new" className="mk-btn mk-btn--outline">
+                  다른 상품 올리기
+                </a>
+              )}
             </span>
           </div>
         </div>
@@ -542,11 +570,17 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
 
         <div className="sw-card">
           <header className="sw-head">
-            <h1>상품 등록</h1>
+            <h1>{editing ? '상품 고치기' : '상품 등록'}</h1>
             <span>
               {step + 1} / {STEPS.length}단계
             </span>
           </header>
+          {editing && (
+            <p className="sw-legacy">
+              단계 이름을 눌러 고칠 곳으로 바로 갈 수 있어요. 라벨 사진 읽기·레시피 직접 고치기·시세 비교 농산물 고르기는{' '}
+              <Link href={`/seller?edit=${editing}`}>예전 고치기 화면</Link>에서 해 주세요.
+            </p>
+          )}
           <ol className="sw-progress">
             {STEPS.map((s, i) => (
               <li key={s.key}>
@@ -700,7 +734,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                           <input id="sw-dishes" value={copy.dishes} onChange={setCopyValue('dishes')} onBlur={fillMissingRecipes} />
                           <span className="mk-field__hint">쉼표(,)로 나눠 3개까지. 요리마다 레시피를 AI가 알아서 채워요.</span>
                         </div>
-                        {(shownRecipes.length > 0 || recipeWriting.length > 0 || recipeError) && (
+                        {(shownRecipes.length > 0 || recipeWriting.length > 0 || recipeLoading || recipeError) && (
                           <div className="sw-recipes" aria-live="polite">
                             <span className="mk-field__label">레시피 (상품 페이지에 보여요)</span>
                             {shownRecipes.map((r) => (
@@ -728,6 +762,11 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                                 </button>
                               </details>
                             ))}
+                            {recipeLoading && (
+                              <p className="mk-ai__status" role="status">
+                                저장된 레시피를 불러오고 있어요…
+                              </p>
+                            )}
                             {recipeWriting.length > 0 && (
                               <p className="mk-ai__status" role="status">
                                 {recipeWriting.map((t) => `‘${t}’`).join(', ')} 레시피를 쓰고 있어요…
@@ -736,14 +775,14 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                             {recipeError && (
                               <p className="mk-field__error" role="alert">
                                 {recipeError}{' '}
-                                {dishes.some((d) => !recipes.some((r) => r.title === d)) && (
+                                {!recipeLoading && dishes.some((d) => !recipes.some((r) => r.title === d)) && (
                                   <button type="button" className="mk-link-btn" onClick={fillMissingRecipes} disabled={recipeWriting.length > 0}>
                                     다시 쓰기
                                   </button>
                                 )}
                               </p>
                             )}
-                            <span className="mk-field__hint">레시피 내용을 고치려면 저장한 뒤 상품 관리의 ‘고치기’에서 해 주세요.</span>
+                            <span className="mk-field__hint">레시피 내용을 한 줄씩 고치려면 저장한 뒤 예전 고치기 화면에서 해 주세요.</span>
                           </div>
                         )}
                         <div className="mk-field">
@@ -870,7 +909,7 @@ export default function SellerWizard({ farmer, profile, demo = false }) {
                         작성 중으로 저장 {demo && '(시안)'}
                       </button>
                       <button type="button" className="mk-btn mk-btn--green" disabled={saving || missing.length > 0} onClick={() => save(true)}>
-                        {saving ? '저장하는 중…' : `판매 시작${demo ? ' (시안)' : ''}`}
+                        {saving ? '저장하는 중…' : editing ? '고친 내용으로 판매하기' : `판매 시작${demo ? ' (시안)' : ''}`}
                       </button>
                     </div>
                     {demo ? (
