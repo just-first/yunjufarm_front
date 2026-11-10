@@ -1,0 +1,115 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { CANCELABLE, RETURNABLE } from '@/components/orders.js'
+import { formatPrice } from '@/data/products.js'
+
+const REASONS = {
+  cancel: ['단순 변심', '주문 정보를 잘못 입력함', '다른 상품으로 다시 주문', '기타'],
+  return: ['상품이 상했거나 파손됨', '주문과 다른 상품이 옴', '수량이 부족함', '기타'],
+}
+
+const formatDate = (iso) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`
+}
+
+// 마이페이지의 주문 목록. 주문 내역 탭과 취소/반품 탭이 같이 씁니다.
+// onClaim(order, kind, reason)이 있으면 주문마다 취소·반품 버튼을 보여줍니다.
+export default function OrderList({ orders, onClaim, empty }) {
+  // 지금 사유를 고르고 있는 주문 { id, kind }
+  const [open, setOpen] = useState(null)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  if (orders.length === 0) return empty
+
+  const start = (id, kind) => {
+    setOpen({ id, kind })
+    setReason(REASONS[kind][0])
+    setError('')
+  }
+
+  return (
+    <ul className="mk-orders">
+      {orders.map((o) => {
+        const kind = CANCELABLE.includes(o.status) ? 'cancel' : RETURNABLE.includes(o.status) ? 'return' : null
+        const editing = open?.id === o.id
+        return (
+          <li key={o.id} className="mk-panel">
+            <div className="mk-orders__head">
+              <span>
+                {formatDate(o.createdAt)} · {o.id}
+              </span>
+              <span className={`mk-pill ${o.claim ? 'mk-pill--warn' : 'mk-pill--tint'}`}>{o.status}</span>
+            </div>
+            <strong>
+              {o.items[0].name} {o.items[0].option}
+              {o.items.length > 1 && ` 외 ${o.items.length - 1}건`}
+            </strong>
+            {o.claim && (
+              <p className="mk-orders__claim">
+                {o.claim.kind === 'cancel' ? '취소' : '반품'} 사유: {o.claim.reason} · {formatDate(o.claim.at)}
+              </p>
+            )}
+            <div className="mk-orders__foot">
+              <span>{formatPrice(o.total)}</span>
+              <span className="mk-orders__actions">
+                {onClaim && kind && !editing && (
+                  <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => start(o.id, kind)}>
+                    {kind === 'cancel' ? '주문 취소' : '반품 신청'}
+                  </button>
+                )}
+                <Link href={`/order/complete?id=${o.id}`} className="mk-more">
+                  상세 보기 →
+                </Link>
+              </span>
+            </div>
+
+            {editing && (
+              <form
+                className="mk-claim"
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  setBusy(true)
+                  setError('')
+                  try {
+                    await onClaim(o, open.kind, reason)
+                    setOpen(null)
+                  } catch (err) {
+                    setError(err.message)
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                <label htmlFor={`reason-${o.id}`}>{open.kind === 'cancel' ? '취소' : '반품'} 사유</label>
+                <select id={`reason-${o.id}`} value={reason} onChange={(e) => setReason(e.target.value)}>
+                  {REASONS[open.kind].map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+                <p className="mk-form__hint">
+                  {open.kind === 'cancel'
+                    ? '아직 보내기 전이라 바로 취소되고, 결제한 수단으로 환불돼요. (카드는 카드사에 따라 3~7일)'
+                    : '관리자가 확인한 뒤 환불해 드려요. 상품 사진을 1:1 문의로 보내 주시면 더 빨라요. (수령 후 24시간 이내)'}
+                </p>
+                {error && <p className="mk-field__error" role="alert">{error}</p>}
+                <div className="mk-claim__actions">
+                  <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => setOpen(null)}>
+                    닫기
+                  </button>
+                  <button type="submit" className="mk-btn mk-btn--dark mk-btn--sm" disabled={busy}>
+                    {busy ? '처리 중…' : open.kind === 'cancel' ? '주문 취소하기' : '반품 신청하기'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

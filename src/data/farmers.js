@@ -1,0 +1,58 @@
+// 윤주 홈페이지의 '함께하는 사람들' 메뉴는 아직 준비 중이라 공개된 농가 정보가 없습니다.
+// 아래는 화면 구성을 위한 예시 데이터이며, 실제 입점 생산자 정보로 교체해주세요.
+export const farmers = [
+  {
+    id: 1,
+    name: '성환 배 농가',
+    region: '충남 천안 성환',
+    crops: ['pear'],
+    years: 30,
+    image: '/images/farm-orchard.jpg',
+    quote: '황토밭에서 자란 배는 과즙부터 다릅니다. 한 알 한 알 봉지를 씌워 정성으로 키웁니다.',
+  },
+  {
+    id: 2,
+    name: '천안 사과 농가',
+    region: '충남 천안',
+    crops: ['apple'],
+    years: 18,
+    image: '/images/farm-apple.jpg',
+    quote: '일조량을 고르게 받도록 가지를 다듬고, 다 익었을 때만 수확합니다.',
+  },
+  {
+    id: 3,
+    name: '금산 깻잎 농가',
+    region: '충남 금산',
+    crops: ['perilla'],
+    years: 12,
+    image: '/images/farm-perilla.jpg',
+    quote: '맑은 물로 키운 깻잎이라 향이 진해요. 매일 아침 손으로 한 장씩 땁니다.',
+  },
+  {
+    id: 4,
+    name: '논산 쌈채소 농가',
+    region: '충남 논산',
+    crops: ['lettuce', 'strawberry'],
+    years: 9,
+    image: '/images/greenhouse.jpg',
+    quote: '농약 대신 천적 곤충으로 지키는 밭입니다. 아이가 먹는다는 마음으로 키웁니다.',
+  },
+  {
+    id: 5,
+    name: '당진 해나루 농가',
+    region: '충남 당진',
+    crops: ['potato', 'sweet-potato', 'onion'],
+    years: 22,
+    image: '/images/farm-soil.jpg',
+    quote: '바닷바람과 황토가 만나는 땅이라 뿌리채소가 달고 단단하게 자랍니다.',
+  },
+  {
+    id: 6,
+    name: '부여 토마토 농가',
+    region: '충남 부여',
+    crops: ['cherry-tomato'],
+    years: 7,
+    image: '/images/farm-tomato.jpg',
+    quote: '나무에서 충분히 익힌 뒤 따기 때문에 단맛이 살아있어요.',
+  },
+]

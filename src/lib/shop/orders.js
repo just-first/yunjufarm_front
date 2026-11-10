@@ -1,0 +1,495 @@
+import 'server-only'
+import { db, must } from '@/lib/db/supabase.js'
+import { cancelPayment, confirmPayment, getPayment, toMethod, toPaymentStatus, TossError } from '@/lib/payments/toss.js'
+import { describeCartProducts } from './cartProducts.js'
+import { summarize } from './cartSummary.js'
+import { currentPayment, toBuyerOrder } from './orderView.js'
+
+// 주문·결제 (토스페이먼츠, 회원 주문만). 흐름과 테스트 방법: docs/toss-payment.md
+//
+// 1) 주문서 제출 → createOrder: 가격·재고·배송비를 서버가 다시 계산해 주문을 '결제 대기(pending)'로 만듭니다.
+//    order_groups.id가 토스 orderId입니다. 판매자마다 orders 한 줄, 상품마다 order_items 한 줄.
+// 2) 토스 결제창 → successUrl → confirmOrderPayment: 금액을 확인하고 재고를 뺀 뒤 승인 API를 부릅니다.
+//    승인이 실패하면 뺀 재고를 되돌립니다. 같은 paymentKey로 다시 와도(새로고침) 한 번만 처리합니다.
+//    가상계좌는 승인 후 '입금 대기'로 남고(재고는 잡아 둠), 입금·만료는 웹훅(syncPaymentFromWebhook)이 반영합니다.
+// 3) 취소·반품: 구매자 취소(cancelMyOrder) · 반품 신청(requestReturn). 관리자 처리는 src/lib/admin/orders.js
+//
+// 결제하지 않고 떠난 주문(결제 시도가 없거나 승인 실패)은 pending으로 남고 어느 목록에도 보이지 않습니다.
+
+export const PROVIDER = 'toss'
+const MAX_QTY = 999
+
+const fail = (error, status = 400) => ({ error, status })
+
+const GROUP_SELECT =
+  '*, orders(*, order_items(*, products(slug)), shipments(*), refunds(*)), payments(*)'
+
+const newOrderId = () => {
+  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).replaceAll('-', '')
+  return `YJ${day}${crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase()}`
+}
+
+const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+
+export async function sellerNames(ids) {
+  const unique = [...new Set(ids.filter(Boolean))]
+  if (!unique.length) return {}
+  const rows = must(await db().from('seller_profiles').select('user_id, shop_name').in('user_id', unique))
+  return Object.fromEntries(rows.map((r) => [r.user_id, r.shop_name]))
+}
+
+export async function loadGroup(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{6,64}$/.test(id)) return null
+  return must(await db().from('order_groups').select(GROUP_SELECT).eq('id', id).maybeSingle())
+}
+
+// ---------------------------------------------------------------------------
+// 1) 주문 만들기
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {string} userId
+ * @param {{ items: {productId: string, option: string, qty: number}[], receiver: object, expectedTotal?: number }} body
+ * @returns {Promise<{ orderId: string, amount: number, orderName: string } | { error: string, status: number }>}
+ */
+export async function createOrder(userId, body) {
+  const items = Array.isArray(body?.items) ? body.items.slice(0, 50) : []
+  const parsed = items.map((it) => ({
+    productId: clean(it?.productId, 100),
+    option: clean(it?.option, 100),
+    qty: Number(it?.qty),
+  }))
+  if (!parsed.length || parsed.some((it) => !it.productId || !it.option || !Number.isInteger(it.qty) || it.qty < 1 || it.qty > MAX_QTY)) {
+    return fail('주문할 상품이 올바르지 않아요.')
+  }
+
+  const r = body?.receiver ?? {}
+  const receiver = {
+    recipient: clean(r.name, 30),
+    phone: clean(r.phone, 20),
+    postcode: clean(r.postcode, 10),
+    address1: clean(r.address, 200),
+    address2: clean(r.detail, 100),
+    memo: clean(r.memo, 200),
+  }
+  if (!receiver.recipient || !receiver.address1 || !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(receiver.phone)) {
+    return fail('받는 분 정보를 확인해 주세요.')
+  }
+
+  const products = await describeCartProducts(parsed.map((it) => it.productId))
+  const summary = summarize(parsed, products)
+  if (summary.lines.some((l) => l.unavailable || l.soldOut || !l.unitPrice)) {
+    return fail('판매가 끝났거나 품절된 상품이 있어요. 장바구니를 확인해 주세요.', 409)
+  }
+  const over = summary.lines.find((l) => l.qty > l.stock)
+  if (over) return fail(`${over.product.name}은(는) 최대 ${over.stock}개까지 주문할 수 있어요.`, 409)
+  if (body.expectedTotal != null && Number(body.expectedTotal) !== summary.total) {
+    return fail('가격이나 배송비가 바뀌었어요. 화면을 새로고침한 뒤 다시 주문해 주세요.', 409)
+  }
+
+  const id = newOrderId()
+  must(
+    await db().from('order_groups').insert({
+      id,
+      buyer_id: userId,
+      total_amount: summary.total,
+      total_shipping_fee: summary.shipping,
+      address_snapshot: receiver,
+    }),
+  )
+
+  try {
+    for (const g of summary.groups.filter((g) => g.subtotal > 0)) {
+      const order = must(
+        await db()
+          .from('orders')
+          .insert({ group_id: id, seller_id: g.id, amount: g.subtotal, shipping_fee: g.shipping, status: 'pending' })
+          .select('id')
+          .single(),
+      )
+      must(
+        await db()
+          .from('order_items')
+          .insert(
+            g.lines.map((l) => ({
+              order_id: order.id,
+              product_id: l.product.uuid,
+              option_id: l.product.options.find((o) => o.label === l.option)?.id ?? null,
+              product_name: l.product.name,
+              option_label: l.option,
+              unit_price: l.unitPrice,
+              qty: l.qty,
+            })),
+          ),
+      )
+    }
+  } catch (error) {
+    // 반쯤 만들어진 주문은 지웁니다. (orders·order_items는 cascade)
+    await db().from('order_groups').delete().eq('id', id)
+    throw error
+  }
+
+  const first = summary.lines[0].product.name
+  const orderName = (summary.lines.length > 1 ? `${first} 외 ${summary.lines.length - 1}건` : first).slice(0, 100)
+  return { orderId: id, amount: summary.total, orderName }
+}
+
+// ---------------------------------------------------------------------------
+// 재고
+// ---------------------------------------------------------------------------
+
+const orderItems = (group, orderIds) =>
+  group.orders.filter((o) => !orderIds || orderIds.includes(o.id)).flatMap((o) => o.order_items ?? [])
+
+async function restoreItems(items) {
+  for (const it of items) {
+    if (!it.option_id) continue
+    const { error } = await db().rpc('restore_stock', { p_option_id: it.option_id, p_qty: it.qty })
+    if (error) console.error('[orders] 재고를 되돌리지 못했습니다', it.option_id, error.message)
+  }
+}
+
+/** 재고를 뺍니다. 하나라도 모자라면 이미 뺀 것을 되돌리고 false */
+async function takeStock(items) {
+  const taken = []
+  for (const it of items) {
+    if (!it.option_id) {
+      await restoreItems(taken)
+      return false
+    }
+    const { error } = await db().rpc('decrement_stock', { p_option_id: it.option_id, p_qty: it.qty })
+    if (error) {
+      await restoreItems(taken)
+      if (error.code === 'P0001') return false
+      throw new Error(`Supabase: ${error.message}`)
+    }
+    taken.push(it)
+  }
+  return true
+}
+
+/**
+ * 판매자 주문을 취소 상태로 바꾸고, 보내기 전이던 주문의 재고를 되돌립니다.
+ * 이미 취소된 주문은 건너뛰므로 여러 번 불러도 재고가 두 번 돌아오지 않습니다.
+ * @returns {Promise<string[]>} 이번에 취소된 주문 id
+ */
+export async function releaseOrders(group, orderIds) {
+  if (!orderIds.length) return []
+  const changed = must(
+    await db()
+      .from('orders')
+      .update({ status: 'cancelled' })
+      .in('id', orderIds)
+      .in('status', ['pending', 'paid', 'preparing'])
+      .select('id'),
+  ).map((r) => r.id)
+  await restoreItems(orderItems(group, changed))
+  return changed
+}
+
+// ---------------------------------------------------------------------------
+// 2) 결제 승인 · 토스 상태 반영
+// ---------------------------------------------------------------------------
+
+const paymentPatch = (toss) => {
+  const status = toPaymentStatus(toss.status)
+  const cancels = toss.cancels ?? []
+  return {
+    status,
+    method: toMethod(toss.method),
+    raw: toss,
+    receipt_url: toss.receipt?.url ?? null,
+    balance_amount: toss.balanceAmount ?? null,
+    ...(toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED' ? { paid_at: toss.approvedAt ?? new Date().toISOString() } : {}),
+    ...(cancels.length ? { cancelled_at: cancels[cancels.length - 1].canceledAt } : {}),
+  }
+}
+
+const doneRefunds = (o) => (o.refunds ?? []).filter((r) => r.status === 'done').reduce((s, r) => s + r.amount, 0)
+const newestFirst = (a, b) => (a.created_at < b.created_at ? 1 : -1)
+const HELD_STOCK = ['ready', 'paid', 'partial_cancelled']
+const BEFORE_SHIPPING = ['pending', 'paid', 'preparing']
+const AFTER_SHIPPING = ['shipping', 'delivered', 'confirmed', 'refund_requested', 'disputed']
+
+/**
+ * 토스 결제 상태를 DB에 반영합니다. 승인 직후·승인 새로고침·웹훅·관리자 '다시 확인'이 같이 씁니다.
+ * 주문을 먼저 맞추고 결제 행은 마지막에 저장합니다. 중간에 실패해도 다시 부르면 남은 것만 이어서 맞춥니다.
+ * (주문 쪽은 모두 '지금 상태가 이럴 때만' 바꾸므로 여러 번 불러도 재고·환불이 두 번 반영되지 않습니다.)
+ * @param {object} group loadGroup 결과
+ * @param {object} payment payments 행
+ * @param {object} toss 토스 결제 객체
+ */
+export async function applyTossPayment(group, payment, toss) {
+  const live = group.orders.filter((o) => o.status !== 'cancelled')
+  if (toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED') {
+    must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending'))
+  } else if (toss.status === 'CANCELED' && payment.status !== 'failed') {
+    // 전액 취소: 상점관리자에서 직접 환불했거나 입금 전 가상계좌를 취소한 경우.
+    // 앱에서 취소한 주문은 이미 cancelled라 건너뜁니다.
+    await releaseOrders(group, live.filter((o) => BEFORE_SHIPPING.includes(o.status)).map((o) => o.id))
+    await closeRefundedOrders(live.filter((o) => AFTER_SHIPPING.includes(o.status)), payment, toss)
+  } else if ((toss.status === 'EXPIRED' || toss.status === 'ABORTED') && HELD_STOCK.includes(payment.status)) {
+    // 가상계좌 입금 기한이 지난 경우
+    await releaseOrders(group, live.map((o) => o.id))
+  }
+  must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
+}
+
+/**
+ * 토스에서 전액 취소됐는데 이미 보낸 주문(배송 중 ~ 반품·분쟁): 남은 금액을 환불 완료로 남기고 '취소'로 닫습니다.
+ * 보낸 상품이라 재고는 되돌리지 않습니다. 상태를 먼저 바꿔 차지하므로 관리자 환불 처리와 겹쳐도 한쪽만 기록합니다.
+ */
+async function closeRefundedOrders(orders, payment, toss) {
+  if (!orders.length) return
+  const now = new Date().toISOString()
+  const last = toss.cancels?.[toss.cancels.length - 1]
+  const reason = last?.cancelReason ? `토스페이먼츠에서 환불 · ${last.cancelReason}` : '토스페이먼츠에서 환불'
+  for (const o of orders) {
+    const claimed = must(await db().from('orders').update({ status: 'cancelled' }).eq('id', o.id).eq('status', o.status).select('id'))
+    if (!claimed.length) continue
+    const remaining = o.amount + o.shipping_fee - doneRefunds(o)
+    const requested = (o.refunds ?? []).filter((r) => r.status === 'requested').sort(newestFirst)
+    // 반품 신청이 있으면 가장 최근 신청을 환불 완료로, 나머지는 함께 닫습니다.
+    const useRequest = remaining > 0 && requested.length > 0
+    if (useRequest) {
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'done', amount: remaining, processed_at: now })
+          .eq('id', requested[0].id)
+          .eq('status', 'requested'),
+      )
+    } else if (remaining > 0) {
+      must(
+        await db()
+          .from('refunds')
+          .insert({ order_id: o.id, payment_id: payment.id, amount: remaining, reason, kind: 'refund', status: 'done', processed_at: now }),
+      )
+    }
+    const rest = (useRequest ? requested.slice(1) : requested).map((r) => r.id)
+    if (rest.length) {
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'rejected', reject_reason: '토스페이먼츠 환불로 함께 처리됨', processed_at: now })
+          .in('id', rest)
+          .eq('status', 'requested'),
+      )
+    }
+    must(
+      await db()
+        .from('disputes')
+        .update({ status: 'resolved', resolution: `${reason} ${Math.max(0, remaining).toLocaleString('ko-KR')}원`, resolved_at: now })
+        .eq('order_id', o.id)
+        .neq('status', 'resolved'),
+    )
+  }
+}
+
+const confirmed = (group) => ({ orderId: group.id })
+
+/**
+ * successUrl에서 받은 값으로 결제를 승인합니다.
+ * @returns {Promise<{ orderId: string } | { error: string, status: number, code?: string }>}
+ */
+export async function confirmOrderPayment(userId, { paymentKey, orderId, amount }) {
+  if (typeof paymentKey !== 'string' || !paymentKey || paymentKey.length > 200) return fail('결제 정보가 올바르지 않아요.')
+  const group = await loadGroup(orderId)
+  if (!group || group.buyer_id !== userId) return fail('주문을 찾을 수 없어요.', 404)
+  if (Number(amount) !== group.total_amount) return fail('결제 금액이 주문 금액과 달라요. 다시 주문해 주세요.')
+
+  const same = group.payments.find((p) => p.provider_tx_id === paymentKey)
+  if (same) {
+    // 같은 결제로 다시 온 경우(새로고침·재시도). 지난번 반영이 중간에 끊겼으면 여기서 이어서 맞춥니다.
+    if (same.status === 'failed') return fail(same.raw?.message ?? '결제를 승인하지 못했어요.', 400)
+    if (same.status === 'ready' && !same.raw?.status) {
+      // 승인 결과를 저장하기 전에 끊겼거나 아직 처리 중: 토스에서 승인됐을 때만 이어서 반영합니다.
+      const toss = await getPayment(paymentKey).catch(() => null)
+      const approved =
+        toss &&
+        toss.orderId === group.id &&
+        toss.totalAmount === group.total_amount &&
+        ['DONE', 'WAITING_FOR_DEPOSIT'].includes(toss.status)
+      if (!approved) return fail('결제를 처리하고 있어요. 잠시 뒤 주문 내역을 확인해 주세요.', 409)
+      await applyTossPayment(group, same, toss)
+    } else if (['paid', 'partial_cancelled'].includes(same.status) && same.raw?.status && group.orders.some((o) => o.status === 'pending')) {
+      // 결제는 저장됐는데 주문 상태 저장이 실패했던 경우
+      await applyTossPayment(group, same, same.raw)
+    }
+    return confirmed(group)
+  }
+  if (group.payments.some((p) => p.status !== 'failed')) return fail('이미 결제한 주문이에요.', 409)
+  if (group.orders.some((o) => o.status !== 'pending')) return fail('결제할 수 없는 주문이에요.', 409)
+
+  // 결제 행을 먼저 만들어 같은 결제가 동시에 두 번 승인되지 않게 합니다. (provider, provider_tx_id) unique
+  const { data: payment, error } = await db()
+    .from('payments')
+    .insert({ group_id: group.id, provider: PROVIDER, provider_tx_id: paymentKey, amount: group.total_amount, status: 'ready' })
+    .select('*')
+    .single()
+  if (error?.code === '23505') return fail('결제를 처리하고 있어요. 잠시 뒤 주문 내역을 확인해 주세요.', 409)
+  must({ data: payment, error })
+
+  const markFailed = (code, message) =>
+    db().from('payments').update({ status: 'failed', raw: { code, message } }).eq('id', payment.id)
+
+  const items = orderItems(group)
+  if (!(await takeStock(items))) {
+    await markFailed('OUT_OF_STOCK', '재고가 부족해 결제하지 못했어요.')
+    return fail('그사이 재고가 부족해져 결제하지 못했어요. 장바구니에서 수량을 확인해 주세요.', 409)
+  }
+
+  let toss
+  try {
+    toss = await confirmPayment({ paymentKey, orderId: group.id, amount: group.total_amount })
+  } catch (err) {
+    // 응답을 못 받았거나 이미 처리된 결제면 실제 상태를 다시 물어봅니다.
+    if (!(err instanceof TossError) || err.code === 'ALREADY_PROCESSED_PAYMENT' || err.status >= 500) {
+      toss = await getPayment(paymentKey).catch(() => null)
+    }
+    if (!toss || !['DONE', 'WAITING_FOR_DEPOSIT'].includes(toss.status)) {
+      await restoreItems(items)
+      const message = err instanceof TossError ? err.message : '결제 서버에 연결하지 못했어요.'
+      await markFailed(err.code ?? 'UNKNOWN', message)
+      return { ...fail(message, 400), code: err.code }
+    }
+  }
+
+  if (toss.orderId !== group.id || toss.totalAmount !== group.total_amount) {
+    // 일어나면 안 되는 일: 다른 주문의 결제. 승인된 결제는 바로 취소합니다.
+    await cancelPayment(paymentKey, { reason: '주문 정보 불일치' }).catch(() => null)
+    await restoreItems(items)
+    await markFailed('MISMATCH', '주문 정보가 맞지 않아 결제를 취소했어요.')
+    return fail('주문 정보가 맞지 않아 결제를 취소했어요.', 400)
+  }
+
+  await applyTossPayment(group, payment, toss)
+  return confirmed(group)
+}
+
+/**
+ * 토스 웹훅. 본문은 믿지 않고 저장해 둔 paymentKey로 결제를 다시 조회해 반영합니다.
+ * PAYMENT_STATUS_CHANGED({ data: { orderId, paymentKey } })와 가상계좌 DEPOSIT_CALLBACK({ orderId })을 모두 받습니다.
+ */
+export async function syncPaymentFromWebhook(body) {
+  const orderId = body?.data?.orderId ?? body?.orderId
+  const group = await loadGroup(orderId)
+  if (!group) return { ok: false }
+  const key = body?.data?.paymentKey
+  const payment = (key && group.payments.find((p) => p.provider_tx_id === key)) || currentPayment(group.payments)
+  if (!payment?.provider_tx_id) return { ok: false }
+  const toss = await getPayment(payment.provider_tx_id)
+  await applyTossPayment(group, payment, toss)
+  return { ok: true }
+}
+
+/** 관리자 '토스에서 다시 확인' */
+export async function resyncPayment(paymentId) {
+  const row = must(await db().from('payments').select('*').eq('id', paymentId).maybeSingle())
+  if (!row?.provider_tx_id) return fail('결제를 찾을 수 없어요.', 404)
+  const group = await loadGroup(row.group_id)
+  const toss = await getPayment(row.provider_tx_id)
+  await applyTossPayment(group, row, toss)
+  return { ok: true }
+}
+
+// ---------------------------------------------------------------------------
+// 구매자 화면
+// ---------------------------------------------------------------------------
+
+/** 결제를 시도한 적이 있는(승인 실패만 있는 주문 제외) 주문 묶음 */
+const visible = (g) => g.payments.some((p) => p.status !== 'failed')
+
+export async function listMyOrders(userId) {
+  const groups = must(
+    await db()
+      .from('order_groups')
+      .select(GROUP_SELECT)
+      .eq('buyer_id', userId)
+      .order('ordered_at', { ascending: false })
+      .limit(100),
+  ).filter(visible)
+  const names = await sellerNames(groups.flatMap((g) => g.orders.map((o) => o.seller_id)))
+  return groups.map((g) => toBuyerOrder(g, names))
+}
+
+export async function getMyOrder(userId, id) {
+  const group = await loadGroup(id)
+  if (!group || group.buyer_id !== userId || !visible(group)) return null
+  const names = await sellerNames(group.orders.map((o) => o.seller_id))
+  return toBuyerOrder(group, names)
+}
+
+// ---------------------------------------------------------------------------
+// 3) 취소 · 반품 (구매자)
+// ---------------------------------------------------------------------------
+
+/**
+ * 토스 결제를 취소(전액·부분)하고 DB에 반영합니다. 관리자 처리도 이 함수를 씁니다.
+ * @param {number|null} amount null이면 남은 금액 전부
+ */
+export async function cancelTossPayment(group, payment, { reason, amount = null, key }) {
+  const toss = await cancelPayment(payment.provider_tx_id, { reason, amount, idempotencyKey: key })
+  must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
+  return toss
+}
+
+const refundRows = (orders, payment, { kind, reason, by, status = 'done', amount }) =>
+  orders.map((o) => ({
+    order_id: o.id,
+    payment_id: payment.id,
+    amount: amount ?? o.amount + o.shipping_fee,
+    reason,
+    kind,
+    status,
+    requested_by: by,
+    ...(status === 'done' && { processed_by: by, processed_at: new Date().toISOString() }),
+  }))
+
+/** 보내기 전(입금 대기·결제 완료) 주문 전체 취소 */
+export async function cancelMyOrder(userId, groupId, reason) {
+  const group = await loadGroup(groupId)
+  if (!group || group.buyer_id !== userId) return fail('주문을 찾을 수 없어요.', 404)
+  const payment = currentPayment(group.payments)
+  const live = group.orders.filter((o) => o.status !== 'cancelled')
+  if (!payment || !['ready', 'paid'].includes(payment.status) || !live.length) return fail('취소할 수 없는 주문이에요.', 409)
+  if (live.some((o) => !['pending', 'paid'].includes(o.status))) {
+    return fail('생산자가 이미 상품을 준비하고 있어요. 1:1 문의로 취소를 요청해 주세요.', 409)
+  }
+  if (payment.method === 'vbank' && payment.status === 'paid') {
+    return fail('가상계좌로 입금한 주문은 환불받을 계좌가 필요해요. 1:1 문의로 계좌를 알려 주시면 취소해 드려요.', 409)
+  }
+
+  const why = clean(reason, 100) || '구매자 취소'
+  try {
+    await cancelTossPayment(group, payment, { reason: why, key: `cancel-${group.id}` })
+  } catch (err) {
+    if (err instanceof TossError) return fail(err.message, 400)
+    throw err
+  }
+  await releaseOrders(group, live.map((o) => o.id))
+  if (payment.status === 'paid') {
+    must(await db().from('refunds').insert(refundRows(live, payment, { kind: 'cancel', reason: why, by: userId })))
+  }
+  return { ok: true }
+}
+
+/** 받은 뒤(배송 중·배송 완료) 반품 신청. 관리자가 확인하고 환불합니다. */
+export async function requestReturn(userId, groupId, reason) {
+  const group = await loadGroup(groupId)
+  if (!group || group.buyer_id !== userId) return fail('주문을 찾을 수 없어요.', 404)
+  const payment = currentPayment(group.payments)
+  const targets = group.orders.filter((o) => ['shipping', 'delivered'].includes(o.status))
+  if (!payment || !targets.length) return fail('반품을 신청할 수 없는 주문이에요.', 409)
+
+  const why = clean(reason, 200) || '반품 신청'
+  must(
+    await db()
+      .from('orders')
+      .update({ status: 'refund_requested' })
+      .in('id', targets.map((o) => o.id)),
+  )
+  must(await db().from('refunds').insert(refundRows(targets, payment, { kind: 'refund', reason: why, by: userId, status: 'requested' })))
+  return { ok: true }
+}
+

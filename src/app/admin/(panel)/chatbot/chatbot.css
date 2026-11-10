@@ -1,0 +1,75 @@
+/* 빠른 버튼 미리보기: 챗봇 창 아래에 보이는 모양 그대로 */
+.chatbot-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-faint);
+  margin-bottom: 16px;
+}
+
+.chatbot-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--leaf);
+  background: var(--white);
+  color: var(--forest-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.chatbot-arrows {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.chatbot-arrows .admin-btn {
+  padding: 4px 8px;
+}
+
+.chatbot-note {
+  margin: -6px 0 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* admin.css의 .admin-table td(nowrap)가 __wrap-cell보다 우선이라 여기서 다시 지정합니다. */
+.admin-table td.chatbot-wrap {
+  white-space: normal;
+  min-width: 220px;
+}
+
+/* 공통 지식·빠른 버튼 저장 실패 이유 (서랍 아래) */
+.chatbot-error {
+  margin-right: auto;
+  color: #b5452f;
+  font-size: 0.82rem;
+}
+
+/* 검색 색인 현황 (공통 지식 탭 위) */
+.chatbot-index {
+  margin-bottom: 16px;
+}
+
+.chatbot-index .chatbot-error {
+  display: block;
+  margin: 0 0 12px;
+}
+
+.chatbot-index__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.chatbot-index__list dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chatbot-index__list dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+}

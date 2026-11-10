@@ -1,0 +1,65 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import ChatPanel from './ChatPanel.jsx'
+import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
+import { OPEN_CHAT_EVENT } from './chat.js'
+
+export default function FloatingButtons() {
+  const pathname = usePathname()
+  const [chatOpen, setChatOpen] = useState(false)
+  const [lastPath, setLastPath] = useState(pathname)
+
+  // 페이지를 옮기면 창을 닫습니다. 열어둔 채로 따라다니면 화면을 가립니다.
+  // effect가 아니라 렌더 중에 고치는 이유: effect로 하면 한 번 그린 뒤 다시
+  // 그리게 되어 창이 깜빡입니다. (React 공식 권장 방식)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    setChatOpen(false)
+  }
+
+  // Esc로 닫기 — 떠 있는 창에서 흔히 기대하는 동작입니다.
+  useEffect(() => {
+    if (!chatOpen) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') setChatOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [chatOpen])
+
+  useEffect(() => {
+    const onOpen = () => setChatOpen(true)
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
+  }, [])
+
+  return (
+    <>
+      {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
+
+      <div className="floating">
+        <Link
+          href="/support"
+          className={`fab fab--support ${pathname === '/support' ? 'is-current' : ''}`}
+          aria-label="고객센터"
+        >
+          <HeadsetIcon />
+          <span className="fab__tip">고객센터</span>
+        </Link>
+        <button
+          type="button"
+          className={`fab fab--chat ${chatOpen ? 'is-current' : ''}`}
+          onClick={() => setChatOpen((open) => !open)}
+          aria-label={chatOpen ? '상추봇 닫기' : '상추봇 열기'}
+          aria-expanded={chatOpen}
+        >
+          <LettuceIcon />
+          <span className="fab__tip">상추봇</span>
+        </button>
+      </div>
+    </>
+  )
+}
