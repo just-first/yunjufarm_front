@@ -62,9 +62,9 @@ function promises(rules) {
       title: `${hourLabel(rules.cutoffHour)} 전 주문은 그날 발송`,
       desc: `${weekdaysLabel(rules.shipWeekdays)} 발송 · ${rules.transitDays === 1 ? '다음 날' : `${rules.transitDays}일 뒤`} 도착 예정`,
     },
-    { Icon: HandshakeIcon, title: '생산자가 직접 보내요', desc: '천안 농가에서 포장해 바로 발송' },
-    { Icon: SproutIcon, title: '산지·수확 시기 표시', desc: '상품마다 생산자가 직접 적어요' },
-    { Icon: BoxIcon, title: shippingFeeLabel(rules), desc: '생산자마다 다를 수 있어요' },
+    { Icon: HandshakeIcon, title: '생산자 직접 발송', desc: '천안 농가에서 포장해 바로 발송' },
+    { Icon: SproutIcon, title: '산지·수확 시기 표시', desc: '생산자가 상품마다 직접 기록' },
+    { Icon: BoxIcon, title: shippingFeeLabel(rules), desc: '생산자별 상이' },
   ]
 }
 
@@ -118,7 +118,7 @@ export default async function HomePage() {
       <section id="season" className="mk-section mk-wrap">
         <HomeProductTabs
           title="지금 판매 중인 상품"
-          desc={seasonal.length ? `${month}월에 거두는 상품을 먼저 보여 드려요.` : '생산자가 직접 올린 상품이에요.'}
+          desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
           tabs={productTabs}
         />
       </section>
@@ -128,7 +128,7 @@ export default async function HomePage() {
         <div className="mk-head">
           <div>
             <h2>가공식품</h2>
-            <p className="mk-head__desc">농축액·과일즙처럼 만들어서 파는 상품이에요.</p>
+            <p className="mk-head__desc">천안 과일로 만든 농축액·과일즙</p>
           </div>
           <Link href="/support" className="mk-more">
             카페·대량 구매 문의 →
@@ -148,7 +148,7 @@ export default async function HomePage() {
           <div className="mk-farmers__intro">
             <p className="mk-farmers__eyebrow">생산자 {farmers.length}곳</p>
             <h2>천안의 농부들</h2>
-            <p>상점마다 농부가 직접 쓴 이야기와 상품이 있어요. 누가 어디서 길렀는지 보고 고르세요.</p>
+            <p>농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
             <Link href="/people" className="mk-btn mk-btn--green">
               생산자 전체 보기
             </Link>
@@ -188,7 +188,7 @@ export default async function HomePage() {
             <Link href="/people" className="mk-duo__card mk-duo__card--dark">
               <span className="mk-duo__text">
                 <span className="mk-duo__label">{farmers.length > 0 ? `천안 생산자 ${farmers.length}곳` : '천안 생산자'}</span>
-                <strong>누가 길렀는지 보고 사세요</strong>
+                <strong>누가 길렀는지 보고 사는 장보기</strong>
                 <span className="mk-duo__link">생산자 소개 보기 →</span>
               </span>
               <img src={farmers.find((f) => f.image)?.image ?? '/images/harvest.jpg'} alt="" loading="lazy" />
@@ -198,7 +198,7 @@ export default async function HomePage() {
             <span className="mk-duo__text">
               <span className="mk-duo__label">생산자 입점</span>
               <strong>천안에서 농사짓고 계신가요?</strong>
-              <span>사진과 가격만 올리면 판매를 시작할 수 있어요.</span>
+              <span>사진과 가격만 올리면 바로 판매 시작</span>
             </span>
             <Link href="/seller-apply" className="mk-btn mk-btn--green">
               입점 신청하기

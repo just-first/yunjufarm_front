@@ -125,14 +125,14 @@ function Slide({ slide }) {
         <div className="mk-intro">
           <p className="mk-intro__eyebrow">천안 로컬푸드</p>
           <h2>
-            천안 농부가 <em>오늘 딴</em>
+            천안 농부가
             <br />
-            그대로 보내요
+            <em>오늘 딴</em> 배
           </h2>
           <p>
-            생산자가 직접 올린 상품을
+            산지에서 바로, 수확한 그대로.
             <br />
-            산지·수확 시기와 함께 확인하세요.
+            누가 어디서 길렀는지까지 한눈에.
           </p>
           <div className="mk-hero__actions">
             <Link href="/products" className="mk-btn mk-btn--green">
@@ -166,7 +166,7 @@ function Slide({ slide }) {
         ) : (
           <>
             <h2>{slide.dish}</h2>
-            <p>제철 {product.name}(으)로 만들어 보세요.</p>
+            <p>재료는 제철 {product.name}</p>
             <p className="mk-slide__meta">
               재료 · {product.name} ({slide.seller})
             </p>
