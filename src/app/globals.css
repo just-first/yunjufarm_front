@@ -4421,3 +4421,75 @@ label.agree__row {
     transition: none !important;
   }
 }
+
+/* ---------- 휴대폰 보완 (반응형) ----------
+   PC 화면을 건드리지 않도록, 여기 규칙은 모두 720px 이하에서만 적용합니다. */
+@media (max-width: 720px) {
+  /* 분류 메뉴: '전체 상품'이 두 줄로 꺾이지 않게 하고, 나머지 메뉴는 옆으로 밀어서 봅니다.
+     오른쪽 끝을 흐리게 해 더 있다는 걸 알려 줍니다. */
+  .nav__all {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .header .nav {
+    flex: 1;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  /* 로그인하면 위쪽 띠 메뉴가 6개로 늘어 좁은 화면에서 줄이 꺾입니다.
+     로그인했을 때만 다른 곳에도 있는 '주문조회'(마이페이지 아이콘)·'고객센터'(분류 메뉴)를 숨기고,
+     이름이 길면 말줄임표로 줄입니다. 그래도 넘치면 옆으로 밀어서 봅니다. 로그인 전 화면은 그대로입니다. */
+  .header__top .header__wrap {
+    min-width: 0;
+  }
+
+  .util-links {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .util-links li {
+    flex-shrink: 0;
+  }
+
+  .util-links:has(.util-links__name) li:has(> a[href='/orders']),
+  .util-links:has(.util-links__name) li:has(> a[href='/support']) {
+    display: none;
+  }
+
+  .util-links li:has(> .util-links__name) {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .util-links__name {
+    display: inline-block;
+    max-width: 8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  /* 사진 출처: 긴 영문 제목이 화면 밖으로 나가지 않게 줄을 바꿉니다. */
+  .credits__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .credits__list li > div,
+  .credits__list a,
+  .credits__list p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 작은 휴대폰(400px 이하): 기업 소개 '7가지 약속' 칸이 화면 밖으로 나가지 않게 한 줄에 하나씩 */
+@media (max-width: 400px) {
+  .values__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

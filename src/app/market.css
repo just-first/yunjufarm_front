@@ -3423,3 +3423,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 휴대폰: 홈 분류 칸의 '보러 가기 →'가 두 줄로 꺾이지 않게 (PC는 그대로) */
+@media (max-width: 720px) {
+  .mk-cat__go {
+    white-space: nowrap;
+  }
+}
