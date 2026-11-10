@@ -6,12 +6,6 @@ import { openChat } from './chat.js'
 
 const INTERVAL = 5000
 
-// 소개 장 배경 유튜브 영상. 소리 없이 자동 재생·반복하고, 불러오기 전에는 사진이 보입니다.
-const HERO_YOUTUBE_ID = '5754Al_1kQQ'
-const HERO_YOUTUBE_SRC =
-  `https://www.youtube-nocookie.com/embed/${HERO_YOUTUBE_ID}` +
-  `?autoplay=1&mute=1&loop=1&playlist=${HERO_YOUTUBE_ID}&controls=0&playsinline=1&rel=0&disablekb=1&iv_load_policy=3`
-
 // 홈 맨 위 큰 화면. 5초마다 다음 장으로 넘어가고, 마우스를 올리거나 일시정지를 누르면 멈춥니다.
 // 움직임 줄이기를 켠 사용자에게는 자동으로 넘기지 않습니다.
 export default function HeroSlider({ slides }) {
@@ -121,15 +115,6 @@ function Slide({ slide }) {
     return (
       <>
         <img className="mk-hero__video" src="/images/hero-field.jpg" alt="" />
-        <div className="mk-hero__yt" aria-hidden="true">
-          <iframe
-            src={HERO_YOUTUBE_SRC}
-            title="윤주 소개 배경 영상"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            referrerPolicy="strict-origin-when-cross-origin"
-            tabIndex={-1}
-          />
-        </div>
         <div className="mk-hero__text">
           <span className="mk-pill mk-pill--lime">천안 로컬푸드</span>
           <h2>
