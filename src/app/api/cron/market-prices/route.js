@@ -2,10 +2,11 @@ import { handle } from '@/lib/api/handle.js'
 import { ExternalApiError } from '@/lib/external/http.js'
 import { collectMarketPrices } from '@/lib/prices/market.js'
 
-// KAMIS 소매 시세를 하루 한 번 모읍니다. vercel.json의 crons가 매일 부릅니다.
+// KAMIS 소매 시세를 하루 한 번 모읍니다. Cloudflare는 wrangler.jsonc의 triggers(→ cloudflare-worker.js),
+// Vercel은 vercel.json의 crons가 매일 부릅니다.
 //
 // GET /api/cron/market-prices[?date=2026-11-02]
-//   Vercel Cron은 Authorization: Bearer <CRON_SECRET> 헤더를 붙여 부릅니다. 같은 값이어야 통과합니다.
+//   둘 다 Authorization: Bearer <CRON_SECRET> 헤더를 붙여 부릅니다. 같은 값이어야 통과합니다.
 //   CRON_SECRET이 없으면 개발 서버에서만 열리고, 배포 환경에서는 막힙니다.
 //
 // 손으로 돌려 보기(개발 서버): curl http://localhost:3000/api/cron/market-prices
