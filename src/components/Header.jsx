@@ -7,182 +7,274 @@ import { useAuth } from './auth.js'
 import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
 import SearchBox from './SearchBox.jsx'
-import { ChevronIcon, LeafMark } from './Icons.jsx'
+import { UserIcon } from './Icons.jsx'
 
-// '상품' 메뉴에 보여 줄 상품 수. 처음 메뉴를 열 때 /api/products(판매 중 상품, DB)에서 받아 옵니다.
-const MENU_PRODUCTS = 8
+// 상단바: 안내 띠(로그인·고객센터) / 로고·검색·아이콘 / 분류 메뉴 세 줄.
+// 스크롤하면 위 두 줄은 올라가고 분류 메뉴 줄만 화면 위에 붙어 있습니다. (globals.css .header)
 
-// 헤더의 펼침 메뉴(상품·내 계정) 공용. 메뉴를 연 경로를 기억해 두면 페이지를 이동했을 때 자동으로 닫히고,
-// 메뉴 바깥을 누르거나 Esc를 눌러도 닫힙니다.
-function useHeaderMenu(pathname, ref) {
-  const [openedAt, setOpenedAt] = useState(null)
-  const open = openedAt === pathname
+// '상품'에 마우스를 올리면 펼쳐지는 세부 메뉴. 분류 링크는 상품 목록에서 그 종류를 고른 채로 엽니다.
+const PRODUCT_MENU = [
+  {
+    title: '농산물',
+    icon: <path d="M20 4C11 4 5 9 5 16c0 1.5.4 2.8 1 4M20 4c1 9-3 15-10 15-1.5 0-2.8-.3-4-1M20 4 9 15" />,
+    links: [
+      { href: '/products?category=produce', label: '농산물 전체' },
+      { href: '/#season', label: '이달의 제철상품' },
+    ],
+  },
+  {
+    title: '선물세트',
+    icon: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7c2 0 5-.5 5-1.5S13.5 4 12 7" />,
+    links: [{ href: '/products?category=set', label: '선물세트 전체' }],
+  },
+  {
+    title: '가공식품',
+    icon: <path d="M9 3h6M10 3v3l-3 3v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9l-3-3V3M7 13h10" />,
+    links: [
+      { href: '/products?category=base', label: '가공식품 전체' },
+      { href: '/#processed', label: '과일 농축액 베이스' },
+      { href: '/support', label: '카페·대량 구매 문의' },
+    ],
+  },
+  {
+    title: '둘러보기',
+    icon: <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6M9 20h.01M18 20h.01" />,
+    links: [
+      { href: '/products', label: '전체 상품' },
+      { href: '/people', label: '천안 농부 상점' },
+      { href: '/cart', label: '장바구니' },
+    ],
+  },
+]
+
+// 마우스가 메뉴와 패널 사이를 지나가는 동안 닫히지 않게 잠깐 기다립니다.
+const CLOSE_DELAY = 150
+
+// 상품 세부 메뉴의 열림 상태. 마우스를 올리거나 키보드로 들어오면 열고, 벗어나거나 Esc·링크를 누르면 닫습니다.
+function useHoverMenu(pathname, itemRef, panelRef) {
+  const [open, setOpen] = useState(false)
+  const [lastPath, setLastPath] = useState(pathname)
+  const timer = useRef(null)
+
+  // 페이지를 옮기면 닫습니다. (렌더 중에 고쳐 깜빡임을 막습니다 — FloatingButtons와 같은 방식)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    setOpen(false)
+  }
 
   useEffect(() => {
     if (!open) return
-    const onClick = (e) => {
-      if (!ref.current?.contains(e.target)) setOpenedAt(null)
-    }
-    const onKey = (e) => e.key === 'Escape' && setOpenedAt(null)
-    document.addEventListener('mousedown', onClick)
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, ref])
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
 
-  return { open, toggle: () => setOpenedAt(open ? null : pathname), close: () => setOpenedAt(null) }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const show = () => {
+    clearTimeout(timer.current)
+    setOpen(true)
+  }
+  const hide = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY)
+  }
+  // 키보드로 메뉴와 패널 바깥으로 나가면 닫습니다.
+  const blur = (e) => {
+    const to = e.relatedTarget
+    if (!itemRef.current?.contains(to) && !panelRef.current?.contains(to)) hide()
+  }
+  return { open, show, hide, blur, close: () => setOpen(false) }
 }
+
+// 분류 메뉴. 상품 분류는 상품 목록의 ?category= 탭으로 바로 엽니다.
+// (주소의 ?category=를 읽으려면 useSearchParams가 필요해 모든 페이지가 Suspense를 타야 하므로, 상품 분류는 강조하지 않습니다.)
+const NAV_LINKS = [
+  { href: '/products?category=produce', label: '농산물' },
+  { href: '/products?category=set', label: '선물세트' },
+  { href: '/products?category=base', label: '가공식품' },
+  { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
+  { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
+  { href: '/support', label: '고객센터', match: (p) => p === '/support' },
+]
+
+const HeartIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+  </svg>
+)
+
+const CartIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <circle cx="9" cy="20" r="1.4" />
+    <circle cx="18" cy="20" r="1.4" />
+    <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6" />
+  </svg>
+)
+
+const MenuIcon = (props) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...props}>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </svg>
+)
 
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
-  const productMenuRef = useRef(null)
-  const productMenu = useHeaderMenu(pathname, productMenuRef)
-  const menuOpen = productMenu.open
-  const userMenuRef = useRef(null)
-  const userMenu = useHeaderMenu(pathname, userMenuRef)
+  const productItemRef = useRef(null)
+  const productPanelRef = useRef(null)
+  const productMenu = useHoverMenu(pathname, productItemRef, productPanelRef)
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
-  const [menuProducts, setMenuProducts] = useState(null)
-
-  const toggleMenu = () => {
-    productMenu.toggle()
-    if (menuProducts) return
-    fetch('/api/products?status=active')
-      .then((res) => (res.ok ? res.json() : { products: [] }))
-      .then(({ products }) =>
-        setMenuProducts(
-          products.slice(0, MENU_PRODUCTS).map((p) => ({
-            id: p.slug,
-            name: p.name,
-            image: p.images?.[0]?.url ?? null,
-            origin: p.facts?.origin ?? '',
-          })),
-        ),
-      )
-      .catch(() => setMenuProducts([]))
-  }
 
   // 로그아웃한 뒤 화면을 서버에서 다시 그려, 마이페이지·판매자 페이지처럼 로그인이 필요한 화면이면 밖으로 내보냅니다.
   const handleLogout = async () => {
-    userMenu.close()
     await logout()
     router.refresh()
   }
 
+  // 로그인이 필요한 아이콘(찜·마이페이지)은 로그인 전이면 로그인 창을 엽니다.
+  const needLogin = (e) => {
+    if (user) return
+    e.preventDefault()
+    openModal('login')
+  }
+
   return (
     <header className="header">
-      <div className="header__inner">
-        <nav className="nav" aria-label="주요 메뉴">
-          <Link href="/" className="logo" aria-label="윤주(주)농업회사법인 홈">
-            <span className="logo__badge">
-              <LeafMark className="logo__mark" />
-            </span>
-            <span className="logo__text">
-              <strong>윤주(주)농업회사법인</strong>
-              <small>YUNJU AGRICULTURE CO., LTD.</small>
-            </span>
-          </Link>
-
-          <div className="nav__item" ref={productMenuRef}>
-            <button
-              type="button"
-              className={`nav__link ${pathname.startsWith('/products') ? 'is-active' : ''}`}
-              aria-expanded={menuOpen}
-              aria-haspopup="true"
-              onClick={toggleMenu}
-            >
-              상품
-              <ChevronIcon className={`nav__chevron ${menuOpen ? 'is-open' : ''}`} />
-            </button>
-
-            {menuOpen && (
-              <div className="mega" role="menu">
-                <p className="mega__title">판매 중인 상품</p>
-                {menuProducts?.length === 0 && <p className="mega__empty">아직 판매 중인 상품이 없어요.</p>}
-                <ul className="mega__grid">
-                  {(menuProducts ?? []).map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/products/${p.id}`} className="mega__card" role="menuitem">
-                        {p.image ? <img className="mega__img" src={p.image} alt="" loading="lazy" /> : <span className="mega__img" />}
-                        <span className="mega__name">{p.name}</span>
-                        <span className="mega__origin">{p.origin}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/products" className="mega__all">
-                  전체 상품 보기 →
-                </Link>
-              </div>
+      <div className="header__top">
+        <div className="header__wrap">
+          <p>천안 농가가 직접 보내는 로컬푸드</p>
+          <ul className="util-links">
+            {user ? (
+              <>
+                <li>
+                  <span className="util-links__name">{user.name || '회원'}님</span>
+                </li>
+                {/* 링크를 숨기는 것일 뿐이고, /seller·/admin은 서버에서 권한을 다시 확인합니다. */}
+                {roles.includes('seller') && (
+                  <li>
+                    <Link href="/seller">판매자 센터</Link>
+                  </li>
+                )}
+                {roles.includes('admin') && (
+                  <li>
+                    <Link href="/admin">관리자</Link>
+                  </li>
+                )}
+                <li>
+                  <button type="button" onClick={handleLogout}>
+                    로그아웃
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <button type="button" onClick={() => openModal('login')}>
+                    로그인
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => openModal('signup')}>
+                    회원가입
+                  </button>
+                </li>
+              </>
             )}
-          </div>
+            <li>
+              <Link href="/orders">주문조회</Link>
+            </li>
+            <li>
+              <Link href="/support">고객센터</Link>
+            </li>
+          </ul>
+        </div>
+      </div>
 
-          <Link href="/about" className={`nav__link ${pathname === '/about' ? 'is-active' : ''}`}>
-            기업 소개
-          </Link>
-          <Link href="/people" className={`nav__link ${pathname === '/people' ? 'is-active' : ''}`}>
-            함께하는 사람들
-          </Link>
-        </nav>
+      <div className="header__main header__wrap">
+        <Link href="/" className="logo logo--img">
+          <img src="/images/logo.png" alt="윤주(주)농업회사법인 홈" width="1255" height="220" />
+        </Link>
 
         <SearchBox id="header-search" className="search--header" />
 
-        <ul className="util-links">
-          {user ? (
-            // 관리자는 회사 판매자 역할도 갖고 있어서 두 링크가 함께 보입니다.
-            // 링크를 숨기는 것일 뿐이고, /seller·/admin은 서버에서 권한을 다시 확인합니다.
-            <li className="user-menu" ref={userMenuRef}>
-              <button type="button" aria-expanded={userMenu.open} aria-haspopup="true" onClick={userMenu.toggle}>
-                {user.name || '회원'}님
-                <ChevronIcon className={`nav__chevron user-menu__chevron ${userMenu.open ? 'is-open' : ''}`} />
-              </button>
-              {userMenu.open && (
-                <div className="user-menu__list" role="menu">
-                  <Link href="/mypage" role="menuitem">
-                    마이페이지
-                  </Link>
-                  {roles.includes('seller') && (
-                    <Link href="/seller" role="menuitem">
-                      판매자 페이지로 가기
-                    </Link>
-                  )}
-                  {roles.includes('admin') && (
-                    <Link href="/admin" role="menuitem">
-                      관리자 페이지로 가기
-                    </Link>
-                  )}
-                  <button type="button" role="menuitem" className="user-menu__logout" onClick={handleLogout}>
-                    로그아웃
-                  </button>
-                </div>
-              )}
-            </li>
-          ) : (
-            <>
-              <li>
-                <button type="button" onClick={() => openModal('login')}>
-                  로그인
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => openModal('signup')}>
-                  회원가입
-                </button>
-              </li>
-            </>
+        <nav className="header__icons" aria-label="내 메뉴">
+          <Link href="/mypage?tab=wish" className="header__icon" onClick={needLogin}>
+            <HeartIcon />
+            <span>찜</span>
+          </Link>
+          <Link href="/cart" className="header__icon" aria-label={`장바구니, ${count}개 담김`}>
+            <CartIcon />
+            {count > 0 && <span className="header__count">{count}</span>}
+            <span aria-hidden="true">장바구니</span>
+          </Link>
+          {/* 마이페이지는 로그인한 뒤에만 보입니다. */}
+          {user && (
+            <Link href="/mypage" className="header__icon">
+              <UserIcon />
+              <span>마이페이지</span>
+            </Link>
           )}
+        </nav>
+      </div>
+
+      <nav className="header__nav" aria-label="주요 메뉴">
+        <div className="header__wrap">
+          <div
+            className="nav__item"
+            ref={productItemRef}
+            onMouseEnter={productMenu.show}
+            onMouseLeave={productMenu.hide}
+            onFocus={productMenu.show}
+            onBlur={productMenu.blur}
+          >
+            {/* 마우스를 올리면 아래로 분류 메뉴가 펼쳐지고, 누르면 전체 상품 페이지로 갑니다. */}
+            <Link href="/products" className="nav__all" aria-expanded={productMenu.open} aria-controls="product-menu">
+              <MenuIcon />
+              전체 상품
+            </Link>
+          </div>
+
+          <ul className="nav">
+            {NAV_LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+
+      <div
+        id="product-menu"
+        className={`mega ${productMenu.open ? 'is-open' : ''}`}
+        ref={productPanelRef}
+        onMouseEnter={productMenu.show}
+        onMouseLeave={productMenu.hide}
+        onFocus={productMenu.show}
+        onBlur={productMenu.blur}
+        inert={!productMenu.open}
+      >
+        <ul className="mega__cols">
+          {PRODUCT_MENU.map((col, i) => (
+            <li key={col.title} className="mega__col" style={{ '--i': i }}>
+              <span className="mega__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  {col.icon}
+                </svg>
+              </span>
+              <p className="mega__title">{col.title}</p>
+              {col.links.map((l) => (
+                <Link key={l.href} href={l.href} className="mega__link" onClick={productMenu.close}>
+                  {l.label}
+                </Link>
+              ))}
+            </li>
+          ))}
         </ul>
-        <Link href="/cart" className="cart-link" aria-label={`장바구니, ${count}개 담김`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="9" cy="20" r="1.4" />
-            <circle cx="18" cy="20" r="1.4" />
-            <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6" />
-          </svg>
-          {count > 0 && <span className="cart-link__count">{count}</span>}
-        </Link>
       </div>
 
       {modalOpen && <LoginModal />}

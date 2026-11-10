@@ -24,6 +24,8 @@ export const QUOTAS = {
   chat: { perMinute: 20, perDay: 300, allDay: 5000 },
   // 상품 사진 올리기 (Storage 용량)
   upload: { perMinute: 30, perDay: 300, allDay: 3000 },
+  // 엑셀로 올리기 — 상품 하나(사진 최대 6장 내려받기 포함)마다 한 번 셉니다
+  import: { perMinute: 40, perDay: 300, allDay: 3000 },
 }
 
 // Vercel은 x-real-ip·x-forwarded-for를 플랫폼이 채워 손님이 바꿀 수 없습니다. 로컬 개발은 'local'.

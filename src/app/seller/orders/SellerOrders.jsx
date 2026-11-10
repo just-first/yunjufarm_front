@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 import { formatPrice } from '@/data/products.js'
 
-// 생산자 센터 → 주문 확인.
+// 판매자 센터 → 주문 확인.
 // 새 주문을 확인(상품 준비 중)하고, 송장을 넣어 발송 처리합니다. 품절 등으로 못 보내면 판매 취소(손님 결제 환불).
 // 반품·분쟁은 관리자가 처리합니다. (GET /api/seller/orders · PATCH /api/seller/orders/[id])
 
@@ -27,22 +27,6 @@ async function patch(id, body) {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.error ?? '처리하지 못했어요.')
   return data
-}
-
-export function SellerBar() {
-  return (
-    <div className="mk-studio__bar">
-      <div className="mk-wrap">
-        <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
-        <span className="mk-seller-nav">
-          <Link href="/seller">상품 올리기</Link>
-          <Link href="/seller/orders">주문 확인</Link>
-          <Link href="/seller/settlements">정산 내역</Link>
-          <Link href="/seller/inbox">문의·후기함</Link>
-        </span>
-      </div>
-    </div>
-  )
 }
 
 export default function SellerOrders() {
@@ -130,6 +114,7 @@ export default function SellerOrders() {
                         >
                           <span className={`mk-inquiries__status ${DONE_STATUS.includes(o.status) ? 'is-done' : ''}`}>
                             {o.statusLabel}
+                            {o.status === 'paid' && <small className="mk-inquiries__new">새 주문</small>}
                           </span>
                           <span className="mk-inquiries__title">
                             <strong>{o.items.map((i) => `${i.name}${i.option ? ` ${i.option}` : ''} ×${i.qty}`).join(', ')}</strong>

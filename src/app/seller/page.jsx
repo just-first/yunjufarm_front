@@ -6,11 +6,12 @@ import SellerStudio from './SellerStudio.jsx'
 import '../market.css'
 
 export const metadata = {
-  title: '생산자 센터',
+  title: '판매자 센터',
   description: '천안 생산자가 직접 상품을 올리고 품절을 관리하는 화면입니다.',
 }
 
-export default async function SellerPage() {
+// ?edit=상품 id: 예전 고치기 화면을 바로 엽니다. (단계별 고치기 화면 /seller/edit/[id]에 아직 없는 기능용)
+export default async function SellerPage({ searchParams }) {
   // 서버에 저장된 상품은 요청 때마다 다시 읽어야 하므로 미리 만들어 두지 않습니다.
   await connection()
 
@@ -39,5 +40,13 @@ export default async function SellerPage() {
     return []
   })
 
-  return <SellerStudio farmer={account.farmer} profile={account.profile} initialItems={items} />
+  const { edit } = await searchParams
+  return (
+    <SellerStudio
+      farmer={account.farmer}
+      profile={account.profile}
+      initialItems={items}
+      initialEdit={typeof edit === 'string' ? edit : null}
+    />
+  )
 }

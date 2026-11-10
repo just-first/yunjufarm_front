@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import SellerBar from '../SellerBar.jsx'
 
-// 생산자 센터 → 문의·후기함.
-// - 문의: 내 상품에 온 손님 문의. 답변을 달면 손님 화면(상품 Q&A·마이페이지)에 바로 보입니다.
-// - 후기: 내 상품 후기. 답글은 한 개이고 고치거나 지울 수 있습니다.
+// 판매자 센터 → 문의·구매 후기함.
+// - 문의: 내 상품에 온 손님 문의. 답변을 달면 손님 화면(상품 문의·마이페이지)에 바로 보입니다.
+// - 구매 후기: 내 상품 구매 후기. 답글은 한 개이고 고치거나 지울 수 있습니다.
 // (GET /api/seller/inbox · POST /api/seller/inquiries/[id] · PATCH /api/seller/reviews/[id])
 
 const MAX = 1000
@@ -37,25 +38,18 @@ export default function SellerInbox() {
   const waiting = data?.inquiries.filter((q) => q.status === 'waiting').length ?? 0
   const unreplied = data?.reviews.filter((r) => !r.sellerReply).length ?? 0
   const tabs = [
-    { id: 'inquiries', label: '문의', count: waiting },
-    { id: 'reviews', label: '후기', count: unreplied },
+    { id: 'inquiries', label: '상품 문의', count: waiting },
+    { id: 'reviews', label: '구매 후기', count: unreplied },
   ]
 
   return (
     <div className="mk mk-studio">
-      <div className="mk-studio__bar">
-        <div className="mk-wrap">
-          <strong>윤주(주)농업회사법인 · 생산자 센터</strong>
-          <span>
-            <Link href="/seller">← 상품 올리기로</Link>
-          </span>
-        </div>
-      </div>
+      <SellerBar />
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">
           <section className="mk-panel">
-            <h1 className="mk-panel__title">문의·후기함</h1>
+            <h1 className="mk-panel__title">문의·구매 후기함</h1>
             <p className="mk-shop__hint">답을 기다리는 문의가 위에 와요. 답한 내용은 손님의 상품 페이지와 마이페이지에 바로 보여요.</p>
 
             <div className="mk-tabs" role="tablist">
@@ -145,7 +139,7 @@ function InquiryList({ items, openId, setOpenId, reload }) {
 
 function ReviewList({ items, reload }) {
   const [editing, setEditing] = useState(null)
-  if (items.length === 0) return <p className="mk-empty">아직 온 후기가 없어요.</p>
+  if (items.length === 0) return <p className="mk-empty">아직 온 구매 후기가 없어요.</p>
   return (
     <ul className="mk-reviews__list">
       {items.map((r) => (
@@ -155,7 +149,7 @@ function ReviewList({ items, reload }) {
               {r.product ? <Link href={`/products/${r.product.id}#review`}>{r.product.name}</Link> : <strong>판매가 끝난 상품</strong>}
               <span className="mk-reviews__meta">
                 {[r.author, r.option, formatDate(r.createdAt)].filter(Boolean).join(' · ')}
-                {r.hidden && ' · 운영 정책에 따라 숨겨진 후기'}
+                {r.hidden && ' · 운영 정책에 따라 숨겨진 구매 후기'}
               </span>
             </div>
             <span className="mk-reviews__stars" aria-label={`별점 ${r.rating}점`}>
@@ -168,7 +162,7 @@ function ReviewList({ items, reload }) {
             <ReplyForm
               initial={r.sellerReply ?? ''}
               label="답글"
-              placeholder="후기를 남겨 준 손님께 한마디 남겨 주세요."
+              placeholder="구매 후기를 남겨 준 손님께 한마디 남겨 주세요."
               submitLabel="답글 저장"
               allowEmpty={Boolean(r.sellerReply)}
               onCancel={() => setEditing(null)}

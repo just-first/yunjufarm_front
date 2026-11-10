@@ -79,11 +79,13 @@ async function request({ input, system, model, temperature, maxTokens, responseF
  * @param {object} [options.responseFormat] 구조화 출력. 예: { type: 'json_schema', json_schema: { name, strict: true, schema } }
  *   답은 여전히 문자열이라 JSON.parse는 호출하는 쪽에서 합니다.
  * @param {AbortSignal} [options.signal]
+ * @param {(reason: string | null) => void} [options.onFinish] 답이 끝난 이유('stop' · 'length' 등). 'length'면 max_tokens에 걸려 잘린 것
  * @returns {Promise<string>} 답변 텍스트
  */
 export async function chat(input, options = {}) {
   const res = await request({ input, ...options, stream: false })
   const data = await res.json()
+  options.onFinish?.(data.choices?.[0]?.finish_reason ?? null)
   return data.choices?.[0]?.message?.content ?? ''
 }
 
@@ -144,12 +146,16 @@ export async function* chatStream(input, options = {}) {
         if (!trimmed.startsWith('data:')) continue
         const payload = trimmed.slice(5).trim()
         if (payload === '[DONE]') return
+        let choice
         try {
-          const piece = JSON.parse(payload).choices?.[0]?.delta?.content
-          if (piece) yield piece
+          choice = JSON.parse(payload).choices?.[0]
         } catch {
           // 깨진 줄 하나 때문에 전체 스트림을 끊지는 않습니다.
+          continue
         }
+        if (choice?.delta?.content) yield choice.delta.content
+        // 마지막 조각에 멈춘 이유가 옵니다. 'length'면 max_tokens에 걸려 답이 잘린 것입니다.
+        if (choice?.finish_reason) options.onFinish?.(choice.finish_reason)
       }
     }
   } finally {

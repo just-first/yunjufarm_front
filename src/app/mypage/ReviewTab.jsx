@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
-// 마이페이지 → 후기. 받은 주문(배송 완료·구매 확정)의 상품에 후기를 쓰고, 쓴 후기를 고칩니다. (/api/reviews)
+// 마이페이지 → 구매 후기. 받은 주문(배송 완료·구매 확정)의 상품에 구매 후기를 쓰고, 쓴 구매 후기를 고칩니다. (/api/reviews)
 
 const MAX = 1000
 const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
@@ -31,7 +31,7 @@ export default function ReviewTab() {
     load()
   }, [])
 
-  if (failed) return <p className="mk-empty">후기를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
+  if (failed) return <p className="mk-empty">구매 후기를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
   if (!data) return <p className="mk-empty">불러오고 있어요…</p>
 
   const saved = () => {
@@ -42,9 +42,9 @@ export default function ReviewTab() {
   return (
     <div className="mk-reviews">
       <section className="mk-panel">
-        <h2 className="mk-panel__title">후기를 기다리는 상품 {data.writable.length}</h2>
+        <h2 className="mk-panel__title">구매 후기를 기다리는 상품 {data.writable.length}</h2>
         {data.writable.length === 0 ? (
-          <p className="mk-shop__hint">배송 완료된 상품이 생기면 여기서 후기를 쓸 수 있어요.</p>
+          <p className="mk-shop__hint">배송 완료된 상품이 생기면 여기서 구매 후기를 쓸 수 있어요.</p>
         ) : (
           <ul className="mk-lines mk-lines--compact">
             {data.writable.map((it) => (
@@ -59,7 +59,7 @@ export default function ReviewTab() {
                   </div>
                   {!(editing?.kind === 'new' && editing.id === it.orderItemId) && (
                     <button type="button" className="mk-btn mk-btn--outline" onClick={() => setEditing({ kind: 'new', id: it.orderItemId })}>
-                      후기 쓰기
+                      구매 후기 쓰기
                     </button>
                   )}
                 </div>
@@ -76,9 +76,9 @@ export default function ReviewTab() {
       </section>
 
       <section className="mk-panel">
-        <h2 className="mk-panel__title">내가 쓴 후기 {data.written.length}</h2>
+        <h2 className="mk-panel__title">내가 쓴 구매 후기 {data.written.length}</h2>
         {data.written.length === 0 ? (
-          <p className="mk-shop__hint">아직 쓴 후기가 없어요.</p>
+          <p className="mk-shop__hint">아직 쓴 구매 후기가 없어요.</p>
         ) : (
           <ul className="mk-reviews__list">
             {data.written.map((r) => (
@@ -88,7 +88,7 @@ export default function ReviewTab() {
                     {r.productId ? <Link href={`/products/${r.productId}#review`}>{r.name}</Link> : <strong>{r.name}</strong>}
                     <span className="mk-reviews__meta">
                       {[r.option, formatDate(r.createdAt)].filter(Boolean).join(' · ')}
-                      {r.hidden && ' · 운영 정책에 따라 숨겨진 후기'}
+                      {r.hidden && ' · 운영 정책에 따라 숨겨진 구매 후기'}
                     </span>
                   </div>
                   {!(editing?.kind === 'edit' && editing.id === r.id) && (
@@ -136,7 +136,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
   const submit = async (e) => {
     e.preventDefault()
     if (body.trim().length < 5) {
-      setError('후기를 5자 이상 적어 주세요.')
+      setError('구매 후기를 5자 이상 적어 주세요.')
       return
     }
     setSending(true)
@@ -165,7 +165,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
         value={body}
         maxLength={MAX}
         rows={4}
-        aria-label="후기 내용"
+        aria-label="구매 후기 내용"
         placeholder="맛·신선도·포장은 어땠나요? 다른 분들께 도움이 되게 적어 주세요."
         onChange={(e) => setBody(e.target.value)}
       />
@@ -179,7 +179,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
           취소
         </button>
         <button type="submit" className="mk-btn mk-btn--green" disabled={sending}>
-          {sending ? '저장 중…' : initial ? '고친 후기 저장' : '후기 올리기'}
+          {sending ? '저장 중…' : initial ? '고친 구매 후기 저장' : '구매 후기 올리기'}
         </button>
       </div>
     </form>

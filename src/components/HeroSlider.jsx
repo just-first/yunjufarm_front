@@ -46,6 +46,9 @@ export default function HeroSlider({ slides }) {
       ))}
 
       <div className="mk-slider__controls">
+        <span className="mk-slider__count" aria-hidden="true">
+          {String(index + 1).padStart(2, '0')} <span>/ {String(slides.length).padStart(2, '0')}</span>
+        </span>
         <button type="button" aria-label="이전 화면" onClick={() => go(index - 1)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 18-6-6 6-6" />
@@ -111,25 +114,27 @@ function Slide({ slide }) {
     )
   }
 
+  // 소개 장: 화면 폭 전체 사진 위 왼쪽에 글. 사진 왼쪽을 밝게 덮어 글자가 읽히게 합니다.
   if (slide.kind === 'intro') {
     return (
       <>
-        <img className="mk-hero__video" src="/images/hero-field.jpg" alt="" />
-        <div className="mk-hero__text">
-          <span className="mk-pill mk-pill--lime">천안 로컬푸드</span>
+        <img className="mk-hero__video mk-intro__photo" src="/images/pear.jpg" alt="" />
+        <div className="mk-intro">
+          <p className="mk-intro__eyebrow">천안 로컬푸드</p>
           <h2>
-            천안 농부가
+            천안 농부가 <em>오늘 딴</em>
             <br />
-            오늘 딴 그대로
+            그대로 보내요
           </h2>
           <p>
-            생산자가 직접 올린 상품을 산지·수확 시기와 함께 확인하고,
+            생산자가 직접 올린 상품을
             <br />
-            농부에게서 바로 받아보세요.
+            산지·수확 시기와 함께 확인하세요.
           </p>
           <div className="mk-hero__actions">
-            <Link href="/people" className="mk-btn mk-btn--ghost">
-              천안 농부 만나기
+            <Link href="/products" className="mk-btn mk-btn--green">
+              상품 보러 가기
+              <ArrowIcon />
             </Link>
           </div>
         </div>
@@ -183,5 +188,13 @@ function Slide({ slide }) {
         />
       </div>
     </div>
+  )
+}
+
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 18 6-6-6-6" />
+    </svg>
   )
 }

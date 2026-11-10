@@ -19,7 +19,7 @@ import ProductQna from './ProductQna.jsx'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
 // 값은 page.jsx가 src/lib/catalog/productPage.js로 DB에서 만들어 넘깁니다.
-// preview: 생산자 센터의 '상품 페이지 미리보기'(seller/ProductPreview.jsx). 저장 전 폼 값으로 같은 화면을 그리되,
+// preview: 판매자 센터의 '상품 페이지 미리보기'(seller/ProductPreview.jsx). 저장 전 폼 값으로 같은 화면을 그리되,
 // 담기·구매·찜·문의는 눌리지 않고 링크는 다른 화면으로 가지 않습니다. 레시피는 불러오지 않고 previewRecipes를 보여 줍니다.
 
 const has = (value) => (Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== '')
@@ -101,8 +101,8 @@ export default function ProductDetailView({
     { id: 'shipping', label: '배송·소비기한', show: true },
     { id: 'notice', label: '상품정보 고시', show: true },
     { id: 'seller', label: '판매자 정보', show: true },
-    { id: 'review', label: '후기', show: true },
-    { id: 'qna', label: '문의', show: true },
+    { id: 'review', label: '구매 후기', show: true },
+    { id: 'qna', label: '상품 문의', show: true },
   ].filter((s) => s.show)
   const [active, setActive] = useState(sections[0].id)
 
@@ -123,10 +123,10 @@ export default function ProductDetailView({
 
   const router = useRouter()
   const cart = useCart()
-  // 옵션 가격이 아직 정해지지 않았으면 담거나 살 수 없습니다.
+  // 판매 단위 가격이 아직 정해지지 않았으면 담거나 살 수 없습니다.
   const canBuy = () => {
     if (unitPrice) return true
-    showToast(`${option} 옵션은 가격이 아직 정해지지 않았어요.`)
+    showToast(`${option} 판매 단위는 가격이 아직 정해지지 않았어요.`)
     return false
   }
   const addToCart = () => {
@@ -269,10 +269,10 @@ export default function ProductDetailView({
                 </a>
               )}
 
-              {/* 고를 옵션이 하나뿐인 상품(농축액 등)은 수량만 고릅니다. */}
+              {/* 고를 판매 단위가 하나뿐인 상품(농축액 등)은 수량만 고릅니다. */}
               {product.options.length > 1 && (
                 <div className="detail__options">
-                  <span className="detail__label">단위</span>
+                  <span className="detail__label">판매 단위</span>
                   <div className="chips">
                     {product.options.map((o) => (
                       <button
@@ -486,25 +486,25 @@ export default function ProductDetailView({
           <SellerIdentity farmer={farmer} seller={seller} />
         </section>
 
-        {/* ---------- 후기 (reviews 테이블) ---------- */}
+        {/* ---------- 구매 후기 (reviews 테이블) ---------- */}
         <section id="review" className="detail-sec">
           <h2 className="detail-sec__title">
             구매 후기 <small>{reviews.length}</small>
           </h2>
           {reviews.length === 0 ? (
-            <p className="detail-sec__muted">아직 후기가 없어요. 구매하신 분이 후기를 남기면 여기에 보여요.</p>
+            <p className="detail-sec__muted">아직 구매 후기가 없어요. 구매하신 분이 구매 후기를 남기면 여기에 보여요.</p>
           ) : (
             <>
               <div className="review-summary">
                 <p className="review-summary__score">
                   <span aria-hidden="true">★</span> {average}
                 </p>
-                <p className="detail-sec__muted">구매하신 분만 후기를 쓸 수 있어요. (마이페이지 → 후기)</p>
+                <p className="detail-sec__muted">구매하신 분만 구매 후기를 쓸 수 있어요. (마이페이지 → 구매 후기)</p>
               </div>
               <ul className="reviews">
                 {reviews.map((r) => (
                   <li key={r.id} className={`review ${r.images?.[0] ? '' : 'review--text'}`}>
-                    {r.images?.[0] && <img className="review__photo" src={r.images[0]} alt="후기 사진" loading="lazy" />}
+                    {r.images?.[0] && <img className="review__photo" src={r.images[0]} alt="구매 후기 사진" loading="lazy" />}
                     <div>
                       <p className="review__meta">
                         <span className="review__stars" aria-label={`별점 ${r.rating}점`}>

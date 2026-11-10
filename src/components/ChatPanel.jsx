@@ -7,6 +7,7 @@ import { formatPrice } from '@/data/products.js'
 import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data/recommend.js'
 import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
+import RecipeDialog from '@/app/products/[id]/RecipeDialog.jsx'
 
 // 빠른 버튼은 관리자 → 챗봇 관리 → 빠른 버튼에서 정합니다(/api/chatbot/quick-buttons).
 // 등록한 버튼이 없거나 못 불러오면 아래 기본 버튼을 씁니다. 맞춤 상품 추천 버튼은 늘 맨 앞에 둡니다.
@@ -15,6 +16,10 @@ const RECOMMEND_BUTTON = toButton(RECOMMEND_START)
 const DEFAULT_QUICK = ['오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?'].map(toButton)
 
 const QUIZ_STOP = '그만하기'
+
+// 레시피를 묻는 질문. 이런 질문은 AI 대신 저장된 레시피를 요리 버튼으로 보여 주고(/api/chatbot/recipes),
+// 버튼을 누르면 상품 상세와 같은 레시피 창을 엽니다. 저장된 레시피가 없으면 평소처럼 AI가 답합니다.
+const RECIPE_QUESTION = /레시피|요리|해\s*먹|만들어\s*먹|조리법|요리법|먹는\s*법|뭐\s*먹/
 
 const questionText = (step) => `(${step + 1}/${QUESTIONS.length}) ${QUESTIONS[step].text}`
 
@@ -72,6 +77,8 @@ export default function ChatPanel({ onClose }) {
   // 맞춤 상품 추천 진행 중이면 { step, answers }, 아니면 null. AI 없이 버튼으로만 진행합니다.
   const [quiz, setQuiz] = useState(null)
   const [quick, setQuick] = useState(DEFAULT_QUICK)
+  // 요리 버튼을 눌러 연 레시피 { slug, title, productName }
+  const [openRecipe, setOpenRecipe] = useState(null)
   const endRef = useRef(null)
   const abortRef = useRef(null)
 
@@ -144,6 +151,34 @@ export default function ChatPanel({ onClose }) {
     say({ from: 'me', text: QUIZ_STOP }, { from: 'bot', text: '추천을 멈췄어요. 궁금한 게 있으면 편하게 물어보세요.' })
   }
 
+  // 저장된 레시피를 요리 버튼으로 답합니다. 보여 줄 레시피가 없거나 실패하면 false를 돌려 AI에게 넘깁니다.
+  const answerRecipes = async (value) => {
+    setMessages((m) => [...m, { from: 'me', text: value }])
+    setInput('')
+    setTyping(true)
+    setBusy(true)
+    try {
+      const res = await fetch(`/api/chatbot/recipes?${new URLSearchParams({ q: value })}`)
+      const { matched = [], items = [] } = res.ok ? await res.json() : {}
+      if (!items.length) {
+        // AI 답변 흐름이 질문을 다시 넣으므로 방금 넣은 질문은 뺍니다.
+        setMessages((m) => m.slice(0, -1))
+        return false
+      }
+      const text = matched.length
+        ? `${matched.join(', ')}(으)로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있어요.`
+        : '지금 판매 중인 상품으로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있어요.'
+      say({ from: 'bot', text, recipes: items })
+      return true
+    } catch {
+      setMessages((m) => m.slice(0, -1))
+      return false
+    } finally {
+      setTyping(false)
+      setBusy(false)
+    }
+  }
+
   const send = async (text) => {
     const value = text.trim()
     if (!value || busy) return
@@ -154,6 +189,8 @@ export default function ChatPanel({ onClose }) {
     }
     // 추천 중에 직접 입력하면 추천을 멈추고 그 질문에 답합니다.
     setQuiz(null)
+
+    if (RECIPE_QUESTION.test(value) && (await answerRecipes(value))) return
 
     // 첫 인사는 화면용이라 빼고, 이전 대화를 함께 보내 "그건 얼마예요?" 같은 질문도 알아듣게 합니다.
     const history = messages
@@ -228,6 +265,7 @@ export default function ChatPanel({ onClose }) {
                 // 답변이 다 들어온 뒤에만 "도움 안 됨"을 보여줍니다.
                 canRate={Boolean(m.messageId) && !(busy && i === messages.length - 1)}
                 onUnhelpful={() => unhelpful(i)}
+                onRecipe={setOpenRecipe}
               />
             </div>
           ))}
@@ -280,17 +318,40 @@ export default function ChatPanel({ onClose }) {
           </button>
         </form>
       </div>
+      {openRecipe && (
+        <RecipeDialog
+          slug={openRecipe.slug}
+          title={openRecipe.title}
+          productName={openRecipe.productName}
+          onClose={() => setOpenRecipe(null)}
+        />
+      )}
     </div>
   )
 }
 
-function Bubble({ message, canRate, onUnhelpful }) {
+function Bubble({ message, canRate, onUnhelpful, onRecipe }) {
   if (message.from === 'me') return <div className="bubble bubble--me">{message.text}</div>
 
   const { body, links } = splitLinks(message.text)
   return (
     <div className="bubble bubble--bot">
       {body}
+      {message.recipes?.length > 0 && (
+        <div className="bubble__recipes">
+          {message.recipes.map((r) => (
+            <button
+              key={`${r.slug}-${r.title}`}
+              type="button"
+              className="bubble__recipe"
+              onClick={() => onRecipe({ slug: r.slug, title: r.title, productName: r.productName })}
+            >
+              <strong>{r.title}</strong>
+              <small>{[r.productName, r.minutes && `약 ${r.minutes}분`, r.difficulty].filter(Boolean).join(' · ')}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {message.products?.length > 0 && (
         <div className="bubble__links">
           {message.products.map((p) => (

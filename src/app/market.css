@@ -8,6 +8,7 @@
   --mk-tint: #f3f8ea;
   --mk-line: #e3e9da;
   --mk-red: #b42318;
+  --mk-forest: #2c5530;
 
   background: var(--white);
   color: var(--mk-ink);
@@ -405,18 +406,37 @@
   object-fit: contain;
 }
 
+/* 상품 카드: 테두리 있는 흰 카드. 사진은 위 모서리에 붙이고, 글은 안쪽 여백을 둡니다. */
 .mk-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  padding-bottom: 16px;
+  border: 1px solid #dfe5d6;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(28, 43, 26, 0.05);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.mk-card:hover {
+  border-color: #b9c9a8;
+  box-shadow: 0 8px 20px rgba(28, 43, 26, 0.1);
+  transform: translateY(-2px);
+}
+
+.mk-card > :not(.mk-card__media):not(.wish) {
+  margin-inline: 16px;
 }
 
 .mk-card__media {
   position: relative;
   display: block;
   aspect-ratio: 1 / 1;
-  border-radius: 18px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #edf0e8;
   overflow: hidden;
   background: #eef2e8;
 }
@@ -629,32 +649,43 @@
   gap: 10px;
 }
 
+/* 탭(마이페이지·농가 상점·생산자 센터·홈 공용): 테두리 있는 둥근 버튼. 고른 탭은 초록으로 채웁니다. */
 .mk-tabs {
   margin-top: 32px;
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--mk-line);
+  gap: 8px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .mk-tab {
-  min-height: 52px;
-  padding: 14px 20px;
-  border: none;
-  border-bottom: 3px solid transparent;
-  background: none;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  background: var(--white);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 500;
-  color: var(--mk-muted);
+  color: var(--mk-ink);
   cursor: pointer;
   white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.mk-tab:hover {
+  border-color: var(--mk-forest);
 }
 
 .mk-tab[aria-selected='true'] {
+  background: var(--mk-forest);
+  border-color: var(--mk-forest);
+  color: var(--white);
   font-weight: 700;
-  color: var(--mk-ink);
-  border-bottom-color: var(--mk-lime);
 }
 
 .mk-tabpanel {
@@ -734,26 +765,49 @@
   gap: 24px;
 }
 
-.mk-studio__menu {
-  flex: 1 1 200px;
-  max-width: 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mk-studio__menu a {
-  padding: 14px 18px;
-  border-radius: 12px;
-  border-left: 4px solid transparent;
-  color: #3d4a3a;
-}
-
-.mk-studio__menu a[aria-current='page'] {
+/* 판매자 센터 메뉴 (src/app/seller/SellerBar.jsx). 좁은 화면에서는 옆으로 밀어서 봅니다. */
+.mk-seller-menu {
   background: var(--white);
-  border-left-color: var(--mk-lime);
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-seller-menu .mk-wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mk-seller-menu a {
+  flex: none;
+  padding: 14px 16px 11px;
+  border-bottom: 3px solid transparent;
+  color: #3d4a3a;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mk-seller-menu a:hover {
   color: var(--mk-ink);
-  font-weight: 700;
+}
+
+.mk-seller-menu a[aria-current='page'] {
+  border-bottom-color: var(--mk-green);
+  color: var(--mk-ink);
+  font-weight: 800;
+}
+
+/* 상품 관리 머리 (제목 + 상품 등록 버튼) */
+.mk-studio__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.mk .mk-studio__head h1 {
+  font-size: 1.75rem;
 }
 
 .mk-studio__main {
@@ -785,7 +839,8 @@
   gap: 26px;
 }
 
-.mk .mk-form h1 {
+.mk .mk-form h1,
+.mk .mk-form .mk-form__title {
   font-size: 1.75rem;
 }
 
@@ -1280,6 +1335,52 @@
   margin-left: auto;
 }
 
+.mk-mine__actions .mk-btn {
+  min-width: 112px;
+}
+
+/* 품절로 바꾸기 / 다시 팔기 */
+.mk-mine__toggle {
+  background: var(--white);
+  border-color: #c9d2c0;
+  color: var(--mk-ink);
+}
+
+.mk-mine__toggle:hover {
+  border-color: var(--mk-ink);
+}
+
+.mk-mine__toggle.is-soldout {
+  background: var(--mk-lime);
+  border-color: var(--mk-lime);
+}
+
+/* 지우기는 되돌릴 수 없어 다른 버튼과 떨어뜨리고 눈에 덜 띄게 둡니다. */
+.mk-mine__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--mk-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.mk-mine__delete svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mk-mine__delete:hover {
+  background: #fdecea;
+  color: var(--mk-red);
+}
+
 .mk-photo-add svg {
   width: 28px;
   height: 28px;
@@ -1412,8 +1513,88 @@
   color: var(--mk-muted);
 }
 
+.mk-done__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 상품 등록: 하나씩 / 엑셀로 고르기 (src/app/seller/register) */
+.mk-register {
+  padding-top: 32px;
+  padding-bottom: 64px;
+}
+
+.mk .mk-register h1 {
+  font-size: 1.75rem;
+}
+
+.mk-register__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.mk-register__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 28px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--mk-ink);
+  transition: border-color 0.15s;
+}
+
+.mk-register__card:hover,
+.mk-register__card:focus-visible {
+  border-color: var(--mk-green);
+}
+
+.mk-register__card strong {
+  font-size: 1.3rem;
+}
+
+.mk-register__card > span:not([class]) {
+  color: var(--mk-muted);
+}
+
+.mk-register__card small {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--mk-tint);
+  color: var(--mk-green);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.mk-register__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--mk-tint);
+  color: var(--mk-green);
+}
+
+.mk-register__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.mk-register__go {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--mk-green);
+  font-weight: 800;
+}
+
 .mk-mine {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -1431,6 +1612,168 @@
   border: 1px solid var(--mk-line);
 }
 
+.mk-mine li.is-editing {
+  border-color: var(--mk-green);
+  background: var(--mk-tint);
+}
+
+.mk-mine__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mk-mine__tabs button {
+  padding: 8px 14px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  background: var(--white);
+  color: #3d4a3a;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mk-mine__tabs button span {
+  margin-left: 2px;
+  color: var(--mk-muted);
+}
+
+.mk-mine__tabs button[aria-pressed='true'] {
+  border-color: var(--mk-ink);
+  background: var(--mk-ink);
+  color: var(--white);
+}
+
+.mk-mine__tabs button[aria-pressed='true'] span {
+  color: #c9e89a;
+}
+
+.mk-mine__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--mk-muted);
+}
+
+.mk-mine__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mk-mine__name strong {
+  font-size: 1.08rem;
+}
+
+.mk-mine__badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mk-mine__badge.is-ok {
+  background: #e3f2d3;
+  color: var(--mk-green);
+}
+
+.mk-mine__badge.is-bad {
+  background: #fdecea;
+  color: var(--mk-red);
+}
+
+.mk-mine__badge.is-draft {
+  background: #fff1d6;
+  color: #8a5a00;
+}
+
+.mk-mine__badge.is-off {
+  background: #eef0ea;
+  color: var(--mk-muted);
+}
+
+.mk-mine__info .mk-mine__note.is-draft {
+  color: #8a5a00;
+}
+
+.mk-mine__page {
+  margin-top: 2px;
+  color: var(--mk-green);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+/* 폰에서는 버튼을 상품 정보 아래 한 줄로 꽉 채웁니다. */
+@media (max-width: 560px) {
+  .mk-mine__actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .mk-mine__actions .mk-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* '다시 팔기' 단위별 수량 칸: 상품 줄 아래 한 줄을 다 씁니다. */
+.mk-mine__restock {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--mk-tint);
+}
+
+.mk-mine__restock p {
+  margin: 0;
+  color: var(--mk-muted);
+  font-size: 0.95rem;
+}
+
+.mk-mine__restock p strong {
+  color: var(--mk-ink);
+}
+
+.mk-mine__restock-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.mk-mine__restock-fields label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.mk-mine__restock-fields input {
+  width: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--mk-line);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.mk-mine__restock .mk-mine__restock-error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.mk-mine__restock-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .mk-mine img {
   width: 64px;
   height: 64px;
@@ -1442,6 +1785,8 @@
   flex: 1 1 200px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .mk-mine__info span {
@@ -1791,12 +2136,16 @@
 }
 
 .mk-tab__count {
-  margin-left: 6px;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--mk-tint);
   color: var(--mk-green);
   font-size: 0.8rem;
+}
+
+.mk-tab[aria-selected='true'] .mk-tab__count {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--white);
 }
 
 .mk-my .mk-tabpanel {
@@ -2331,6 +2680,13 @@
   font-weight: 700;
 }
 
+.mk-inquiries__new {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
 .mk-inquiries__status.is-done {
   background: var(--mk-tint);
   color: var(--mk-green);
@@ -2372,13 +2728,7 @@
   resize: vertical;
 }
 
-/* 생산자 센터 → 주문 확인·정산 내역 (src/app/seller/orders · settlements) */
-.mk-seller-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
+/* 판매자 센터 → 주문 확인·정산 내역 (src/app/seller/orders · settlements) */
 .mk-seller-flash {
   margin: 0 0 12px;
   padding: 10px 14px;
@@ -2386,4 +2736,690 @@
   background: var(--mk-tint);
   color: var(--mk-green);
   font-weight: 600;
+}
+
+/* =========================================================
+   홈 화면 (mk-home) — 큰 화면 · 배송 안내 · 분류 바로가기 · 상품 탭 · 하단 배너
+   다른 mk- 화면(생산자 상점·센터)에 번지지 않게 .mk-home 아래에서만 바꿉니다.
+   ========================================================= */
+.mk-home {
+  --mk-cream: #f7f3ea;
+  --mk-cream-line: #e9e2d2;
+  --mk-forest: #2c5530;
+  --mk-edge: max(16px, (100% - 1200px) / 2);
+}
+
+.mk-home .mk-btn--green,
+.mk-home .mk-btn--lime {
+  background: var(--mk-forest);
+  color: var(--white);
+  border-radius: 999px;
+}
+
+.mk-home .mk-btn--green:hover,
+.mk-home .mk-btn--lime:hover {
+  background: #22442a;
+}
+
+/* ---------- 큰 화면: 화면 폭 전체 ---------- */
+.mk-home .mk-hero {
+  margin-top: 0;
+}
+
+.mk-home .mk-hero__frame {
+  min-height: 460px;
+  border-radius: 0;
+  background: var(--mk-cream);
+}
+
+.mk-home .mk-slide {
+  min-height: 460px;
+}
+
+.mk-home .mk-slide--intro {
+  align-items: center;
+}
+
+/* 사진 왼쪽을 밝게 덮어 진한 글자가 읽히게 합니다. */
+.mk-home .mk-slide--intro::after {
+  background: linear-gradient(90deg, rgba(250, 248, 241, 0.97) 0%, rgba(250, 248, 241, 0.88) 30%, rgba(250, 248, 241, 0) 62%);
+}
+
+.mk-intro__photo {
+  object-position: 70% 40%;
+}
+
+.mk-intro {
+  position: relative;
+  z-index: 1;
+  width: min(1200px, 100% - 32px);
+  margin-inline: auto;
+  padding: 40px 0 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mk-intro__eyebrow {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #4a5a44;
+}
+
+.mk .mk-intro h2 {
+  font-size: clamp(2.1rem, 4.2vw, 3rem);
+  line-height: 1.22;
+  color: var(--mk-ink);
+}
+
+.mk-intro h2 em {
+  font-style: normal;
+  color: var(--mk-forest);
+}
+
+.mk-intro > p:not(.mk-intro__eyebrow) {
+  font-size: 1.08rem;
+  line-height: 1.6;
+  color: #4a5a44;
+}
+
+.mk-intro .mk-hero__actions {
+  margin-top: 10px;
+}
+
+/* 관리자 배너 장: 글 위치를 다른 칸과 맞춥니다. */
+.mk-home .mk-slide--banner .mk-hero__text {
+  padding-left: var(--mk-edge);
+}
+
+/* 추천 상품·레시피 장: 밝은 바탕에 진한 글자 */
+.mk-home .mk-slide--pick,
+.mk-home .mk-slide--recipe {
+  background: var(--mk-cream);
+}
+
+.mk-home .mk-slide--recipe {
+  background: #f4ece0;
+}
+
+.mk-home .mk-slide__text {
+  padding-left: var(--mk-edge);
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slide__text h2 {
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slide__text p {
+  color: #4a5a44;
+}
+
+.mk-home .mk-slide__text .mk-pill--lime {
+  background: var(--white);
+  color: var(--mk-forest);
+  border: 1px solid var(--mk-cream-line);
+}
+
+.mk-home .mk-slide__text .mk-btn--ghost {
+  background: transparent;
+  border-color: var(--mk-forest);
+  color: var(--mk-forest);
+}
+
+/* 쪽수 · 이전/다음 · 멈춤 */
+.mk-home .mk-slider__controls {
+  left: var(--mk-edge);
+  bottom: 28px;
+  padding: 4px 6px 4px 14px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slider__controls button {
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slider__controls button:hover {
+  background: rgba(44, 85, 48, 0.1);
+}
+
+.mk-slider__count {
+  margin-right: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-slider__count span {
+  font-weight: 400;
+  color: var(--mk-muted);
+}
+
+.mk-home .mk-slider__controls .mk-slider__dot {
+  width: 22px;
+}
+
+.mk-home .mk-slider__dot::before {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(28, 43, 26, 0.2);
+}
+
+.mk-home .mk-slider__dot.is-active::before {
+  width: 22px;
+  background: var(--mk-forest);
+}
+
+/* ---------- 배송 안내 ---------- */
+.mk-promise {
+  margin: 0;
+  padding: 26px 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-promise li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mk-promise__icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--mk-forest);
+}
+
+.mk-promise strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.mk-promise small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  color: var(--mk-muted);
+}
+
+/* ---------- 분류 바로가기 ---------- */
+.mk-cats {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mk-cat {
+  --cat-bg: #fbf0e2;
+  --cat-line: #ecd6b8;
+  --cat-ink: #9a5b1c;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  min-height: 200px;
+  border: 1.5px solid var(--cat-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--cat-bg);
+  color: var(--mk-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(28, 43, 26, 0.04);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.mk-cat--set {
+  --cat-bg: #eef4e6;
+  --cat-line: #cfe0bd;
+  --cat-ink: #3e6b2c;
+}
+
+.mk-cat--base {
+  --cat-bg: #f5f0e8;
+  --cat-line: #e2d6c2;
+  --cat-ink: #7a5a35;
+}
+
+.mk-cat:hover {
+  border-color: var(--cat-ink);
+  box-shadow: 0 8px 20px rgba(28, 43, 26, 0.1);
+  transform: translateY(-2px);
+}
+
+/* 사진과 글 칸 사이 경계선 */
+.mk-cat img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-left: 1.5px solid var(--cat-line);
+  transition: transform 0.3s;
+}
+
+.mk-cat:hover img {
+  transform: scale(1.04);
+}
+
+.mk-cat__text {
+  padding: 24px 12px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.mk-cat__text small {
+  font-size: 0.88rem;
+  color: #5b6657;
+}
+
+.mk-cat__text strong {
+  position: relative;
+  padding-bottom: 8px;
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+}
+
+/* 분류 이름 밑 짧은 색 줄 */
+.mk-cat__text strong::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cat-ink);
+}
+
+.mk-cat__count {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cat-ink);
+}
+
+.mk-cat__go {
+  margin-top: 12px;
+  padding: 6px 16px;
+  border: 1.5px solid var(--cat-line);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.mk-cat:hover .mk-cat__go {
+  background: var(--cat-ink);
+  border-color: var(--cat-ink);
+  color: var(--white);
+}
+
+/* ---------- 판매 중인 상품 ---------- */
+.mk-home .mk-section {
+  margin-top: 64px;
+}
+
+.mk-home .mk-head h2 {
+  font-size: 1.7rem;
+}
+
+.mk-head--tabs {
+  align-items: center;
+}
+
+.mk-head--tabs .mk-tabs {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+
+.mk-grid--home {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mk-home .mk-card__media {
+  aspect-ratio: 4 / 3;
+}
+
+.mk-home .mk-card h3 {
+  font-size: 1rem;
+}
+
+.mk-home .mk-card__summary {
+  font-size: 0.84rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mk-home .mk-card__price {
+  margin-top: 4px;
+  font-size: 1.1rem;
+}
+
+.mk-more-row {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.mk-more-row .mk-more {
+  display: inline-block;
+  padding: 10px 28px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  color: var(--mk-ink);
+  font-weight: 500;
+}
+
+.mk-more-row .mk-more:hover {
+  border-color: var(--mk-forest);
+  color: var(--mk-forest);
+}
+
+/* ---------- 천안의 농부들 ---------- */
+.mk-farmers {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 36px;
+  border: 1px solid var(--mk-cream-line);
+  border-radius: 20px;
+  background: var(--mk-cream);
+}
+
+.mk-farmers__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+}
+
+.mk-farmers__eyebrow {
+  padding: 4px 12px;
+  border: 1px solid var(--mk-cream-line);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--mk-forest);
+}
+
+.mk .mk-farmers__intro h2 {
+  font-size: 1.7rem;
+}
+
+.mk-farmers__intro > p:not(.mk-farmers__eyebrow) {
+  color: var(--mk-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.mk-farmers__intro .mk-btn {
+  margin-top: 8px;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+.mk-farmers__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-content: center;
+}
+
+.mk-home .mk-farmer {
+  border: 1px solid var(--mk-line);
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.mk-home .mk-farmer img,
+.mk-home .mk-farmer__noimg {
+  height: 150px;
+}
+
+.mk-home .mk-farmer__body {
+  padding: 16px;
+  gap: 6px;
+}
+
+.mk-home .mk-farmer__meta {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #eef4e6;
+  color: var(--mk-forest);
+  font-weight: 700;
+}
+
+.mk-home .mk-farmer__quote {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--mk-muted);
+}
+
+.mk-farmer__go {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--mk-forest);
+}
+
+.mk-home .mk-farmer:hover .mk-farmer__go {
+  text-decoration: underline;
+}
+
+/* ---------- 하단 배너 2칸 ---------- */
+.mk-duo {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mk-duo__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 170px;
+  padding: 28px 32px;
+  border-radius: 14px;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.mk-duo__text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mk-duo__text strong {
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+.mk-duo__label {
+  font-size: 0.88rem;
+}
+
+.mk-duo__link {
+  margin-top: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.mk-duo__card--dark {
+  background: var(--mk-forest);
+  color: var(--white);
+}
+
+.mk-duo__card--dark .mk-duo__label {
+  color: #c9dcb8;
+}
+
+.mk-duo__card--dark img {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
+}
+
+.mk-duo__card--dark:hover .mk-duo__link {
+  text-decoration: underline;
+}
+
+.mk-duo__card--light {
+  background: var(--mk-cream);
+  border: 1px solid var(--mk-cream-line);
+  color: var(--mk-ink);
+}
+
+.mk-duo__card--light .mk-duo__label {
+  color: var(--mk-forest);
+  font-weight: 700;
+}
+
+.mk-duo__card--light .mk-duo__text > span:last-child {
+  color: var(--mk-muted);
+  font-size: 0.92rem;
+}
+
+.mk-duo__card--light .mk-btn {
+  flex: none;
+}
+
+/* ---------- 홈 · 태블릿 ---------- */
+@media (max-width: 1080px) {
+  .mk-grid--home {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .mk-promise {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mk-cats {
+    grid-template-columns: 1fr;
+  }
+
+  .mk-cat {
+    min-height: 140px;
+  }
+
+  .mk-grid--home {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mk-duo {
+    grid-template-columns: 1fr;
+  }
+
+  .mk-farmers {
+    grid-template-columns: 1fr;
+    padding: 28px;
+  }
+
+  .mk-farmers__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- 홈 · 휴대폰 ---------- */
+@media (max-width: 720px) {
+  .mk-home .mk-hero__frame,
+  .mk-home .mk-slide {
+    min-height: 400px;
+  }
+
+  .mk-home .mk-slide--intro {
+    align-items: flex-end;
+  }
+
+  .mk-home .mk-slide--intro::after {
+    background: linear-gradient(180deg, rgba(250, 248, 241, 0) 0%, rgba(250, 248, 241, 0.9) 45%, rgba(250, 248, 241, 0.97) 100%);
+  }
+
+  .mk-intro {
+    padding: 0 0 76px;
+  }
+
+  .mk-home .mk-slide__text {
+    padding-left: 24px;
+  }
+
+  .mk-home .mk-slide__text h2,
+  .mk-home .mk-slide__text p {
+    color: var(--white);
+  }
+
+  .mk-home .mk-slider__controls {
+    left: 16px;
+    bottom: 16px;
+  }
+
+  .mk-promise {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 20px 0;
+  }
+
+  .mk-grid--home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mk-card > :not(.mk-card__media):not(.wish) {
+    margin-inline: 12px;
+  }
+
+  .mk-head--tabs {
+    align-items: flex-start;
+  }
+
+  .mk-duo__card {
+    padding: 24px;
+  }
+
+  .mk-duo__card--dark img {
+    width: 55%;
+    opacity: 0.55;
+  }
+
+  .mk-duo__card--light {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mk-farmers {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+
+  .mk-farmers__list {
+    grid-template-columns: 1fr;
+  }
 }
