@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
@@ -18,6 +18,26 @@ const FIELDS = [
   { key: 'memo', label: '배송 요청사항', placeholder: '예) 문 앞에 놓아 주세요', optional: true },
 ]
 
+// 주소 찾기: 카카오(다음) 우편번호 서비스. 키 없이 쓰는 무료 서비스라 누를 때만 스크립트를 불러옵니다.
+// 못 불러와도 주소 칸에 직접 적을 수 있습니다.
+const POSTCODE_SCRIPT = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
+let postcodeLoading = null
+const loadPostcode = () => {
+  if (window.daum?.Postcode) return Promise.resolve()
+  postcodeLoading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = POSTCODE_SCRIPT
+    script.async = true
+    script.onload = () => resolve()
+    script.onerror = () => {
+      postcodeLoading = null
+      reject(new Error('주소 찾기를 불러오지 못했어요. 주소를 직접 적어 주세요.'))
+    }
+    document.head.appendChild(script)
+  })
+  return postcodeLoading
+}
+
 const validate = (form) => ({
   name: !form.name.trim() && '받는 분 이름을 적어 주세요.',
   phone: !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(form.phone.trim()) && '연락처를 010-1234-5678 형식으로 적어 주세요.',
@@ -30,7 +50,10 @@ const validate = (form) => ({
 export default function OrderForm({ direct, customerKey, email }) {
   const { user } = useAuth()
   const cart = useCart()
-  const [form, setForm] = useState({ name: '', phone: '', address: '', detail: '', memo: '' })
+  const [form, setForm] = useState({ name: '', phone: '', postcode: '', address: '', detail: '', memo: '' })
+  const [findError, setFindError] = useState('')
+  const [finding, setFinding] = useState(false)
+  const finder = useRef(null)
   const [tried, setTried] = useState(false)
   const [widgets, setWidgets] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -39,7 +62,34 @@ export default function OrderForm({ direct, customerKey, email }) {
   const { summary, ready: infoReady, failed } = useCartSummary(direct ? [direct] : cart.items)
   const errors = validate(form)
   const shown = tried ? errors : {}
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
+  // 주소를 손으로 고치면 찾은 우편번호와 어긋날 수 있어 우편번호를 비웁니다.
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value, ...(key === 'address' && { postcode: '' }) })
+
+  // 팝업 창은 막힐 수 있어 화면 위 레이어에 띄웁니다.
+  const findAddress = async () => {
+    setFindError('')
+    try {
+      await loadPostcode()
+      setFinding(true)
+    } catch (err) {
+      setFindError(err.message)
+    }
+  }
+
+  useEffect(() => {
+    if (!finding || !finder.current) return
+    new window.daum.Postcode({
+      width: '100%',
+      height: '100%',
+      oncomplete: (data) => {
+        const extra = [data.bname, data.buildingName].filter(Boolean).join(', ')
+        const road = data.roadAddress || data.address
+        setForm((f) => ({ ...f, postcode: data.zonecode, address: extra && data.roadAddress ? `${road} (${extra})` : road }))
+        setFinding(false)
+        setTimeout(() => document.getElementById('order-detail')?.focus(), 0)
+      },
+    }).embed(finder.current)
+  }, [finding])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -161,6 +211,14 @@ export default function OrderForm({ direct, customerKey, email }) {
                 <div key={f.key} className="mk-field">
                   <label htmlFor={`order-${f.key}`}>
                     {f.label} {f.optional ? <small>(선택)</small> : <span className="mk-req">*</span>}
+                    {f.key === 'address' && (
+                      <>
+                        {form.postcode && <small> 우편번호 {form.postcode}</small>}{' '}
+                        <button type="button" className="mk-link-btn" onClick={findAddress}>
+                          주소 찾기
+                        </button>
+                      </>
+                    )}
                   </label>
                   <input
                     id={`order-${f.key}`}
@@ -177,9 +235,24 @@ export default function OrderForm({ direct, customerKey, email }) {
                       {shown[f.key]}
                     </span>
                   )}
+                  {f.key === 'address' && findError && <span className="mk-field__error">{findError}</span>}
                 </div>
               ))}
             </section>
+
+            {finding && (
+              <div className="mk-postcode" role="dialog" aria-modal="true" aria-label="주소 찾기">
+                <div className="mk-postcode__box">
+                  <div className="mk-shop__row">
+                    <strong>주소 찾기</strong>
+                    <button type="button" className="mk-link-btn" onClick={() => setFinding(false)}>
+                      닫기
+                    </button>
+                  </div>
+                  <div ref={finder} className="mk-postcode__frame" />
+                </div>
+              </div>
+            )}
 
             {ORDERING_OPEN && <PaymentWidget customerKey={customerKey} amount={summary.total} onReady={setWidgets} />}
           </div>

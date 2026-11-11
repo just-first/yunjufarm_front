@@ -16,6 +16,8 @@ const TABS = [
   ['all', '전체', () => true],
 ]
 const DONE_STATUS = ['delivered', 'confirmed']
+// 송장을 고칠 수 있는 상태. 택배 조회 연동 전이라 발송하면 바로 '배송 완료'가 됩니다.
+const SENT = ['shipping', 'delivered']
 const CARRIERS = ['CJ대한통운', '우체국택배', '한진택배', '롯데택배', '로젠택배', '경동택배']
 
 async function patch(id, body) {
@@ -63,7 +65,7 @@ export default function SellerOrders() {
           <section className="mk-panel">
             <h1 className="mk-panel__title">주문 확인</h1>
             <p className="mk-shop__hint">
-              결제가 끝난 주문만 보여요. 주문을 열어 송장번호를 넣고 [발송 처리]를 누르면 손님 화면에 배송 조회가 떠요.
+              결제가 끝난 주문만 보여요. 주문을 열어 송장번호를 넣고 [발송 처리]를 누르면 바로 배송 완료로 바뀌고, 손님이 구매 후기를 쓸 수 있어요.
             </p>
             {flash && (
               <p className="mk-seller-flash" role="status">
@@ -223,7 +225,7 @@ function OrderDetail({ order: o, onDone }) {
       {o.status === 'disputed' && <p className="mk-shop__hint">분쟁 중인 주문이에요. 관리자가 연락드릴 수 있어요.</p>}
       {o.closeNote && <p className="mk-shop__hint">{o.closeNote}</p>}
 
-      {(toShip || o.status === 'shipping') && (
+      {(toShip || SENT.includes(o.status)) && (
         <div className="mk-field__pair">
           <div className="mk-field">
             <label htmlFor={`carrier-${o.id}`}>택배사</label>
@@ -283,7 +285,7 @@ function OrderDetail({ order: o, onDone }) {
             {busy ? '처리 중…' : '발송 처리'}
           </button>
         )}
-        {o.status === 'shipping' && (
+        {SENT.includes(o.status) && (
           <button
             type="button"
             className="mk-btn mk-btn--outline"

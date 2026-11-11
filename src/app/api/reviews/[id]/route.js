@@ -3,7 +3,7 @@ import { getServerUser } from '@/lib/auth/serverSession.js'
 import { updateReview } from '@/lib/shop/reviews.js'
 
 // 내 후기 고치기
-// PATCH /api/reviews/:id  { rating, body }  → { id }
+// PATCH /api/reviews/:id  { rating, body, images? }  → { id }   images를 빼면 사진은 그대로
 
 export const PATCH = handle(async (request, { params }) => {
   const user = await getServerUser()

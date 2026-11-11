@@ -128,8 +128,8 @@ async function loadAdminOrder(id) {
 
 /**
  * 관리자 주문 처리
- *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 중 (판매자 대신 발송)
- *   deliver                           배송 중 → 배송 완료
+ *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 완료 (택배 조회 연동 전이라 발송 = 배송 완료)
+ *   deliver                           배송 중 → 배송 완료 (예전에 '배송 중'으로 남은 주문용)
  *   cancel  { reason }                보내기 전 주문 취소 + 이 판매자 몫만 토스 부분 취소, 재고 복구
  *   refund  { amount, note }          반품·분쟁 환불(전액·부분). 전액이면 '취소', 부분이면 '배송 완료'로 닫습니다
  *   reject  { note }                  반품·분쟁 거절 → '배송 완료'
@@ -148,9 +148,14 @@ export async function adminOrderAction(id, body, adminId) {
       const carrier = clean(body.carrier, 30) || null
       if (!trackingNo) return fail('송장번호를 입력하세요.')
       if (!['paid', 'preparing'].includes(order.status)) return fail('결제 완료·준비 중인 주문만 발송 처리할 수 있습니다.', 409)
-      must(await db().from('orders').update({ status: 'shipping' }).eq('id', id).in('status', ['paid', 'preparing']))
-      must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now }))
-      message = `발송 처리했습니다. (송장 ${trackingNo})`
+      // 택배 배송 조회 연동 전까지는 발송하면 바로 '배송 완료'로 봅니다. (구매 후기·구매 확정이 바로 열립니다)
+      // 연동이 붙으면 여기서 'shipping'으로 두고, 조회 결과가 배달 완료일 때 'deliver'를 부르면 됩니다.
+      const changed = must(
+        await db().from('orders').update({ status: 'delivered' }).eq('id', id).in('status', ['paid', 'preparing']).select('id'),
+      )
+      if (!changed.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
+      must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: now }))
+      message = `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
       break
     }
     case 'deliver': {

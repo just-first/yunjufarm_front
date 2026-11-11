@@ -69,3 +69,19 @@ export async function getAlertRules() {
     unshippedAlertDays: s.unshipped_alert_days ?? 3,
   }
 }
+
+/** 주문 자동 처리 기준값 (src/lib/shop/orderJobs.js) */
+export async function getOrderRules() {
+  const s = await cachedRow()
+  return {
+    autoConfirmDays: s.auto_confirm_days ?? 7,
+    reviewRequestDays: s.review_request_days ?? 3,
+    pendingExpireMin: s.pending_order_expire_min ?? 30,
+  }
+}
+
+/** 새로 승인하는 판매자에게 줄 기본 수수료율(%) */
+export async function getDefaultCommissionRate() {
+  const s = await cachedRow()
+  return s.default_commission_rate == null ? 10 : Number(s.default_commission_rate)
+}

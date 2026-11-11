@@ -8,7 +8,7 @@ import { db, must } from '@/lib/db/supabase.js'
 // - 주문 기록이 없으면 계정을 완전히 지웁니다. 장바구니·찜·배송지·동의 기록·후기 등은 FK cascade로 함께 지워지고,
 //   남긴 문의는 작성자 없이 남습니다(inquiries.buyer_id → null).
 // - 주문 기록이 있으면 전자상거래법상 거래 기록을 5년 보관해야 해서(order_groups.buyer_id가 삭제를 막음) 계정을 지우지 않고
-//   이름·연락처·아이디·배송지·장바구니·찜·알림을 지운 뒤, 이메일을 바꾸고 로그인을 막습니다(profiles.status = 'withdrawn').
+//   이름·연락처·아이디·배송지·장바구니·찜·단골·알림을 지운 뒤, 이메일을 바꾸고 로그인을 막습니다(profiles.status = 'withdrawn').
 //   같은 이메일로 다시 가입할 수 있습니다.
 
 const OPEN_ORDER = ['pending', 'paid', 'preparing', 'shipping', 'delivered', 'refund_requested', 'disputed']
@@ -29,7 +29,10 @@ export async function checkWithdrawable(userId) {
   const groupIds = must(groups).map((g) => g.id)
   if (groupIds.length) {
     const open = must(await db().from('orders').select('id').in('group_id', groupIds).in('status', OPEN_ORDER).limit(1))
-    if (open.length) return fail('진행 중인 주문이 있어요. 배송 완료·구매 확정이나 취소·환불이 끝난 뒤 탈퇴할 수 있어요.', 409)
+    // 배송 완료 주문도 반품을 신청할 수 있어 막습니다. 마이페이지에서 [구매 확정]을 누르면 바로 풀립니다.
+    if (open.length) {
+      return fail('진행 중인 주문이 있어요. 받은 주문은 마이페이지에서 [구매 확정]을 누르거나, 취소·환불이 끝난 뒤 탈퇴할 수 있어요.', 409)
+    }
   }
   return { hasOrders: groupIds.length > 0 }
 }
@@ -47,7 +50,7 @@ export async function withdrawAccount(userId) {
   }
 
   await Promise.all(
-    ['cart_items', 'wishlists', 'notifications'].map((table) => db().from(table).delete().eq('user_id', userId).then(must)),
+    ['cart_items', 'wishlists', 'notifications', 'farmer_follows'].map((table) => db().from(table).delete().eq('user_id', userId).then(must)),
   )
   must(await db().from('buyer_profiles').update({ default_address_id: null, marketing_opt_in: false }).eq('user_id', userId))
   must(await db().from('addresses').delete().eq('user_id', userId))

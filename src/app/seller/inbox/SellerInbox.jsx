@@ -158,6 +158,15 @@ function ReviewList({ items, reload }) {
             </span>
           </div>
           <p className="mk-reviews__body">{r.body}</p>
+          {r.images?.length > 0 && (
+            <p className="photo-row">
+              {r.images.map((src, i) => (
+                <a key={src} href={src} target="_blank" rel="noreferrer">
+                  <img src={src} alt={`구매 후기 사진 ${i + 1}`} />
+                </a>
+              ))}
+            </p>
+          )}
           {editing === r.id ? (
             <ReplyForm
               initial={r.sellerReply ?? ''}
