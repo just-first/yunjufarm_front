@@ -11,6 +11,7 @@ import WishTab from './WishTab.jsx'
 import ReviewTab from './ReviewTab.jsx'
 import InquiryTab from './InquiryTab.jsx'
 import SurveyCard from '@/components/SurveyCard.jsx'
+import NoticeList from './NoticeList.jsx'
 
 const TABS = [
   { id: 'orders', label: '주문 내역' },
@@ -68,6 +69,15 @@ export default function MyPageView({ shipping, initialTab }) {
     pick('claims')
   }
 
+  // 구매 확정: 배송 완료 → 구매 확정. 확정 뒤에는 반품을 신청할 수 없습니다.
+  const confirmOrder = async (order) => {
+    const { order: next } = await orderApi(`/api/orders/${encodeURIComponent(order.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action: 'confirm' }),
+    })
+    setOrders((list) => list.map((o) => (o.id === next.id ? next : o)))
+  }
+
   const active = orders?.filter((o) => !CLAIM_STATUSES.includes(o.status)) ?? []
   const claimed = orders?.filter((o) => CLAIM_STATUSES.includes(o.status)) ?? []
   const counts = { orders: active.length, delivery: active.length, claims: claimed.length, wish: ready ? wish.length : undefined }
@@ -89,6 +99,8 @@ export default function MyPageView({ shipping, initialTab }) {
             </Link>
           </span>
         </section>
+
+        <NoticeList onOpen={pick} />
 
         <SurveyCard />
 
@@ -125,6 +137,7 @@ export default function MyPageView({ shipping, initialTab }) {
             <OrderList
               orders={active}
               onClaim={claim}
+              onConfirm={confirmOrder}
               empty={
                 <div className="mk-empty">
                   <p>진행 중인 주문이 없어요.</p>

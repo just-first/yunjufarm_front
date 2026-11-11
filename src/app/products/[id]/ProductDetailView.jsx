@@ -504,7 +504,11 @@ export default function ProductDetailView({
               <ul className="reviews">
                 {reviews.map((r) => (
                   <li key={r.id} className={`review ${r.images?.[0] ? '' : 'review--text'}`}>
-                    {r.images?.[0] && <img className="review__photo" src={r.images[0]} alt="구매 후기 사진" loading="lazy" />}
+                    {r.images?.[0] && (
+                      <a href={r.images[0]} target="_blank" rel="noreferrer" aria-label="구매 후기 사진 크게 보기">
+                        <img className="review__photo" src={r.images[0]} alt="구매 후기 사진" loading="lazy" />
+                      </a>
+                    )}
                     <div>
                       <p className="review__meta">
                         <span className="review__stars" aria-label={`별점 ${r.rating}점`}>
@@ -514,6 +518,15 @@ export default function ProductDetailView({
                         {[r.author, r.option, formatDate(r.created_at)].filter(Boolean).join(' · ')}
                       </p>
                       {r.body && <p className="review__body">{r.body}</p>}
+                      {r.images?.length > 1 && (
+                        <p className="review__more">
+                          {r.images.slice(1).map((src, i) => (
+                            <a key={src} href={src} target="_blank" rel="noreferrer" aria-label={`구매 후기 사진 ${i + 2} 크게 보기`}>
+                              <img src={src} alt="" loading="lazy" />
+                            </a>
+                          ))}
+                        </p>
+                      )}
                       {r.seller_reply && (
                         <div className="review__reply">
                           <strong>판매자 답글</strong>

@@ -2,6 +2,7 @@ import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { DETAIL_IMAGE_SLOT } from '@/app/seller/productForm.js'
 import { maskName, profileNames } from './names.js'
+import { cleanReviewImages } from '@/lib/storage/userImages.js'
 
 // 구매 후기(reviews). 받은 주문(배송 완료·구매 확정)의 상품 한 줄(order_items)마다 구매 후기 하나를 씁니다.
 // 서버 키로 읽고 쓰므로 RLS("구매자 후기 작성")와 같은 조건을 여기서 확인합니다.
@@ -96,6 +97,7 @@ export async function listMyReviews(userId) {
       option: r.item?.option_label ?? null,
       rating: r.rating,
       body: r.body,
+      images: r.images ?? [],
       hidden: r.status === 'hidden',
       createdAt: r.created_at,
       sellerReply: r.seller_reply,
@@ -110,12 +112,14 @@ const cleanRating = (v) => {
 }
 const cleanBody = (v) => String(v ?? '').trim().slice(0, MAX_REVIEW_LENGTH)
 
-/** 구매 후기 쓰기 */
-export async function createReview(userId, { orderItemId, rating, body }) {
+/** 구매 후기 쓰기. images는 /api/uploads/images(kind=review)로 올린 사진 주소 (최대 3장, 선택) */
+export async function createReview(userId, { orderItemId, rating, body, images }) {
   const stars = cleanRating(rating)
   if (!stars) return { error: '별점을 1~5점 중에서 골라 주세요.', status: 400 }
   const text = cleanBody(body)
   if (text.length < 5) return { error: '구매 후기를 5자 이상 적어 주세요.', status: 400 }
+  const photos = cleanReviewImages(images, userId)
+  if (photos.error) return { error: photos.error, status: 400 }
 
   const item = (await myReceivedItems(userId)).find((it) => it.id === orderItemId)
   if (!item) return { error: '받은 주문의 상품에만 구매 후기를 쓸 수 있어요.', status: 403 }
@@ -123,7 +127,7 @@ export async function createReview(userId, { orderItemId, rating, body }) {
 
   const { data, error } = await db()
     .from('reviews')
-    .insert({ product_id: item.product_id, buyer_id: userId, order_item_id: item.id, rating: stars, body: text })
+    .insert({ product_id: item.product_id, buyer_id: userId, order_item_id: item.id, rating: stars, body: text, images: photos.images })
     .select('id')
     .single()
   if (error?.code === '23505') return { error: '이미 구매 후기를 쓴 상품이에요.', status: 409 }
@@ -131,15 +135,22 @@ export async function createReview(userId, { orderItemId, rating, body }) {
   return { id: data.id }
 }
 
-/** 내 구매 후기 고치기 (별점·내용) */
-export async function updateReview(userId, id, { rating, body }) {
+/** 내 구매 후기 고치기 (별점·내용·사진). images를 보내지 않으면 사진은 그대로 둡니다. */
+export async function updateReview(userId, id, { rating, body, images }) {
   const stars = cleanRating(rating)
   if (!stars) return { error: '별점을 1~5점 중에서 골라 주세요.', status: 400 }
   const text = cleanBody(body)
   if (text.length < 5) return { error: '구매 후기를 5자 이상 적어 주세요.', status: 400 }
+  const photos = images === undefined ? null : cleanReviewImages(images, userId)
+  if (photos?.error) return { error: photos.error, status: 400 }
 
   const rows = must(
-    await db().from('reviews').update({ rating: stars, body: text }).eq('id', id).eq('buyer_id', userId).select('id'),
+    await db()
+      .from('reviews')
+      .update({ rating: stars, body: text, ...(photos && { images: photos.images }) })
+      .eq('id', id)
+      .eq('buyer_id', userId)
+      .select('id'),
   )
   if (!rows.length) return { error: '구매 후기를 찾을 수 없어요.', status: 404 }
   return { id }
@@ -170,6 +181,7 @@ export async function listSellerReviews(sellerId) {
       option: r.item?.option_label ?? null,
       rating: r.rating,
       body: r.body,
+      images: r.images ?? [],
       hidden: r.status === 'hidden',
       createdAt: r.created_at,
       author: maskName(names.get(r.buyer_id)),

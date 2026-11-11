@@ -1,6 +1,7 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { isTestBizNumber } from '@/lib/biz/businessNumber.js'
+import { getDefaultCommissionRate } from '@/lib/settings/site.js'
 
 // 관리자 → 판매자 관리. 입점 신청(seller_profiles.status = 'pending')을 승인·반려하고, 운영 중인 판매자를 정지·해제합니다.
 //
@@ -16,7 +17,7 @@ export const REASON_MAX = 300
 const NOT_SOLD = ['pending', 'cancelled']
 
 const COLUMNS =
-  'user_id, shop_name, ceo, biz_number, biz_open_date, biz_status, biz_verified_at, mail_order_number, address, contact_phone, contact_email, status, rejected_reason, created_at, approved_at'
+  'user_id, shop_name, ceo, biz_number, biz_open_date, biz_status, biz_verified_at, mail_order_number, address, contact_phone, contact_email, status, rejected_reason, created_at, approved_at, commission_rate'
 
 // 상태 바꾸기: 어느 상태에서 어느 상태로 가는지, 사유가 필요한지
 const ACTIONS = {
@@ -55,7 +56,8 @@ function toSeller(row, stats) {
     monthSales: s.monthSales ?? 0,
     orderCount: s.orderCount ?? 0,
     rating: s.rating ?? null,
-    responseRate: null, // 문의 응답률은 판매자 문의가 DB에 붙으면 채웁니다.
+    responseRate: s.responseRate ?? null, // 판매자 문의(scope 'seller') 중 답한 비율(%), 문의가 없으면 null
+    commissionRate: row.commission_rate == null ? null : Number(row.commission_rate),
   }
 }
 
@@ -67,11 +69,12 @@ async function sellerStats(ids) {
   monthStart.setDate(1)
   monthStart.setHours(0, 0, 0, 0)
 
-  const [products, orders, reviews, farmers] = await Promise.all([
+  const [products, orders, reviews, farmers, inquiries] = await Promise.all([
     db().from('products').select('seller_id').in('seller_id', ids),
     db().from('orders').select('seller_id, amount, created_at').in('seller_id', ids).not('status', 'in', `(${NOT_SOLD.join(',')})`),
     db().from('reviews').select('rating, products!inner(seller_id)').in('products.seller_id', ids).eq('status', 'visible'),
     db().from('farmers').select('seller_id, region').in('seller_id', ids).order('created_at'),
+    db().from('inquiries').select('seller_id, status').eq('scope', 'seller').in('seller_id', ids),
   ])
 
   for (const p of must(products)) stats.get(p.seller_id).productCount += 1
@@ -91,6 +94,15 @@ async function sellerStats(ids) {
     const s = stats.get(f.seller_id)
     if (!s.region && f.region) s.region = f.region
   }
+  // 문의 응답률 = 답변한 문의 / 받은 문의
+  const asked = new Map()
+  for (const q of must(inquiries)) {
+    const a = asked.get(q.seller_id) ?? { total: 0, answered: 0 }
+    a.total += 1
+    if (q.status === 'answered') a.answered += 1
+    asked.set(q.seller_id, a)
+  }
+  for (const [id, a] of asked) if (stats.has(id)) stats.get(id).responseRate = Math.round((a.answered / a.total) * 100)
   return stats
 }
 
@@ -128,7 +140,10 @@ export async function changeSellerStatus(sellerId, action, reason, adminId) {
 
   const patch = { status: rule.to }
   if (rule.reason) patch.rejected_reason = text
-  if (action === 'approve') Object.assign(patch, { approved_by: adminId, approved_at: new Date().toISOString() })
+  // 승인할 때 관리자 → 설정의 '기본 수수료율'을 이 판매자에게 적용합니다. (판매자별로 바꾸려면 updateSellerCommission)
+  if (action === 'approve') {
+    Object.assign(patch, { approved_by: adminId, approved_at: new Date().toISOString(), commission_rate: await getDefaultCommissionRate() })
+  }
 
   // 지금 상태가 맞을 때만 바꿉니다 — 다른 관리자가 먼저 처리했으면 아무것도 바뀌지 않습니다.
   const saved = must(
@@ -136,6 +151,29 @@ export async function changeSellerStatus(sellerId, action, reason, adminId) {
   )
   if (!saved) return { error: '이미 처리됐거나 상태가 바뀐 판매자입니다. 새로고침해 주세요.', status: 409 }
 
+  const stats = await sellerStats([sellerId])
+  return { item: toSeller(saved, stats) }
+}
+
+/**
+ * 판매자별 수수료율 바꾸기 (0~100%, 소수 둘째 자리까지). 다음 정산부터 적용되고, 이미 만든 정산은 그대로입니다.
+ * @returns {Promise<{error: string, status?: number} | {item: object}>}
+ */
+export async function updateSellerCommission(sellerId, rate) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(sellerId))) {
+    return { error: '판매자를 찾을 수 없습니다.', status: 404 }
+  }
+  const n = Number(rate)
+  if (rate === '' || rate == null || !Number.isFinite(n) || n < 0 || n > 100) return { error: '수수료율은 0~100 사이 숫자로 적어 주세요.' }
+  const saved = must(
+    await db()
+      .from('seller_profiles')
+      .update({ commission_rate: Math.round(n * 100) / 100 })
+      .eq('user_id', sellerId)
+      .select(COLUMNS)
+      .maybeSingle(),
+  )
+  if (!saved) return { error: '판매자를 찾을 수 없습니다.', status: 404 }
   const stats = await sellerStats([sellerId])
   return { item: toSeller(saved, stats) }
 }

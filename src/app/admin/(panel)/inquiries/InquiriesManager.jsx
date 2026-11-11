@@ -215,6 +215,15 @@ export default function InquiriesManager({ initialInquiries, dbError, initialSco
               {isLate(open) && <Badge tone="red">{hoursSince(open.createdAt)}시간 경과</Badge>}
             </div>
             <div className="admin-quote">{open.body}</div>
+            {open.images?.length > 0 && (
+              <p className="photo-row">
+                {open.images.map((src, i) => (
+                  <a key={src} href={src} target="_blank" rel="noreferrer">
+                    <img src={src} alt={`첨부 사진 ${i + 1}`} />
+                  </a>
+                ))}
+              </p>
+            )}
             <DetailList
               rows={[
                 ['분류', open.category],

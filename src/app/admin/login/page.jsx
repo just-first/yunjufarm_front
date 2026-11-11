@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LeafMark } from '@/components/Icons.jsx'
+import { KEEP_LOGIN_COOKIE, KEEP_LOGIN_MAX_AGE } from '@/lib/auth/keepLogin.js'
 
 // 관리자 전용 로그인 화면입니다. (panel) 보호 레이아웃 밖(src/app/admin/login/)에 둬서
 // 관리자 권한이 없어도 이 화면 자체는 열 수 있게 합니다 — 로그인은 여기서 하고 나서야
@@ -13,11 +14,25 @@ import { LeafMark } from '@/components/Icons.jsx'
 
 const DEFAULT_ERROR = '아이디 또는 비밀번호가 일치하지 않습니다.'
 
+// "로그인 상태 유지" 표시 쿠키(yj_keep). 로그인 요청 전에 남겨 두면 서버가 관리자 세션 쿠키에 만료일을 붙여
+// 브라우저를 껐다 켜도 로그인이 유지됩니다. 체크하지 않으면 브라우저를 닫을 때 로그아웃됩니다. (src/lib/auth/keepLogin.js)
+const readKeep = () => document.cookie.split(';').some((c) => c.trim() === `${KEEP_LOGIN_COOKIE}=1`)
+const writeKeep = (keep) => {
+  document.cookie = `${KEEP_LOGIN_COOKIE}=${keep ? '1' : ''}; Path=/; Max-Age=${keep ? KEEP_LOGIN_MAX_AGE : 0}; SameSite=Lax`
+}
+
 export default function AdminLoginPage() {
   const [form, setForm] = useState({ login_id: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [keep, setKeep] = useState(false)
+
+  // 지난번 선택을 기본값으로 (서버 렌더링 때는 쿠키를 못 읽으니 화면이 뜬 뒤에 읽습니다)
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    setKeep(readKeep())
+  }, [])
 
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -28,6 +43,7 @@ export default function AdminLoginPage() {
     setSubmitting(true)
 
     try {
+      writeKeep(keep)
       const res = await fetch('/api/auth/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -93,6 +109,11 @@ export default function AdminLoginPage() {
                 {showPassword ? '숨기기' : '보기'}
               </button>
             </div>
+          </label>
+
+          <label className="form__keep">
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+            로그인 상태 유지
           </label>
 
           {error && <p className="form__error">{error}</p>}
