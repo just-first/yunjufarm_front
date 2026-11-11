@@ -70,6 +70,22 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
   }
 
   const active = sellers.filter((s) => s.status === 'active')
+  // 문의를 한 번도 안 받은 판매자(응답률 없음)는 평균에서 뺍니다.
+  const rated = active.filter((s) => s.responseRate != null)
+
+  const saveCommission = async (id, rate) => {
+    setSaving(true)
+    setError('')
+    try {
+      const item = await patch(id, { action: 'commission', rate })
+      setSellers((list) => list.map((s) => (s.id === id ? item : s)))
+      setFlash(`${item.name} 수수료율을 ${item.commissionRate}%로 바꿨습니다. 다음 정산부터 적용됩니다.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <>
@@ -91,7 +107,7 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
           { label: '이번 달 매출 (운영 중)', value: won(active.reduce((sum, s) => sum + s.monthSales, 0)) },
           {
             label: '평균 문의 응답률',
-            value: pct(Math.round(active.reduce((sum, s) => sum + s.responseRate, 0) / (active.length || 1))),
+            value: rated.length ? pct(Math.round(rated.reduce((sum, s) => sum + s.responseRate, 0) / rated.length)) : '-',
           },
         ]}
       />
@@ -199,6 +215,7 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
                     ['문의 응답률', pct(open.responseRate)],
                   ]}
                 />
+                <CommissionField key={open.id} seller={open} saving={saving} onSave={saveCommission} />
               </>
             )}
             {error && (
@@ -276,4 +293,34 @@ function SellerActions({ seller, reason, saving, onUpdate }) {
     )
   }
   return null
+}
+
+function CommissionField({ seller, saving, onSave }) {
+  const [rate, setRate] = useState(seller.commissionRate == null ? '' : String(seller.commissionRate))
+  const changed = rate.trim() !== '' && Number(rate) !== seller.commissionRate
+  return (
+    <label className="admin-field">
+      <span>수수료율 (%) — 다음 정산부터 적용</span>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <input
+          className="admin-input"
+          type="number"
+          min="0"
+          max="100"
+          step="0.01"
+          inputMode="decimal"
+          value={rate}
+          onChange={(e) => setRate(e.target.value)}
+        />
+        <button
+          type="button"
+          className="admin-btn"
+          disabled={saving || !changed}
+          onClick={() => onSave(seller.id, Number(rate))}
+        >
+          저장
+        </button>
+      </div>
+    </label>
+  )
 }

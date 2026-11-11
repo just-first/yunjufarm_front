@@ -11,6 +11,8 @@ export const TOSS_WIDGET = TOSS_CLIENT_KEY.includes('_gck_')
 // - 배송 중·배송 완료: 받은 뒤라 반품 신청을 하고, 관리자가 확인 후 환불합니다.
 export const CANCELABLE = ['입금 대기', '결제 완료']
 export const RETURNABLE = ['배송 중', '배송 완료']
+// - 배송 완료: 구매 확정을 누를 수 있습니다. 안 누르면 설정의 자동 구매확정 일수 뒤에 확정됩니다.
+export const CONFIRMABLE = '배송 완료'
 export const CLAIM_STATUSES = ['취소 완료', '반품 신청']
 
 // 주문 API 호출. 실패하면 서버가 보낸 이유로 throw 합니다.

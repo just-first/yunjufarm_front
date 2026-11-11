@@ -46,15 +46,17 @@ export default function DashboardStats({ stats }) {
         </div>
       </div>
       <div>
-        {/* 설문은 실제 응답 수입니다. 여러 개 고르는 설문은 한 사람이 여러 표를 낼 수 있어요. */}
-        {stats.survey ? (
-          <>
-            <h3 className="dash-subhead">설문 응답 · {stats.survey.question}</h3>
-            <BarList
-              items={stats.survey.options.map((o) => ({ label: o.label, value: o.count }))}
-              format={(n) => `${num(n)}${stats.survey.type === 'multiple' ? '표' : '명'}`}
-            />
-          </>
+        {/* 설문은 실제 응답 수입니다. 진행 중인 설문을 모두 보여 줍니다. 여러 개 고르는 설문은 한 사람이 여러 표를 낼 수 있어요. */}
+        {stats.surveys?.length ? (
+          stats.surveys.map((survey) => (
+            <div key={survey.id}>
+              <h3 className="dash-subhead">설문 응답 · {survey.question}</h3>
+              <BarList
+                items={survey.options.map((o) => ({ label: o.label, value: o.count }))}
+                format={(n) => `${num(n)}${survey.type === 'multiple' ? '표' : '명'}`}
+              />
+            </div>
+          ))
         ) : (
           <>
             <h3 className="dash-subhead">설문 응답</h3>

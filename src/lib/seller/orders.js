@@ -88,8 +88,8 @@ async function loadSellerOrder(sellerId, id) {
 /**
  * 판매자 주문 처리
  *   prepare                       결제 완료 → 상품 준비 중 (주문 확인)
- *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 배송 중 + 송장 등록
- *   tracking { carrier, trackingNo }   배송 중 주문의 송장 고치기
+ *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 배송 완료 + 송장 등록 (택배 조회 연동 전이라 발송 = 배송 완료)
+ *   tracking { carrier, trackingNo }   보낸 주문(배송 중·배송 완료)의 송장 고치기
  *   cancel   { reason }           보내기 전 판매 취소 (품절 등). 이 판매자 몫만 토스 부분 취소 + 재고 복구
  * @returns {Promise<{ item: object, message: string } | { error: string, status: number }>}
  */
@@ -116,7 +116,7 @@ export async function sellerOrderAction(sellerId, id, body) {
       const trackingNo = clean(body.trackingNo, 50)
       const carrier = clean(body.carrier, 30) || null
       if (!trackingNo) return fail('송장번호를 입력해 주세요.')
-      if (order.status !== 'shipping') return fail('배송 중인 주문만 송장을 고칠 수 있어요.', 409)
+      if (!['shipping', 'delivered'].includes(order.status)) return fail('보낸 주문만 송장을 고칠 수 있어요.', 409)
       const ships = must(await db().from('shipments').select('id, shipped_at').eq('order_id', id))
       const latest = ships.sort((a, b) => ((a.shipped_at ?? '') < (b.shipped_at ?? '') ? 1 : -1))[0]
       if (latest) must(await db().from('shipments').update({ carrier, tracking_no: trackingNo }).eq('id', latest.id))

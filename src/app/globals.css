@@ -2727,6 +2727,29 @@ label.agree__row {
   border: 1px solid var(--line);
 }
 
+.review__photo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--line);
+}
+
+.review__more {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.review__more img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
 .review__photo svg {
   width: 20px;
   height: 20px;
@@ -4492,4 +4515,66 @@ label.agree__row {
   .values__list {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 손님 사진 첨부 (src/components/PhotoPicker.jsx) · 첨부 사진 보기 */
+.mk-photos {
+  margin: 8px 0;
+}
+
+.mk-photos__list,
+.photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-photos__list li {
+  position: relative;
+}
+
+.mk-photos__list img,
+.mk-photos__add,
+.photo-row img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.mk-photos__list button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #333;
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.mk-photos__add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border: 1px dashed #bbb;
+  color: #777;
+  cursor: pointer;
+  font-size: 1.3rem;
+}
+
+.mk-photos__add small {
+  font-size: 0.7rem;
+}
+
+.photo-row {
+  margin-top: 8px;
 }

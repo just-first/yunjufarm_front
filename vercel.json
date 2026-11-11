@@ -4,6 +4,14 @@
     {
       "path": "/api/cron/market-prices",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/orders",
+      "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/cron/alerts",
+      "schedule": "0 0 * * *"
     }
   ]
 }

@@ -24,7 +24,15 @@ Next.js 앱을 [OpenNext 어댑터](https://opennext.js.org/cloudflare)로 바�
 
 ## 시세 크론
 
-`vercel.json`은 Cloudflare가 읽지 않습니다. 대신 [wrangler.jsonc](../wrangler.jsonc)의 `triggers.crons`(매일 07:00 UTC)가 [cloudflare-worker.js](../cloudflare-worker.js)의 `scheduled()`를 부르고, 거기서 `/api/cron/market-prices`를 `CRON_SECRET`과 함께 호출합니다. 런타임 변수에 `CRON_SECRET`이 없으면 401로 실패합니다.
+`vercel.json`은 Cloudflare가 읽지 않습니다. 대신 [wrangler.jsonc](../wrangler.jsonc)의 `triggers.crons`가 [cloudflare-worker.js](../cloudflare-worker.js)의 `scheduled()`를 부르고, 거기서 예약 작업 주소를 `CRON_SECRET`과 함께 호출합니다. 런타임 변수에 `CRON_SECRET`이 없으면 401로 실패합니다.
+
+| cron (UTC) | 주소 | 하는 일 |
+|---|---|---|
+| `0 7 * * *` | `/api/cron/market-prices` | 시세 갱신 |
+| `0 * * * *` | `/api/cron/orders` | 배송 완료 정리·결제 대기 만료·자동 구매 확정·후기 요청 |
+| `0 0 * * *` | `/api/cron/alerts` | 관리자 '처리할 일' 메일 |
+
+메일 설정은 [notifications.md](notifications.md)를 보세요.
 
 ## 로컬에서 미리 돌려 보기
 

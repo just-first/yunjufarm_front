@@ -474,6 +474,25 @@ export async function cancelMyOrder(userId, groupId, reason) {
   return { ok: true }
 }
 
+/**
+ * 구매 확정: 받은 주문(배송 완료)을 확정합니다. 확정하면 반품 신청을 할 수 없습니다.
+ * 손님이 누르지 않아도 배송 완료 뒤 설정의 '자동 구매확정' 일수가 지나면 예약 작업이 확정합니다. (src/lib/shop/orderJobs.js)
+ */
+export async function confirmMyOrder(userId, groupId) {
+  const group = await loadGroup(groupId)
+  if (!group || group.buyer_id !== userId) return fail('주문을 찾을 수 없어요.', 404)
+  const targets = group.orders.filter((o) => o.status === 'delivered')
+  if (!targets.length) return fail('배송 완료된 주문만 구매 확정할 수 있어요.', 409)
+  must(
+    await db()
+      .from('orders')
+      .update({ status: 'confirmed', confirmed_at: new Date().toISOString() })
+      .in('id', targets.map((o) => o.id))
+      .eq('status', 'delivered'),
+  )
+  return { ok: true }
+}
+
 /** 받은 뒤(배송 중·배송 완료) 반품 신청. 관리자가 확인하고 환불합니다. */
 export async function requestReturn(userId, groupId, reason) {
   const group = await loadGroup(groupId)
