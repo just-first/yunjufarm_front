@@ -196,7 +196,8 @@ export default function Header() {
 
       <div className="header__main header__wrap">
         <Link href="/" className="logo logo--img">
-          <img src="/images/logo.png" alt="윤주(주)농업회사법인 홈" width="1255" height="220" />
+          {/* 초록 바탕용 로고: 글자는 흰색, 줄기는 원래 연두 (public/images/logo-white.png) */}
+          <img src="/images/logo-white.png" alt="윤주(주)농업회사법인 홈" width="1255" height="220" />
         </Link>
 
         <SearchBox id="header-search" className="search--header" />

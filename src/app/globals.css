@@ -252,7 +252,7 @@ img {
   position: sticky;
   top: calc(-1 * (var(--hd-top) + var(--hd-main)));
   z-index: 50;
-  background: var(--page-bg);
+  background: var(--green-800);
   box-shadow: 0 3px 4px rgba(0, 0, 0, 0.06);
 }
 
@@ -263,8 +263,8 @@ img {
 
 .header__top {
   height: var(--hd-top);
-  background: var(--page-bg);
-  color: #333333;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
   font-size: 0.8rem;
 }
 
@@ -290,7 +290,7 @@ img {
   width: 1px;
   height: 11px;
   margin: 0 12px;
-  background: #d9d9d9;
+  background: rgba(255, 255, 255, 0.3);
   vertical-align: middle;
 }
 
@@ -309,17 +309,17 @@ img {
 .util-links__name {
   cursor: default;
   font-weight: 700;
-  color: var(--hd-green);
+  color: #cfe8b4;
 }
 
 .util-links a:hover,
 .util-links button:hover {
-  color: var(--hd-green);
+  color: var(--white);
 }
 
 /* 첫 칸(회원가입·이름)은 브랜드 색 */
 .util-links li:first-child button {
-  color: var(--hd-green);
+  color: #cfe8b4;
 }
 
 .header__top p {
@@ -381,8 +381,9 @@ img {
   margin-inline: auto;
   height: 48px;
   padding-left: 16px;
-  border: 1px solid var(--hd-green);
+  border: 0;
   border-radius: 6px;
+  background: var(--white);
 }
 
 .header .search--header button {
@@ -427,7 +428,12 @@ img {
 }
 
 .header__icon:hover {
-  color: var(--hd-green);
+  color: #cfe8b4;
+}
+
+/* 초록 바탕 위 아이콘은 흰색 */
+.header__main .header__icon {
+  color: var(--white);
 }
 
 .header__count {
@@ -437,10 +443,10 @@ img {
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border: 2px solid var(--white);
+  border: 2px solid var(--green-800);
   border-radius: 10px;
-  background: var(--hd-green);
-  color: var(--white);
+  background: #cfe8b4;
+  color: var(--green-800);
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 16px;
@@ -449,6 +455,8 @@ img {
 
 .header__nav {
   height: var(--header-h);
+  background: var(--page-bg);
+  border-bottom: 1px solid #ecece8;
 }
 
 .header__nav .header__wrap {
