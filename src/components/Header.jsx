@@ -43,13 +43,11 @@ const PRODUCT_MENU = [
   },
 ]
 
-// '전체 상품'에 마우스를 올리면 펼쳐지는 사진 바로가기. ('카테고리'는 글자 목록, 이쪽은 사진 칸)
-const ALL_PRODUCTS_MENU = [
-  { href: '/products', label: '전체 상품', image: '/images/market.jpg' },
-  { href: '/products?category=produce', label: '농산물', image: '/images/hero-apple.jpg' },
-  { href: '/products?category=set', label: '선물세트', image: '/images/pear.jpg' },
-  { href: '/products?category=base', label: '가공식품', image: '/images/juice-pear.jpg' },
-  { href: '/#season', label: '이달의 제철', image: '/images/hero-strawberry.jpg' },
+// '상품'에 마우스를 올리면 그 아래로 펼쳐지는 분류 탭 (원래 상단 메뉴에 있던 세 칸)
+const PRODUCT_TABS = [
+  { href: '/products?category=produce', label: '농산물' },
+  { href: '/products?category=set', label: '선물세트' },
+  { href: '/products?category=base', label: '가공식품' },
 ]
 
 // 마우스가 메뉴와 패널 사이를 지나가는 동안 닫히지 않게 잠깐 기다립니다.
@@ -95,8 +93,8 @@ function useHoverMenu(pathname, itemRefs, panelRef) {
 
 // 분류 메뉴 줄의 링크. 현재 페이지와 맞는 칸을 강조합니다.
 const NAV_LINKS = [
-  // 농산물·선물세트·가공식품은 한 칸으로 합쳤습니다. 분류는 상품 목록의 칩과 '카테고리' 메뉴에서 고릅니다.
-  { href: '/products', label: '전체 상품', match: (p) => p.startsWith('/products'), menu: true },
+  // 농산물·선물세트·가공식품은 '상품' 한 칸으로 합치고, 마우스를 올리면 아래에 탭으로 펼칩니다.
+  { href: '/products', label: '상품', match: (p) => p.startsWith('/products'), menu: true },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
@@ -125,7 +123,7 @@ const MenuIcon = (props) => (
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
-  // '카테고리'(글자 목록)와 '전체 상품'(사진 바로가기)은 서로 다른 메뉴입니다. 하나를 열면 다른 하나는 닫습니다.
+  // '카테고리'(글자 목록)와 '상품'(분류 탭)은 서로 다른 메뉴입니다. 하나를 열면 다른 하나는 닫습니다.
   const productItemRef = useRef(null)
   const productPanelRef = useRef(null)
   const productMenu = useHoverMenu(pathname, [productItemRef], productPanelRef)
@@ -294,17 +292,16 @@ export default function Header() {
 
       <div
         id="all-products-menu"
-        className={`mega mega--tiles ${allMenu.open ? 'is-open' : ''}`}
+        className={`mega mega--tabs ${allMenu.open ? 'is-open' : ''}`}
         ref={allPanelRef}
         {...allTriggers}
         inert={!allMenu.open}
       >
-        <ul className="mega__tiles">
-          {ALL_PRODUCTS_MENU.map((t, i) => (
-            <li key={t.href} className="mega__col" style={{ '--i': i }}>
-              <Link href={t.href} className="mega__tile" onClick={allMenu.close}>
-                <img src={t.image} alt="" loading="lazy" />
-                <span>{t.label}</span>
+        <ul className="mega__tabs">
+          {PRODUCT_TABS.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="mega__tab" onClick={allMenu.close}>
+                {t.label}
               </Link>
             </li>
           ))}
