@@ -43,6 +43,15 @@ const PRODUCT_MENU = [
   },
 ]
 
+// '전체 상품'에 마우스를 올리면 펼쳐지는 사진 바로가기. ('카테고리'는 글자 목록, 이쪽은 사진 칸)
+const ALL_PRODUCTS_MENU = [
+  { href: '/products', label: '전체 상품', image: '/images/market.jpg' },
+  { href: '/products?category=produce', label: '농산물', image: '/images/hero-apple.jpg' },
+  { href: '/products?category=set', label: '선물세트', image: '/images/pear.jpg' },
+  { href: '/products?category=base', label: '가공식품', image: '/images/juice-pear.jpg' },
+  { href: '/#season', label: '이달의 제철', image: '/images/hero-strawberry.jpg' },
+]
+
 // 마우스가 메뉴와 패널 사이를 지나가는 동안 닫히지 않게 잠깐 기다립니다.
 const CLOSE_DELAY = 150
 
@@ -116,17 +125,27 @@ const MenuIcon = (props) => (
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
+  // '카테고리'(글자 목록)와 '전체 상품'(사진 바로가기)은 서로 다른 메뉴입니다. 하나를 열면 다른 하나는 닫습니다.
   const productItemRef = useRef(null)
-  const productAllRef = useRef(null)
   const productPanelRef = useRef(null)
-  const productMenu = useHoverMenu(pathname, [productItemRef, productAllRef], productPanelRef)
-  // '전체 상품' 칸에도 '카테고리'와 같은 열기·닫기를 답니다.
-  const menuTrigger = {
-    onMouseEnter: productMenu.show,
-    onMouseLeave: productMenu.hide,
-    onFocus: productMenu.show,
-    onBlur: productMenu.blur,
-  }
+  const productMenu = useHoverMenu(pathname, [productItemRef], productPanelRef)
+  const allItemRef = useRef(null)
+  const allPanelRef = useRef(null)
+  const allMenu = useHoverMenu(pathname, [allItemRef], allPanelRef)
+  const triggers = (menu, other) => ({
+    onMouseEnter: () => {
+      other.close()
+      menu.show()
+    },
+    onMouseLeave: menu.hide,
+    onFocus: () => {
+      other.close()
+      menu.show()
+    },
+    onBlur: menu.blur,
+  })
+  const productTriggers = triggers(productMenu, allMenu)
+  const allTriggers = triggers(allMenu, productMenu)
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
 
@@ -227,10 +246,7 @@ export default function Header() {
           <div
             className="nav__item"
             ref={productItemRef}
-            onMouseEnter={productMenu.show}
-            onMouseLeave={productMenu.hide}
-            onFocus={productMenu.show}
-            onBlur={productMenu.blur}
+            {...productTriggers}
           >
             {/* 마우스를 올리면 아래로 분류 메뉴가 펼쳐지고, 누르면 전체 상품 페이지로 갑니다. */}
             <Link href="/products" className="nav__all" aria-expanded={productMenu.open} aria-controls="product-menu">
@@ -241,11 +257,11 @@ export default function Header() {
 
           <ul className="nav">
             {NAV_LINKS.map((l) => (
-              <li key={l.href} {...(l.menu ? { ref: productAllRef, ...menuTrigger } : {})}>
+              <li key={l.href} {...(l.menu ? { ref: allItemRef, ...allTriggers } : {})}>
                 <Link
                   href={l.href}
                   className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}
-                  {...(l.menu ? { 'aria-expanded': productMenu.open, 'aria-controls': 'product-menu' } : {})}
+                  {...(l.menu ? { 'aria-expanded': allMenu.open, 'aria-controls': 'all-products-menu' } : {})}
                 >
                   {l.label}
                 </Link>
@@ -259,10 +275,7 @@ export default function Header() {
         id="product-menu"
         className={`mega ${productMenu.open ? 'is-open' : ''}`}
         ref={productPanelRef}
-        onMouseEnter={productMenu.show}
-        onMouseLeave={productMenu.hide}
-        onFocus={productMenu.show}
-        onBlur={productMenu.blur}
+        {...productTriggers}
         inert={!productMenu.open}
       >
         <ul className="mega__cols">
@@ -274,6 +287,25 @@ export default function Header() {
                   {l.label}
                 </Link>
               ))}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div
+        id="all-products-menu"
+        className={`mega mega--tiles ${allMenu.open ? 'is-open' : ''}`}
+        ref={allPanelRef}
+        {...allTriggers}
+        inert={!allMenu.open}
+      >
+        <ul className="mega__tiles">
+          {ALL_PRODUCTS_MENU.map((t, i) => (
+            <li key={t.href} className="mega__col" style={{ '--i': i }}>
+              <Link href={t.href} className="mega__tile" onClick={allMenu.close}>
+                <img src={t.image} alt="" loading="lazy" />
+                <span>{t.label}</span>
+              </Link>
             </li>
           ))}
         </ul>
