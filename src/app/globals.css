@@ -460,7 +460,7 @@ img {
 .nav__all {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: var(--header-h);
   min-width: 160px;
   padding: 0;
@@ -468,21 +468,21 @@ img {
   background: none;
   font: inherit;
   font-size: 1rem;
-  font-weight: 500;
-  color: var(--ink);
+  font-weight: 700;
+  color: var(--green-800);
   cursor: pointer;
 }
 
 .nav__all svg {
   width: 22px;
   height: 22px;
-  stroke-width: 1.6;
-  color: var(--green-800);
+  stroke-width: 2;
+  color: currentColor;
 }
 
 .nav__all[aria-expanded='true'],
 .nav__all:hover {
-  color: var(--hd-green);
+  color: var(--green-500);
 }
 
 .nav {
@@ -504,6 +504,24 @@ img {
   align-items: center;
 }
 
+
+/* '카테고리'와 다른 메뉴 사이 세로 구분선 */
+.header .nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.header .nav__item::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1px;
+  height: 18px;
+  margin-top: -9px;
+  background: #d9d9d9;
+}
 
 .header .nav__link {
   height: var(--header-h);
@@ -533,6 +551,10 @@ img {
 
   .nav__all {
     min-width: 0;
+  }
+
+  .header .nav__item {
+    padding-right: 14px;
   }
 
   .nav {
