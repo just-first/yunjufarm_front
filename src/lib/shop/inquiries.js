@@ -253,17 +253,6 @@ export async function listAdminInquiries() {
   })
 }
 
-/** 관리자가 답해야 하는 1:1 문의(사이트 문의) 중 아직 답변 대기인 수 (관리자 사이드바 '문의 관리' 숫자) */
-export async function countWaitingSiteInquiries() {
-  const { count, error } = await db()
-    .from('inquiries')
-    .select('id', { count: 'exact', head: true })
-    .eq('scope', 'site')
-    .eq('status', 'waiting')
-  must({ data: null, error })
-  return count ?? 0
-}
-
 /** 판매자가 답하지 않은 지 hours시간이 넘은 상품 문의 수 (대시보드 알림) */
 export async function countLateSellerInquiries(hours) {
   const before = new Date(Date.now() - hours * 36e5).toISOString()
