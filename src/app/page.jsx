@@ -18,6 +18,19 @@ import './market.css'
 const MAX_CARDS = 8
 const inSeason = (p, month) => isInSeason({ season: p.season ?? '' }, month)
 
+// '추천 상품' 탭: 큰 화면 '오늘의 추천 상품'과 같은 기준.
+// 사진이 있는 판매 중 상품 중 이번 달 제철을 먼저, 그다음 나머지를 두고, 시작 위치를 날짜마다 돌립니다.
+function recommended(products, month) {
+  const onSale = products.filter((p) => !p.soldOut && p.image)
+  // 제철 묶음과 나머지 묶음을 각각 날짜마다 돌려서, 제철이 늘 앞에 오게 합니다.
+  const rotate = (list) => {
+    if (!list.length) return list
+    const start = todayIndex() % list.length
+    return [...list.slice(start), ...list.slice(0, start)]
+  }
+  return [...rotate(onSale.filter((p) => inSeason(p, month))), ...rotate(onSale.filter((p) => !inSeason(p, month)))]
+}
+
 // 상품 탭에 쓰는 분류
 const CATEGORY_TILES = [
   { id: 'produce', label: '농산물' },
@@ -98,8 +111,9 @@ export default async function HomePage() {
   const processed = byCategory('base')
   const sets = byCategory('set')
 
-  // 판매 중인 상품 탭: 제철(없으면 새로 들어온 상품) / 분류별. 상품이 없는 탭은 뺍니다.
+  // 판매 중인 상품 탭: 추천 / 제철(없으면 새로 들어온 상품) / 분류별. 상품이 없는 탭은 뺍니다.
   const productTabs = [
+    { id: 'pick', label: '추천 상품', products: recommended(products, month) },
     seasonal.length
       ? { id: 'season', label: `${month}월 제철`, products: seasonal }
       : { id: 'new', label: '새로 들어온 상품', products: fresh },
