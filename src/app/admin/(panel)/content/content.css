@@ -138,3 +138,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 메인 배너 '사진 올리기': 파일 칸은 숨기고 버튼 모양 label을 누르면 파일 고르기가 열립니다. */
+.content-upload {
+  position: relative;
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+.content-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.content-upload:focus-within {
+  outline: 2px solid #2c5530;
+  outline-offset: 2px;
+}
+
+.content-upload.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.content-upload__error {
+  color: #b42318;
+}

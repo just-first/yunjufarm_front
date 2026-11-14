@@ -4,10 +4,14 @@
 const MAX_SIDE = 1600
 const QUALITY = 0.85
 
-/** @returns {Promise<Blob>} */
-export async function shrinkImage(file) {
+/**
+ * @param {File} file
+ * @param {number} [maxSide] 긴 변 최대 길이. 메인 배너처럼 화면 폭 전체에 까는 사진은 크게(2400) 넘깁니다.
+ * @returns {Promise<Blob>}
+ */
+export async function shrinkImage(file, maxSide = MAX_SIDE) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)

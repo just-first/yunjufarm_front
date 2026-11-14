@@ -38,7 +38,7 @@ const CATEGORY_TILES = [
   { id: 'base', label: '가공식품' },
 ]
 
-// 큰 화면 소개 장. 장마다 다른 사진과 문구를 씁니다. (사진 출처: src/data/credits.js)
+// 큰 화면 기본 소개 장. 관리자 메인 배너가 하나도 켜져 있지 않을 때만 씁니다. (사진 출처: src/data/credits.js)
 const INTRO_SLIDES = [
   {
     key: 'intro-orchard',
@@ -66,12 +66,14 @@ const INTRO_SLIDES = [
   },
 ]
 
-// 큰 화면: 소개 / 관리자 메인 배너(순서대로) / 오늘의 추천 상품 / 오늘의 추천 레시피.
+// 큰 화면: 관리자 메인 배너(없으면 기본 소개 장) / 오늘의 추천 상품 / 오늘의 추천 레시피.
 // 추천 상품은 사진이 있는 판매 중 상품 중 제철 상품을 먼저, 날짜마다 돌아가며 고릅니다.
 // 레시피는 완성 사진이 있는 레시피 중 그 원물 상품이 판매 중인 것만 고릅니다. 없으면 그 장은 뺍니다.
 function heroSlides(products, recipes, banners, month) {
-  const slides = INTRO_SLIDES.map((intro) => ({ kind: 'intro', key: intro.key, intro }))
-  for (const banner of banners) slides.push({ kind: 'banner', key: `banner-${banner.id}`, banner })
+  // 관리자가 노출을 켠 배너가 있으면 그 배너들이 맨 앞을 차지하고, 없으면 기본 소개 장 3장을 씁니다.
+  const slides = banners.length
+    ? banners.map((banner) => ({ kind: 'banner', key: `banner-${banner.id}`, banner }))
+    : INTRO_SLIDES.map((intro) => ({ kind: 'intro', key: intro.key, intro }))
   const day = todayIndex()
   const onSale = products.filter((p) => !p.soldOut && p.image)
   const seasonal = onSale.filter((p) => inSeason(p, month))

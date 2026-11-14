@@ -2,13 +2,18 @@
 
 import { useState } from 'react'
 import { Badge, Drawer, Empty, Switch } from '../_ui/ui.jsx'
-import { send } from './api.js'
+import { shrinkImage } from '@/app/seller/image.js'
+import { send, uploadBannerImage } from './api.js'
 import Arrows from './Arrows.jsx'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { byOrder, move } from './reorder.js'
 
-// public/images에 있는 사진 중 배너로 쓸 만한 것. 사진 올리기가 생기기 전까지는 여기서 고르거나 주소를 넣습니다.
+// 배너 사진은 직접 올리거나(아래 '사진 올리기'), public/images에 있는 사진 중에서 고르거나, 주소를 넣습니다.
+const BANNER_MAX_SIDE = 2400 // 화면 폭 전체에 깔리므로 크게 올립니다
 const IMAGES = [
+  'hero-apple.jpg',
+  'hero-farmer.jpg',
+  'hero-strawberry.jpg',
   'farm-apple.jpg',
   'farm-orchard.jpg',
   'farm-tomato.jpg',
@@ -27,6 +32,23 @@ const periodLabel = (b) => (b.startsAt || b.endsAt ? `${b.startsAt || '처음부
 
 export default function BannersTab({ banners, setBanners, act, busy, error }) {
   const [editing, setEditing] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+
+  // 고른 사진을 2400px JPEG로 줄여 올리고, 받은 주소를 이미지 칸에 넣습니다. (저장 버튼을 눌러야 배너에 반영)
+  const upload = async (file) => {
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try {
+      const url = await uploadBannerImage(await shrinkImage(file, BANNER_MAX_SIDE))
+      setEditing((e) => (e ? { ...e, image: url } : e))
+    } catch (err) {
+      setUploadError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const sorted = byOrder(banners)
   const activeIds = sorted.filter((b) => b.active).map((b) => b.id)
@@ -84,7 +106,8 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
         </button>
       </div>
       <p className="content-note">
-        노출이 켜진 배너가 노출 기간 동안 메인 화면 맨 위 큰 화면에서 소개 다음 순서대로 넘어갑니다. (켜짐 {activeIds.length}개)
+        노출이 켜진 배너가 노출 기간 동안 메인 화면 맨 위 큰 화면에 이 순서대로 넘어갑니다. 켜진 배너가 하나도 없으면 기본 소개
+        화면 3장이 나옵니다. (켜짐 {activeIds.length}개)
       </p>
 
       {sorted.length === 0 ? (
@@ -128,13 +151,16 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
       <Drawer
         open={Boolean(editing)}
         title={editing?.id ? '배너 수정' : '배너 추가'}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null)
+          setUploadError('')
+        }}
         footer={
           editing && (
             <EditorFooter
               onDelete={original && !busy && remove}
               onSave={save}
-              canSave={valid && changed && !busy}
+              canSave={valid && changed && !busy && !uploading}
               saveLabel={busy ? '저장 중…' : '저장'}
             />
           )
@@ -143,8 +169,25 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
         {editing && (
           <>
             <img className="content-thumb-preview" src={editing.image} alt="선택한 배너 이미지 미리보기" />
+            <div className="admin-field">
+              <span>사진 올리기</span>
+              <label className={`admin-btn content-upload ${uploading ? 'is-busy' : ''}`}>
+                {uploading ? '올리는 중…' : '내 컴퓨터에서 사진 고르기'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    upload(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+              <small>가로로 긴 사진(가로 2400px 이상 권장)이 화면 폭 전체에 깔립니다. 왼쪽에 흰 글자가 올라가니 왼쪽이 너무 밝지 않은 사진이 좋아요.</small>
+              {uploadError && <small className="content-upload__error" role="alert">{uploadError}</small>}
+            </div>
             <label className="admin-field">
-              <span>이미지</span>
+              <span>또는 준비된 사진·주소</span>
               <select
                 className="admin-select"
                 value={IMAGES.includes(editing.image) ? editing.image : ''}
@@ -164,7 +207,7 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
                 placeholder="/images/farm-apple.jpg 또는 https://…"
                 aria-label="이미지 주소"
               />
-              <small>준비된 사진을 고르거나 이미지 주소를 넣습니다.</small>
+              <small>사진을 올리면 이 칸에 주소가 자동으로 들어갑니다.</small>
             </label>
             <label className="admin-field">
               <span>제목</span>
