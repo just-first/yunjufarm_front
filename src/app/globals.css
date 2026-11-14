@@ -21,6 +21,11 @@
 }
 
 :root {
+  /* 초록 색감: 연한 바탕(50·100) → 선명한 잎(500) → 진한 브랜드(800) */
+  --green-50: #f2f7ee;
+  --green-100: #e4efdb;
+  --green-500: #5e9a3e;
+  --green-800: #2c5530;
   --leaf: #a8c686;
   --forest: #2c5530;
   --cream: #f7f7f5;
@@ -472,6 +477,7 @@ img {
   width: 22px;
   height: 22px;
   stroke-width: 1.6;
+  color: var(--green-800);
 }
 
 .nav__all[aria-expanded='true'],
@@ -1451,7 +1457,7 @@ label.agree__row {
 }
 
 .section--tint {
-  background: #f7f7f5;
+  background: var(--green-50);
 }
 
 .section__head {
@@ -1588,9 +1594,9 @@ label.agree__row {
 }
 
 .chips--center .chip.is-active {
-  background: var(--white);
-  border-color: var(--forest);
-  color: var(--forest);
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: var(--white);
   font-weight: 600;
 }
 
@@ -1768,8 +1774,9 @@ label.agree__row {
 }
 
 .cart-add:hover {
-  border-color: var(--forest);
-  color: var(--forest);
+  border-color: var(--green-800);
+  background: var(--green-50);
+  color: var(--green-800);
 }
 
 .cart-add.is-done {
@@ -3446,7 +3453,7 @@ label.agree__row {
   min-height: 120px;
   padding: 0 32px;
   border-radius: 6px;
-  background: #f7f7f5;
+  background: var(--green-50);
 }
 
 .join h3 {
@@ -4178,9 +4185,9 @@ label.agree__row {
 /* ---------- 푸터 ---------- */
 .footer {
   margin-top: 0;
-  background: var(--white);
-  border-top: 1px solid #eeeeee;
-  color: #666666;
+  background: var(--green-50);
+  border-top: 1px solid var(--green-100);
+  color: #5f6b5c;
   padding: 48px 0 28px;
 }
 
@@ -4208,7 +4215,7 @@ label.agree__row {
   flex-direction: column;
   gap: 2px;
   padding: 14px 16px;
-  border: 1px solid #eeeeee;
+  border: 1px solid var(--green-100);
   border-radius: 6px;
   background: var(--white);
   font-size: 0.85rem;

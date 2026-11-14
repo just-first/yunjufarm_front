@@ -358,6 +358,14 @@
   background: var(--mk-lime);
 }
 
+/* 홈 가공식품 칸: 화면 폭 전체 연초록 띠 */
+.mk-home #processed {
+  padding: 72px 0 80px;
+  background: var(--green-50);
+  box-shadow: 0 0 0 100vmax var(--green-50);
+  clip-path: inset(0 -100vmax);
+}
+
 /* ---------- 섹션 제목 ---------- */
 /* 홈 섹션 제목: 가운데 큰 제목 + '›' + 회색 한 줄 설명 */
 .mk-title {
@@ -379,6 +387,7 @@
 }
 
 .mk-title h2 a::after {
+  color: var(--green-500);
   content: '';
   width: 11px;
   height: 11px;
@@ -416,9 +425,10 @@
 }
 
 .mk-tabs--center .mk-tab[aria-selected='true'] {
-  background: var(--white);
-  border-color: var(--mk-forest, #2c5530);
-  color: var(--mk-forest, #2c5530);
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: var(--white);
+  font-weight: 600;
 }
 .mk-section {
   margin-top: 64px;
@@ -3395,7 +3405,7 @@
   padding: 0 32px;
   border-radius: 6px;
   overflow: hidden;
-  background: #f5f5f3;
+  background: var(--green-50);
   color: var(--mk-ink);
   text-decoration: none;
 }
@@ -3432,7 +3442,7 @@
 }
 
 .mk-duo__card--dark {
-  background: #f5f5f3;
+  background: var(--green-50);
 }
 
 
@@ -3447,7 +3457,7 @@
 
 
 .mk-duo__card--light {
-  background: #f5f5f3;
+  background: var(--green-100);
 }
 
 
