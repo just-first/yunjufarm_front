@@ -1,3 +1,32 @@
+/* 본문 글꼴: 나눔스퀘어라운드(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 300;
+  font-display: swap;
+  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff) format('woff');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff) format('woff');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff) format('woff');
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  font-weight: 800;
+  font-display: swap;
+  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff) format('woff');
+}
+
 /* 제목 글꼴: 마루부리(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
 @font-face {
   font-family: 'MaruBuri';
@@ -46,14 +75,19 @@
   --shadow-lg: 0 14px 40px rgba(31, 58, 40, 0.16);
   --header-h: 72px;
 
-  --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'MaruBuri', 'IBM Plex Sans KR', serif;
+  --font-body: 'NanumSquareRound', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'MaruBuri', 'NanumSquareRound', serif;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* 기본 글자 크기: 브라우저 기본(16px)보다 2pt가량 크게. rem으로 적은 글자 크기가 모두 함께 커집니다. */
+html {
+  font-size: 115%;
 }
 
 body {
@@ -672,6 +706,7 @@ img {
 
 /* ---------- 검색창 (상단바 · 상품 목록) ---------- */
 .search {
+  min-width: 0;
   display: flex;
   align-items: center;
   height: 44px;
@@ -684,6 +719,7 @@ img {
 .search input {
   flex: 1;
   min-width: 0;
+  width: 100%; /* 입력칸 기본 너비(글자 수 기준)가 커져도 검색창 밖으로 밀어내지 않게 */
   border: none;
   outline: none;
   background: transparent;
