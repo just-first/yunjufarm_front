@@ -18,8 +18,6 @@ export default async function PeoplePage() {
   return (
     <>
       <PageHero
-        image="/images/harvest.jpg"
-        eyebrow="People"
         title="함께하는 사람들"
         description="윤주 로컬마켓에 직접 상품을 올리는 천안 지역 생산자들입니다. 정직한 땀방울이 식탁 위의 건강이 됩니다."
       />
@@ -35,7 +33,7 @@ export default async function PeoplePage() {
                 <div className="farmer-card__body">
                   <p className="farmer-card__region">{[f.region, f.years && `농사 ${f.years}년차`].filter(Boolean).join(' · ')}</p>
                   <h3>
-                    <Link href={`/people/${f.id}`}>{f.name} 상점 →</Link>
+                    <Link href={`/people/${f.id}`}>{f.name} 상점</Link>
                   </h3>
                   {f.quote && <p className="farmer-card__quote">“{f.quote}”</p>}
                   <div className="farmer-card__crops">

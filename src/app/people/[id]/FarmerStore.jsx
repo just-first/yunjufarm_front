@@ -106,7 +106,7 @@ export default function FarmerStore({ farmer, items }) {
             (items.length > 0 ? (
               <div className="mk-grid">
                 {items.map(({ product, soldOut }) => (
-                  <MarketCard key={product.id} product={product} badge={product.unit} soldOut={soldOut} />
+                  <MarketCard key={product.id} product={product} soldOut={soldOut} />
                 ))}
               </div>
             ) : (

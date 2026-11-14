@@ -43,7 +43,7 @@ export default function WishTab() {
   return (
     <div className="mk-grid">
       {shown.map((p) => (
-        <MarketCard key={p.id} product={p} farmer={p.farmer} badge={p.origin} soldOut={p.soldOut} />
+        <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
       ))}
     </div>
   )

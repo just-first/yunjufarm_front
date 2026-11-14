@@ -39,15 +39,12 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
-        image="/images/greenhouse.jpg"
-        eyebrow="About Yunju"
         title="기업 소개"
         description="충남지역에서 재배된 친환경 농산물을 가공·유통·판매하며, 소비자에게 정직하게 전달하는 로컬푸드 전문기업입니다."
       />
 
       <section className="section">
         <div className="container intro">
-          <p className="eyebrow">{company.name}</p>
           <h2>소비자에게 정직하게 전달하는 로컬푸드 전문기업</h2>
           <p className="lead">
             윤주는 충남의 땅에서 자란 농산물을 가장 가까운 식탁으로 전합니다. 좋은 먹거리는 좋은 농부에게서
@@ -58,8 +55,7 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="container">
-          <div className="section__head" style={{ textAlign: 'center' }}>
-            <p className="eyebrow">Core Values</p>
+          <div className="section__head section__head--center">
             <h2>윤주가 지키는 7가지 약속</h2>
           </div>
           <ValueWheel />
@@ -85,8 +81,7 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="container">
-          <div className="section__head">
-            <p className="eyebrow">Business</p>
+          <div className="section__head section__head--center">
             <h2>사업 분야</h2>
           </div>
           <div className="biz-grid">
@@ -105,8 +100,7 @@ export default function AboutPage() {
 
       <section className="section section--tint">
         <div className="container">
-          <div className="section__head">
-            <p className="eyebrow">Company</p>
+          <div className="section__head section__head--center">
             <h2>회사 정보 · 오시는 길</h2>
           </div>
           <div className="info-card">

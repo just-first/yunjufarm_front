@@ -47,6 +47,7 @@ export const FEATURE_MODELS = {
   copy: 'smart', // 상품 소개 문구 (src/lib/ai/productCopy.js)
   label: 'smart', // 표시사항 사진 읽기 (src/lib/ai/labelReader.js)
   recipe: 'smart', // 레시피 쓰기 (src/lib/ai/recipeWriter.js)
+  season: 'fast', // 상품 저장 때 비어 있는 제철 채우기 (src/lib/ai/seasonGuess.js) — 한 줄 답이라 싼 모델로
 }
 
 /**
