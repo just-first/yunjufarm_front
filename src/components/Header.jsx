@@ -47,7 +47,8 @@ const PRODUCT_MENU = [
 const CLOSE_DELAY = 150
 
 // 상품 세부 메뉴의 열림 상태. 마우스를 올리거나 키보드로 들어오면 열고, 벗어나거나 Esc·링크를 누르면 닫습니다.
-function useHoverMenu(pathname, itemRef, panelRef) {
+// itemRefs: 메뉴를 여는 칸들('카테고리', '전체 상품'). 이 칸들과 패널 사이를 오가는 동안은 닫지 않습니다.
+function useHoverMenu(pathname, itemRefs, panelRef) {
   const [open, setOpen] = useState(false)
   const [lastPath, setLastPath] = useState(pathname)
   const timer = useRef(null)
@@ -78,7 +79,7 @@ function useHoverMenu(pathname, itemRef, panelRef) {
   // 키보드로 메뉴와 패널 바깥으로 나가면 닫습니다.
   const blur = (e) => {
     const to = e.relatedTarget
-    if (!itemRef.current?.contains(to) && !panelRef.current?.contains(to)) hide()
+    if (!itemRefs.some((ref) => ref.current?.contains(to)) && !panelRef.current?.contains(to)) hide()
   }
   return { open, show, hide, blur, close: () => setOpen(false) }
 }
@@ -86,7 +87,7 @@ function useHoverMenu(pathname, itemRef, panelRef) {
 // 분류 메뉴 줄의 링크. 현재 페이지와 맞는 칸을 강조합니다.
 const NAV_LINKS = [
   // 농산물·선물세트·가공식품은 한 칸으로 합쳤습니다. 분류는 상품 목록의 칩과 '카테고리' 메뉴에서 고릅니다.
-  { href: '/products', label: '전체 상품', match: (p) => p.startsWith('/products') },
+  { href: '/products', label: '전체 상품', match: (p) => p.startsWith('/products'), menu: true },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
@@ -116,8 +117,16 @@ export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
   const productItemRef = useRef(null)
+  const productAllRef = useRef(null)
   const productPanelRef = useRef(null)
-  const productMenu = useHoverMenu(pathname, productItemRef, productPanelRef)
+  const productMenu = useHoverMenu(pathname, [productItemRef, productAllRef], productPanelRef)
+  // '전체 상품' 칸에도 '카테고리'와 같은 열기·닫기를 답니다.
+  const menuTrigger = {
+    onMouseEnter: productMenu.show,
+    onMouseLeave: productMenu.hide,
+    onFocus: productMenu.show,
+    onBlur: productMenu.blur,
+  }
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
 
@@ -232,8 +241,12 @@ export default function Header() {
 
           <ul className="nav">
             {NAV_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}>
+              <li key={l.href} {...(l.menu ? { ref: productAllRef, ...menuTrigger } : {})}>
+                <Link
+                  href={l.href}
+                  className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}
+                  {...(l.menu ? { 'aria-expanded': productMenu.open, 'aria-controls': 'product-menu' } : {})}
+                >
                   {l.label}
                 </Link>
               </li>

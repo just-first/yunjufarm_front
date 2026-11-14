@@ -834,6 +834,15 @@ img {
   border-left: 1px solid var(--line);
 }
 
+/* 첫 칸 글자는 '카테고리'·로고와 같은 왼쪽 선에, 마지막 칸은 오른쪽 끝 선에 맞춥니다. */
+.mega__col:first-child {
+  padding-left: 0;
+}
+
+.mega__col:last-child {
+  padding-right: 0;
+}
+
 .mega.is-open .mega__col {
   opacity: 1;
   transform: none;
