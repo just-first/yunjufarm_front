@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { company } from '@/data/company.js'
 import { useAuth } from '@/components/auth.js'
+import PhotoPicker from '@/components/PhotoPicker.jsx'
 import { MailIcon, PhoneIcon } from '@/components/Icons.jsx'
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH, SITE_CATEGORIES } from '@/lib/shop/inquiryOptions.js'
 
@@ -35,6 +36,7 @@ const toPost = (q) => ({
   author: '나',
   date: toDate(q.createdAt),
   content: q.body,
+  images: q.images ?? [],
   answers: q.answers,
   waiting: q.status === 'waiting',
 })
@@ -46,6 +48,8 @@ export default function SupportBoard({ notices = [], faqs = [], failed = false }
   const [openId, setOpenId] = useState(null)
   const [writing, setWriting] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
+  const [photos, setPhotos] = useState([])
+  const [uploading, setUploading] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
@@ -90,12 +94,13 @@ export default function SupportBoard({ notices = [], faqs = [], failed = false }
       const res = await fetch('/api/inquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'site', category: form.category, title: form.title, body: form.content }),
+        body: JSON.stringify({ kind: 'site', category: form.category, title: form.title, body: form.content, images: photos.map((p) => p.path) }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error ?? '문의를 남기지 못했어요.')
       await loadMine()
       setForm(EMPTY_FORM)
+      setPhotos([])
       setWriting(false)
       setCategory(QNA)
       setOpenId(data.id)
@@ -162,13 +167,17 @@ export default function SupportBoard({ notices = [], faqs = [], failed = false }
                   minLength={5}
                 />
               </label>
+              <div className="field">
+                <span>사진 (선택, 3장까지)</span>
+                <PhotoPicker kind="inquiry" value={photos} onChange={setPhotos} onBusy={setUploading} />
+              </div>
               {error && (
                 <p className="qna__error" role="alert">
                   {error}
                 </p>
               )}
               <p className="board-form__note">1:1 문의는 작성하신 분만 볼 수 있어요. 답변이 달리면 여기와 마이페이지 → 문의에서 확인할 수 있어요.</p>
-              <button type="submit" className="btn btn--primary" disabled={sending}>
+              <button type="submit" className="btn btn--primary" disabled={sending || uploading}>
                 {sending ? '등록 중…' : '등록하기'}
               </button>
             </form>
@@ -217,6 +226,15 @@ export default function SupportBoard({ notices = [], faqs = [], failed = false }
                 {openId === p.id && (
                   <div className="board__content">
                     {p.content}
+                    {p.images?.length > 0 && (
+                      <p className="photo-row">
+                        {p.images.map((src, i) => (
+                          <a key={src} href={src} target="_blank" rel="noreferrer">
+                            <img src={src} alt={`첨부 사진 ${i + 1}`} />
+                          </a>
+                        ))}
+                      </p>
+                    )}
                     {p.category === QNA &&
                       (p.answers.length === 0 ? (
                         <p className="board__answer board__answer--waiting">답변을 준비하고 있어요. 조금만 기다려 주세요.</p>

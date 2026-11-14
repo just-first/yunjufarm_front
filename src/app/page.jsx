@@ -43,9 +43,9 @@ const INTRO_SLIDES = [
   {
     key: 'intro-orchard',
     photo: '/images/hero-apple.jpg',
-    light: '천안 농부가 오늘 딴',
-    bold: '그대로 보내요',
-    desc: '생산자가 직접 올린 상품을 산지·수확 시기와 함께 확인하세요.',
+    light: '천안 농부가',
+    bold: '오늘 딴 배',
+    desc: '산지에서 바로, 수확한 그대로. 누가 어디서 길렀는지까지 한눈에.',
     link: { href: '/products', label: '상품 보러 가기' },
   },
   {
@@ -132,7 +132,7 @@ export default async function HomePage() {
       <section id="season" className="mk-section mk-wrap">
         <HomeProductTabs
           title="지금 판매 중인 상품"
-          desc={seasonal.length ? `${month}월에 거두는 제철 상품부터 보여 드려요` : '천안 생산자가 직접 올린 상품'}
+          desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
           tabs={productTabs}
         />
       </section>
@@ -143,7 +143,7 @@ export default async function HomePage() {
           <h2>
             <Link href="/products?category=base">가공식품</Link>
           </h2>
-          <p>카페·음료용 농축액과 과일즙. 대량 구매는 고객센터로 문의해 주세요.</p>
+          <p>천안 과일로 만든 농축액·과일즙</p>
         </div>
         <div className="mk-grid mk-grid--home">
           {processed.slice(0, MAX_CARDS).map((p) => (
@@ -159,7 +159,7 @@ export default async function HomePage() {
           <div className="mk-farmers__intro">
             <p className="mk-farmers__eyebrow">생산자 {farmers.length}곳</p>
             <h2>천안의 농부들</h2>
-            <p>상점마다 농부가 직접 쓴 이야기와 상품이 있어요. 누가 어디서 길렀는지 보고 고르세요.</p>
+            <p>농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
             <Link href="/people" className="mk-btn mk-btn--green">
               생산자 전체 보기
             </Link>
@@ -198,7 +198,7 @@ export default async function HomePage() {
             <Link href="/people" className="mk-duo__card mk-duo__card--dark">
               <span className="mk-duo__text">
                 <span className="mk-duo__label">{farmers.length > 0 ? `천안 생산자 ${farmers.length}곳` : '천안 생산자'}</span>
-                <strong>누가 길렀는지 보고 사세요</strong>
+                <strong>누가 길렀는지 보고 사는 장보기</strong>
                 <span className="mk-duo__desc">상점마다 농부가 쓴 이야기와 상품이 있어요.</span>
               </span>
               <img src={farmers.find((f) => f.image)?.image ?? '/images/harvest.jpg'} alt="" loading="lazy" />
@@ -208,7 +208,7 @@ export default async function HomePage() {
             <span className="mk-duo__text">
               <span className="mk-duo__label">생산자 입점</span>
               <strong>천안에서 농사짓고 계신가요?</strong>
-              <span className="mk-duo__desc">사진과 가격만 올리면 판매를 시작할 수 있어요.</span>
+              <span className="mk-duo__desc">사진과 가격만 올리면 바로 판매 시작</span>
             </span>
             <Link href="/seller-apply" className="mk-btn mk-btn--green">
               입점 신청하기

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/components/auth.js'
 import { openChat } from '@/components/chat.js'
 import MarketCard from '@/components/MarketCard.jsx'
 
@@ -9,8 +10,43 @@ const TABS = ['상품', '농장 이야기']
 
 export default function FarmerStore({ farmer, items }) {
   const [tab, setTab] = useState(TABS[0])
-  // 단골 맺기는 저장 기능이 붙기 전까지 이 화면 안에서만 유지됩니다.
+  // 단골 맺기는 로그인한 회원 계정에 저장됩니다. (/api/follows)
+  const { user, authReady, openModal } = useAuth()
   const [following, setFollowing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const userId = user?.id ?? null
+
+  useEffect(() => {
+    if (!authReady || !userId || !farmer.uuid) return
+    let alive = true
+    fetch(`/api/follows?farmer=${encodeURIComponent(farmer.uuid)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => alive && data && setFollowing(Boolean(data.following)))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [authReady, userId, farmer.uuid])
+
+  const toggleFollow = async () => {
+    if (!user) return openModal('login')
+    const next = !following
+    setFollowing(next)
+    setSaving(true)
+    try {
+      const res = await fetch('/api/follows', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ farmerId: farmer.uuid, on: next }),
+      })
+      if (!res.ok) throw new Error()
+    } catch {
+      setFollowing(!next)
+      window.alert('단골 맺기를 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="mk">
@@ -36,7 +72,8 @@ export default function FarmerStore({ farmer, items }) {
               type="button"
               className={`mk-btn ${following ? 'mk-btn--dark' : 'mk-btn--lime'}`}
               aria-pressed={following}
-              onClick={() => setFollowing(!following)}
+              disabled={saving}
+              onClick={toggleFollow}
             >
               {following ? '단골 농부 ✓' : '단골 맺기'}
             </button>

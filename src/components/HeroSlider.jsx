@@ -142,7 +142,7 @@ function Slide({ slide }) {
       <div className="mk-slide__text">
         <p className="mk-slide__tag">{pick ? '오늘의 추천 상품' : '오늘의 추천 레시피'}</p>
         <h2>{pick ? product.name : slide.dish}</h2>
-        <p>{pick ? product.summary : `제철 ${product.name}(으)로 만들어 보세요.`}</p>
+        <p>{pick ? product.summary : `재료는 제철 ${product.name}`}</p>
         <p className="mk-slide__meta">
           {pick ? (
             <>

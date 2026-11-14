@@ -207,31 +207,32 @@ export async function getAiUsage() {
 
 // 대시보드 통계: 매출은 실제 주문(orders.js getRevenueStats), 설문은 실제 응답입니다.
 export async function getSalesStats() {
-  const [revenue, survey] = await Promise.all([
+  const [revenue, surveys] = await Promise.all([
     getRevenueStats().catch((error) => {
       console.error('[admin] 매출 통계를 읽지 못했습니다', error.message)
       return null
     }),
-    getDashboardSurvey(),
+    getDashboardSurveys(),
   ])
   return {
     weekly: revenue?.weekly ?? [],
     bySeller: revenue?.bySeller ?? [],
     topProducts: revenue?.topProducts ?? [],
     thisMonth: revenue?.thisMonth ?? null,
-    survey,
+    surveys,
     failed: !revenue,
   }
 }
 
-// 대시보드 설문 응답: 진행 중인 설문 중 첫 번째의 실제 응답 수(DB). 없거나 못 읽으면 null.
-async function getDashboardSurvey() {
+// 대시보드 설문 응답: 진행 중인 설문 전부의 실제 응답 수(DB). 없거나 못 읽으면 빈 목록.
+async function getDashboardSurveys() {
   try {
-    const survey = (await listSurveys()).find((s) => s.active)
-    return survey ? { question: survey.question, type: survey.type, options: survey.options } : null
+    return (await listSurveys())
+      .filter((s) => s.active)
+      .map((s) => ({ id: s.id, question: s.question, type: s.type, options: s.options }))
   } catch (error) {
     console.error('[admin] 설문 응답을 읽지 못했습니다', error.message)
-    return null
+    return []
   }
 }
 

@@ -55,6 +55,15 @@ export default function InquiryTab() {
                 {open && (
                   <div className="mk-inquiries__detail">
                     <p className="mk-reviews__body">{q.body}</p>
+                    {q.images?.length > 0 && (
+                      <p className="photo-row">
+                        {q.images.map((src, i) => (
+                          <a key={src} href={src} target="_blank" rel="noreferrer">
+                            <img src={src} alt={`첨부 사진 ${i + 1}`} />
+                          </a>
+                        ))}
+                      </p>
+                    )}
                     {q.product && (
                       <Link href={`/products/${q.product.id}#qna`} className="mk-link-btn">
                         상품 페이지에서 보기

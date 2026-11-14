@@ -3592,3 +3592,64 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 휴대폰: 홈 분류 칸의 '보러 가기 →'가 두 줄로 꺾이지 않게 (PC는 그대로) */
+@media (max-width: 720px) {
+  .mk-cat__go {
+    white-space: nowrap;
+  }
+}
+
+/* 주문서 주소 찾기 레이어 (OrderForm.jsx) */
+.mk-postcode {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.mk-postcode__box {
+  width: min(520px, 100%);
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.mk-postcode__frame {
+  height: min(480px, 70vh);
+  margin-top: 8px;
+}
+
+/* 마이페이지 알림 (src/app/mypage/NoticeList.jsx) */
+.mk-my .mk-notice {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mk-notice__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mk-notice__item + .mk-notice__item {
+  padding-top: 12px;
+  border-top: 1px solid var(--mk-line);
+}
+
+.mk-notice__item p {
+  margin-top: 4px;
+  color: var(--mk-muted);
+}
+
+.mk-notice__actions {
+  display: flex;
+  gap: 8px;
+}

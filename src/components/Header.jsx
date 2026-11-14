@@ -184,9 +184,12 @@ export default function Header() {
                 </li>
               </>
             )}
-            <li>
-              <Link href="/orders">주문조회</Link>
-            </li>
+            {/* 주문조회는 마이페이지 주문 내역(/orders → /mypage)이라 로그인한 뒤에만 보입니다. (비회원 주문 없음) */}
+            {user && (
+              <li>
+                <Link href="/orders">주문조회</Link>
+              </li>
+            )}
             <li>
               <Link href="/support">고객센터</Link>
             </li>

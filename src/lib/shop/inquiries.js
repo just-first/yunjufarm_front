@@ -3,6 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { findSellerProduct } from '@/lib/catalog/sellerProducts.js'
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH, SITE_CATEGORIES } from './inquiryOptions.js'
 import { maskName, profileNames, sellerNames } from './names.js'
+import { cleanInquiryImages, signInquiryImages } from '@/lib/storage/userImages.js'
 
 // 문의(inquiries)와 답변(inquiry_messages).
 // - 상품 문의(scope 'seller'): 상품 상세 Q&A. 그 상품의 판매자가 답합니다. 비밀글은 쓴 사람만 봅니다.
@@ -11,7 +12,7 @@ import { maskName, profileNames, sellerNames } from './names.js'
 // 서버 키로 읽고 쓰므로 RLS("문의 작성"·"문의 메시지 작성")와 같은 조건을 여기서 확인합니다.
 
 
-const COLUMNS = 'id, scope, buyer_id, seller_id, category, title, body, status, created_at, product_id, order_id, is_secret'
+const COLUMNS = 'id, scope, buyer_id, seller_id, category, title, body, status, created_at, product_id, order_id, is_secret, images'
 const ROLE_LABEL = { seller: '판매자', admin: '윤주농장', buyer: '작성자' }
 
 const clean = (v, max) => String(v ?? '').trim().slice(0, max)
@@ -43,6 +44,12 @@ async function productsOf(rows) {
 }
 
 const answersOnly = (list) => (list ?? []).filter((m) => m.role !== 'buyer')
+
+/** 1:1 문의 첨부 사진(비공개 버킷 경로) → 행 id별 잠깐 쓰는 주소 목록 */
+async function photosOf(rows) {
+  const urls = await signInquiryImages(rows.flatMap((r) => r.images ?? []))
+  return (r) => (r.images ?? []).map((p) => urls.get(p)).filter(Boolean)
+}
 
 // ---- 손님 ----
 
@@ -105,18 +112,20 @@ export async function createProductInquiry(userId, { productId, body, secret }) 
   return { id: row.id }
 }
 
-/** 고객센터 1:1 문의 쓰기 (관리자가 답변) */
-export async function createSiteInquiry(userId, { category, title, body }) {
+/** 고객센터 1:1 문의 쓰기 (관리자가 답변). images: /api/uploads/images(kind=inquiry)로 올린 사진 경로 (최대 3장, 선택) */
+export async function createSiteInquiry(userId, { category, title, body, images }) {
   const subject = clean(title, MAX_TITLE_LENGTH)
   const text = clean(body, MAX_BODY_LENGTH)
   if (!SITE_CATEGORIES.includes(category)) return { error: '문의 종류를 골라 주세요.', status: 400 }
   if (!subject) return { error: '제목을 적어 주세요.', status: 400 }
   if (text.length < 5) return { error: '문의 내용을 5자 이상 적어 주세요.', status: 400 }
+  const photos = cleanInquiryImages(images, userId)
+  if (photos.error) return { error: photos.error, status: 400 }
 
   const row = must(
     await db()
       .from('inquiries')
-      .insert({ scope: 'site', buyer_id: userId, category, title: subject, body: text })
+      .insert({ scope: 'site', buyer_id: userId, category, title: subject, body: text, images: photos.images })
       .select('id')
       .single(),
   )
@@ -128,10 +137,11 @@ export async function listMyInquiries(userId) {
   const rows = must(
     await db().from('inquiries').select(COLUMNS).eq('buyer_id', userId).order('created_at', { ascending: false }).limit(100),
   )
-  const [products, sellers, messages] = await Promise.all([
+  const [products, sellers, messages, photos] = await Promise.all([
     productsOf(rows),
     sellerNames(rows.map((r) => r.seller_id)),
     messagesOf(rows.map((r) => r.id)),
+    photosOf(rows),
   ])
   return rows.map((r) => ({
     id: r.id,
@@ -139,6 +149,7 @@ export async function listMyInquiries(userId) {
     category: r.category,
     title: r.title,
     body: r.body,
+    images: photos(r),
     secret: r.is_secret,
     status: r.status,
     createdAt: r.created_at,
@@ -205,11 +216,12 @@ export async function listSellerInquiries(sellerId) {
 /** 관리자 문의 관리 화면 모양 (src/app/admin/(panel)/inquiries) */
 export async function listAdminInquiries() {
   const rows = must(await db().from('inquiries').select(COLUMNS).order('created_at', { ascending: false }).limit(500))
-  const [products, names, sellers, messages] = await Promise.all([
+  const [products, names, sellers, messages, photos] = await Promise.all([
     productsOf(rows),
     profileNames(rows.map((r) => r.buyer_id)),
     sellerNames(rows.map((r) => r.seller_id)),
     messagesOf(rows.map((r) => r.id)),
+    photosOf(rows),
   ])
   return rows.map((r) => {
     const last = answersOnly(messages.get(r.id)).at(-1)
@@ -226,6 +238,7 @@ export async function listAdminInquiries() {
       category: r.category ?? '기타',
       title: r.title,
       body: r.body,
+      images: photos(r),
       secret: r.is_secret,
       status: r.status,
       createdAt: r.created_at,

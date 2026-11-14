@@ -2906,6 +2906,29 @@ label.agree__row {
   border: 1px solid var(--line);
 }
 
+.review__photo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--line);
+}
+
+.review__more {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.review__more img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
 .review__photo svg {
   width: 20px;
   height: 20px;
@@ -4600,4 +4623,138 @@ label.agree__row {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* ---------- 휴대폰 보완 (반응형) ----------
+   PC 화면을 건드리지 않도록, 여기 규칙은 모두 720px 이하에서만 적용합니다. */
+@media (max-width: 720px) {
+  /* 분류 메뉴: '전체 상품'이 두 줄로 꺾이지 않게 하고, 나머지 메뉴는 옆으로 밀어서 봅니다.
+     오른쪽 끝을 흐리게 해 더 있다는 걸 알려 줍니다. */
+  .nav__all {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .header .nav {
+    flex: 1;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  /* 로그인하면 위쪽 띠 메뉴가 6개로 늘어 좁은 화면에서 줄이 꺾입니다.
+     로그인했을 때만 다른 곳에도 있는 '주문조회'(마이페이지 아이콘)·'고객센터'(분류 메뉴)를 숨기고,
+     이름이 길면 말줄임표로 줄입니다. 그래도 넘치면 옆으로 밀어서 봅니다. 로그인 전 화면은 그대로입니다. */
+  .header__top .header__wrap {
+    min-width: 0;
+  }
+
+  .util-links {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .util-links li {
+    flex-shrink: 0;
+  }
+
+  .util-links:has(.util-links__name) li:has(> a[href='/orders']),
+  .util-links:has(.util-links__name) li:has(> a[href='/support']) {
+    display: none;
+  }
+
+  .util-links li:has(> .util-links__name) {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .util-links__name {
+    display: inline-block;
+    max-width: 8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  /* 사진 출처: 긴 영문 제목이 화면 밖으로 나가지 않게 줄을 바꿉니다. */
+  .credits__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .credits__list li > div,
+  .credits__list a,
+  .credits__list p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 작은 휴대폰(400px 이하): 기업 소개 '7가지 약속' 칸이 화면 밖으로 나가지 않게 한 줄에 하나씩 */
+@media (max-width: 400px) {
+  .values__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 손님 사진 첨부 (src/components/PhotoPicker.jsx) · 첨부 사진 보기 */
+.mk-photos {
+  margin: 8px 0;
+}
+
+.mk-photos__list,
+.photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-photos__list li {
+  position: relative;
+}
+
+.mk-photos__list img,
+.mk-photos__add,
+.photo-row img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.mk-photos__list button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #333;
+  color: #fff;
+  font-size: 14px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.mk-photos__add {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  border: 1px dashed #bbb;
+  color: #777;
+  cursor: pointer;
+  font-size: 1.3rem;
+}
+
+.mk-photos__add small {
+  font-size: 0.7rem;
+}
+
+.photo-row {
+  margin-top: 8px;
 }

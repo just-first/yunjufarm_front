@@ -5,7 +5,7 @@ import { createReview, listMyReviews } from '@/lib/shop/reviews.js'
 // 구매 후기 (로그인한 구매자)
 //
 // GET  /api/reviews                                   → { writable: [쓸 수 있는 상품 줄], written: [내 후기] }
-// POST /api/reviews  { orderItemId, rating, body }    → { id }   받은 주문(배송 완료·구매 확정)의 상품에만
+// POST /api/reviews  { orderItemId, rating, body, images? }  → { id }   받은 주문(배송 완료·구매 확정)의 상품에만. images: 사진 주소 최대 3장
 
 const needLogin = () => Response.json({ error: '로그인이 필요해요.' }, { status: 401 })
 

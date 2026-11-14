@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import PhotoPicker from '@/components/PhotoPicker.jsx'
 
 // 마이페이지 → 구매 후기. 받은 주문(배송 완료·구매 확정)의 상품에 구매 후기를 쓰고, 쓴 구매 후기를 고칩니다. (/api/reviews)
 
@@ -110,6 +111,15 @@ export default function ReviewTab() {
                       {'☆'.repeat(5 - r.rating)}
                     </p>
                     <p className="mk-reviews__body">{r.body}</p>
+                    {r.images?.length > 0 && (
+                      <p className="photo-row">
+                        {r.images.map((src, i) => (
+                          <a key={src} href={src} target="_blank" rel="noreferrer">
+                            <img src={src} alt={`구매 후기 사진 ${i + 1}`} />
+                          </a>
+                        ))}
+                      </p>
+                    )}
                     {r.sellerReply && (
                       <div className="mk-reviews__reply">
                         <strong>판매자 답글</strong>
@@ -130,6 +140,8 @@ export default function ReviewTab() {
 function ReviewForm({ initial, onSubmit, onCancel }) {
   const [rating, setRating] = useState(initial?.rating ?? 5)
   const [body, setBody] = useState(initial?.body ?? '')
+  const [photos, setPhotos] = useState((initial?.images ?? []).map((url) => ({ url })))
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -142,7 +154,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
     setSending(true)
     setError('')
     try {
-      await onSubmit({ rating, body: body.trim() })
+      await onSubmit({ rating, body: body.trim(), images: photos.map((p) => p.url) })
     } catch (err) {
       setError(err.message)
       setSending(false)
@@ -169,6 +181,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
         placeholder="맛·신선도·포장은 어땠나요? 다른 분들께 도움이 되게 적어 주세요."
         onChange={(e) => setBody(e.target.value)}
       />
+      <PhotoPicker kind="review" value={photos} onChange={setPhotos} onBusy={setUploading} />
       {error && (
         <p className="mk-field__error" role="alert">
           {error}
@@ -178,7 +191,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
         <button type="button" className="mk-btn mk-btn--outline" onClick={onCancel}>
           취소
         </button>
-        <button type="submit" className="mk-btn mk-btn--green" disabled={sending}>
+        <button type="submit" className="mk-btn mk-btn--green" disabled={sending || uploading}>
           {sending ? '저장 중…' : initial ? '고친 구매 후기 저장' : '구매 후기 올리기'}
         </button>
       </div>

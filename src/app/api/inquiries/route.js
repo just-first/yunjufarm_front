@@ -8,7 +8,7 @@ import { createProductInquiry, createSiteInquiry, listMyInquiries, listProductIn
 // GET  /api/inquiries?product=slug   → { items }  상품 Q&A (누구나. 비밀글은 쓴 사람에게만 내용이 보임)
 // GET  /api/inquiries?mine=1         → { items }  내가 쓴 문의 (로그인)
 // POST /api/inquiries  { kind: 'product', productId, body, secret }         상품 문의 → 판매자
-//                      { kind: 'site', category, title, body }              1:1 문의 → 관리자
+//                      { kind: 'site', category, title, body, images? }     1:1 문의 → 관리자 (images: 사진 경로 최대 3장)
 //   응답: { id }
 
 const needLogin = () => Response.json({ error: '로그인이 필요해요.' }, { status: 401 })

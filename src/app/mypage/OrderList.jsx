@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CANCELABLE, RETURNABLE } from '@/components/orders.js'
+import { CANCELABLE, CONFIRMABLE, RETURNABLE } from '@/components/orders.js'
 import { formatPrice } from '@/data/products.js'
 
 const REASONS = {
@@ -17,7 +17,8 @@ const formatDate = (iso) => {
 
 // 마이페이지의 주문 목록. 주문 내역 탭과 취소/반품 탭이 같이 씁니다.
 // onClaim(order, kind, reason)이 있으면 주문마다 취소·반품 버튼을 보여줍니다.
-export default function OrderList({ orders, onClaim, empty }) {
+// onConfirm(order)이 있으면 배송 완료 주문에 [구매 확정] 버튼을 보여줍니다.
+export default function OrderList({ orders, onClaim, onConfirm, empty }) {
   // 지금 사유를 고르고 있는 주문 { id, kind }
   const [open, setOpen] = useState(null)
   const [reason, setReason] = useState('')
@@ -57,6 +58,27 @@ export default function OrderList({ orders, onClaim, empty }) {
             <div className="mk-orders__foot">
               <span>{formatPrice(o.total)}</span>
               <span className="mk-orders__actions">
+                {onConfirm && o.status === CONFIRMABLE && !editing && (
+                  <button
+                    type="button"
+                    className="mk-btn mk-btn--dark mk-btn--sm"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!window.confirm('구매를 확정할까요? 확정한 뒤에는 반품을 신청할 수 없어요.')) return
+                      setBusy(true)
+                      setError('')
+                      try {
+                        await onConfirm(o)
+                      } catch (err) {
+                        setError(err.message)
+                      } finally {
+                        setBusy(false)
+                      }
+                    }}
+                  >
+                    구매 확정
+                  </button>
+                )}
                 {onClaim && kind && !editing && (
                   <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => start(o.id, kind)}>
                     {kind === 'cancel' ? '주문 취소' : '반품 신청'}
@@ -67,6 +89,7 @@ export default function OrderList({ orders, onClaim, empty }) {
                 </Link>
               </span>
             </div>
+            {error && !editing && <p className="mk-field__error" role="alert">{error}</p>}
 
             {editing && (
               <form
