@@ -840,31 +840,12 @@ img {
   transition: opacity 0.4s ease calc(0.08s + var(--i) * 0.06s), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) calc(0.08s + var(--i) * 0.06s);
 }
 
-.mega__icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #f1f5ee;
-  color: var(--forest);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s, color 0.2s;
-}
 
-.mega__icon svg {
-  width: 26px;
-  height: 26px;
-}
 
-.mega__col:hover .mega__icon {
-  background: var(--forest);
-  color: var(--white);
-}
 
 .mega__title {
   align-self: stretch;
-  margin: 18px 0 14px;
+  margin: 0 0 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
   font-size: 1.15rem;
@@ -4358,15 +4339,7 @@ label.agree__row {
     border-left: none;
   }
 
-  .mega__icon {
-    width: 44px;
-    height: 44px;
-  }
 
-  .mega__icon svg {
-    width: 22px;
-    height: 22px;
-  }
 
   .hero::before {
     background: linear-gradient(180deg, rgba(20, 42, 27, 0.45), rgba(20, 42, 27, 0.8));
