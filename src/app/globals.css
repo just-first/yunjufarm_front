@@ -22,8 +22,9 @@
 
 :root {
   /* 초록 색감: 연한 바탕(50·100) → 선명한 잎(500) → 진한 브랜드(800) */
-  --green-50: #f2f7ee;
-  --green-100: #e4efdb;
+  --page-bg: #f8fbf3; /* 페이지 바탕: 아주 연한 연두 (흰색이 눈부시다는 의견) */
+  --green-50: #eef5e7;
+  --green-100: #e1edd6;
   --green-500: #5e9a3e;
   --green-800: #2c5530;
   --leaf: #a8c686;
@@ -57,7 +58,7 @@
 
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--page-bg);
   color: var(--ink);
   font-family: var(--font-body);
   line-height: 1.65;
@@ -251,7 +252,7 @@ img {
   position: sticky;
   top: calc(-1 * (var(--hd-top) + var(--hd-main)));
   z-index: 50;
-  background: var(--white);
+  background: var(--page-bg);
   box-shadow: 0 3px 4px rgba(0, 0, 0, 0.06);
 }
 
@@ -262,7 +263,7 @@ img {
 
 .header__top {
   height: var(--hd-top);
-  background: var(--white);
+  background: var(--page-bg);
   color: #333333;
   font-size: 0.8rem;
 }
@@ -817,7 +818,7 @@ img {
   left: 0;
   right: 0;
   z-index: 40;
-  background: var(--white);
+  background: var(--page-bg);
   border-top: 1px solid var(--line);
   box-shadow: 0 18px 36px rgba(31, 58, 40, 0.12);
   opacity: 0;
@@ -1342,7 +1343,7 @@ label.agree__row {
 /* ---------- 히어로 ---------- */
 .hero,
 .page-hero {
-  background: var(--white);
+  background: var(--page-bg);
 }
 
 .hero__bg {

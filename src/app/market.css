@@ -10,7 +10,7 @@
   --mk-red: #b42318;
   --mk-forest: #2c5530;
 
-  background: var(--white);
+  background: var(--page-bg);
   color: var(--mk-ink);
   padding-bottom: 80px;
 }
@@ -2962,7 +2962,7 @@
 /* 추천 상품·레시피 장: 밝은 바탕에 진한 글자 */
 .mk-home .mk-slide--pick,
 .mk-home .mk-slide--recipe {
-  background: #f7f7f5;
+  background: var(--green-50);
 }
 
 .mk-home .mk-slide--recipe {
