@@ -17,7 +17,8 @@ export default function MarketCard({ product, farmer, badge, soldOut = false, hr
       <Media href={href} className="mk-card__media" tabIndex={href ? -1 : undefined} aria-hidden={href ? true : undefined}>
         {product.image && <img src={product.image} alt="" loading="lazy" />}
         {label && <span className="mk-card__badge">{label}</span>}
-        {soldOut && <span className="mk-card__soldout">품절</span>}
+        {/* 품절은 사진을 흐리게만 하고, 글자는 아래 버튼에 한 번만 씁니다. */}
+        {soldOut && <span className="mk-card__soldout" aria-hidden="true" />}
       </Media>
       {/* 링크 안에 버튼을 넣을 수 없어서 사진 위에 따로 겹쳐 둡니다. 미리보기(href 없음)에는 달지 않습니다. */}
       {href && <WishButton productId={product.id} name={product.name} />}

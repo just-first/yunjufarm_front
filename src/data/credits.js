@@ -1,4 +1,4 @@
-// 사진은 Openverse에서 찾은 상업적 이용 가능 라이선스(CC0, Public Domain, CC BY) 이미지입니다.
+// 사진은 Openverse·Wikimedia Commons에서 찾은 상업적 이용 가능 라이선스(CC0, Public Domain, CC BY) 이미지입니다.
 // CC BY 사진은 저작자 표시가 필요하므로 /credits 페이지에 출처를 표기합니다.
 export const credits = [
   {"file": "potato.jpg", "title": "Potato Harvest", "creator": "krossbow", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0/", "source": "https://www.flickr.com/photos/13194817@N00/52672609740"},
@@ -20,4 +20,7 @@ export const credits = [
   {"file": "farm-apple.jpg", "title": "Red Apple", "creator": "Tom Swinnen", "license": "CC0", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/", "source": "https://stocksnap.io/photo/red-apple-SINXBGG2ZV"},
   {"file": "farm-tomato.jpg", "title": "Blackberry Bog Farm", "creator": "NRCS Oregon", "license": "CC BY 2.0", "licenseUrl": "https://creativecommons.org/licenses/by/2.0/", "source": "https://www.flickr.com/photos/55204730@N08/52435807189"},
   {"file": "farm-perilla.jpg", "title": "Perilla frutescens crispa", "creator": "Jessica Precht", "license": "CC BY 4.0", "licenseUrl": "http://creativecommons.org/licenses/by/4.0/", "source": "https://www.inaturalist.org/photos/300505859"},
+  {"file": "hero-apple.jpg", "title": "CSIRO ScienceImage 11262 Apples on tree", "creator": "Liese Coulter, CSIRO", "license": "CC BY 3.0", "licenseUrl": "https://creativecommons.org/licenses/by/3.0/", "source": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_11262_Apples_on_tree.jpg"},
+  {"file": "hero-farmer.jpg", "title": "“Back To Our Roots” In Michigan (20180403-OSEC-LSC-1747)", "creator": "USDAgov", "license": "Public domain", "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/", "source": "https://commons.wikimedia.org/wiki/File:%E2%80%9CBack_To_Our_Roots%E2%80%9D_In_Michigan_(20180403-OSEC-LSC-1747).jpg"},
+  {"file": "hero-strawberry.jpg", "title": "Lewis Taylor Farms seven months after Hurricane Michael (20190507-OSEC-LSC-0432)", "creator": "USDAgov", "license": "Public domain", "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/", "source": "https://commons.wikimedia.org/wiki/File:Lewis_Taylor_Farms_seven_months_after_Hurricane_Michael_(20190507-OSEC-LSC-0432).jpg"},
 ]

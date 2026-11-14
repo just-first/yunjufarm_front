@@ -24,10 +24,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ko">
       <head>
-        {/* 본문·제목 모두 Pretendard. 필요한 글자만 나눠 받습니다. */}
+        {/* 제목: Hahmlet(함렛), 본문: IBM Plex Sans KR. 둘 다 SIL OFL 1.1이라 상업적으로 써도 됩니다. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
+          href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@400;500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"
           rel="stylesheet"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
       <body>
