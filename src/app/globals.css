@@ -813,25 +813,25 @@ img {
 }
 
 .mega__icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
-  background: #8cc63f;
-  color: var(--white);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f1f5ee;
+  color: var(--forest);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease, background 0.25s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .mega__icon svg {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
 }
 
 .mega__col:hover .mega__icon {
-  transform: translateY(-3px);
   background: var(--forest);
+  color: var(--white);
 }
 
 .mega__title {
@@ -4274,7 +4274,6 @@ label.agree__row {
   .mega__icon {
     width: 44px;
     height: 44px;
-    border-radius: 6px;
   }
 
   .mega__icon svg {

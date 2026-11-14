@@ -16,7 +16,10 @@ import { UserIcon } from './Icons.jsx'
 const PRODUCT_MENU = [
   {
     title: '농산물',
-    icon: <path d="M20 4C11 4 5 9 5 16c0 1.5.4 2.8 1 4M20 4c1 9-3 15-10 15-1.5 0-2.8-.3-4-1M20 4 9 15" />,
+    icon: <>
+        <path d="M12 7.5c-1.6-1.2-4.6-1.4-6.3.6C3.9 10.2 4.4 14 6.3 17c1.3 2 2.9 3.4 4.4 3 .6-.2.9-.4 1.3-.4s.7.2 1.3.4c1.5.4 3.1-1 4.4-3 1.9-3 2.4-6.8.6-8.9-1.7-2-4.7-1.8-6.3-.6z" />
+        <path d="M12 7.5c0-2 .8-3.6 2.5-4.5M12 7.5C11 5.6 9.5 4.8 8 4.8c.2 1.8 1.6 2.7 4 2.7z" />
+      </>,
     links: [
       { href: '/products?category=produce', label: '농산물 전체' },
       { href: '/#season', label: '이달의 제철상품' },
@@ -24,12 +27,18 @@ const PRODUCT_MENU = [
   },
   {
     title: '선물세트',
-    icon: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7c2 0 5-.5 5-1.5S13.5 4 12 7" />,
+    icon: <>
+        <rect x="3.5" y="8" width="17" height="4" rx="1" />
+        <path d="M5 12v7.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V12M12 8v12.5M12 8c-1.2-2.6-4.8-3.6-5.4-1.6C6.1 8 8.8 8 12 8zm0 0c1.2-2.6 4.8-3.6 5.4-1.6.5 1.6-2.2 1.6-5.4 1.6z" />
+      </>,
     links: [{ href: '/products?category=set', label: '선물세트 전체' }],
   },
   {
     title: '가공식품',
-    icon: <path d="M9 3h6M10 3v3l-3 3v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9l-3-3V3M7 13h10" />,
+    icon: <>
+        <path d="M10 2.5h4M10.5 2.5v3.2c0 .5-.3 1-.7 1.3C8.1 8.2 7 9.9 7 12v7.5A2 2 0 0 0 9 21.5h6a2 2 0 0 0 2-2V12c0-2.1-1.1-3.8-2.8-5-.4-.3-.7-.8-.7-1.3V2.5" />
+        <path d="M7 13h10v5H7z" />
+      </>,
     links: [
       { href: '/products?category=base', label: '가공식품 전체' },
       { href: '/#processed', label: '과일 농축액 베이스' },
@@ -38,7 +47,10 @@ const PRODUCT_MENU = [
   },
   {
     title: '둘러보기',
-    icon: <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6M9 20h.01M18 20h.01" />,
+    icon: <>
+        <path d="M5 8h14l-1 12.5a1 1 0 0 1-1 .9H7a1 1 0 0 1-1-.9z" />
+        <path d="M9 10V6.5a3 3 0 0 1 6 0V10" />
+      </>,
     links: [
       { href: '/products', label: '전체 상품' },
       { href: '/people', label: '천안 농부 상점' },
@@ -262,7 +274,7 @@ export default function Header() {
           {PRODUCT_MENU.map((col, i) => (
             <li key={col.title} className="mega__col" style={{ '--i': i }}>
               <span className="mega__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   {col.icon}
                 </svg>
               </span>

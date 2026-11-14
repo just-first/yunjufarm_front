@@ -25,11 +25,39 @@ const CATEGORY_TILES = [
   { id: 'base', label: '가공식품' },
 ]
 
+// 큰 화면 소개 장. 장마다 다른 사진과 문구를 씁니다. (사진 출처: src/data/credits.js)
+const INTRO_SLIDES = [
+  {
+    key: 'intro-orchard',
+    photo: '/images/farm-apple.jpg',
+    light: '천안 농부가 오늘 딴',
+    bold: '그대로 보내요',
+    desc: '생산자가 직접 올린 상품을 산지·수확 시기와 함께 확인하세요.',
+    link: { href: '/products', label: '상품 보러 가기' },
+  },
+  {
+    key: 'intro-farmer',
+    photo: '/images/harvest.jpg',
+    light: '누가 길렀는지',
+    bold: '보고 고르세요',
+    desc: '상점마다 농부가 직접 쓴 이야기와 상품이 있어요.',
+    link: { href: '/people', label: '생산자 만나기' },
+  },
+  {
+    key: 'intro-season',
+    photo: '/images/farm-tomato.jpg',
+    light: '밭에서 막 거둔',
+    bold: '제철 농산물',
+    desc: '이달에 거두는 농산물을 먼저 모아 보여 드려요.',
+    link: { href: '/#season', label: '제철 상품 보기' },
+  },
+]
+
 // 큰 화면: 소개 / 관리자 메인 배너(순서대로) / 오늘의 추천 상품 / 오늘의 추천 레시피.
 // 추천 상품은 사진이 있는 판매 중 상품 중 제철 상품을 먼저, 날짜마다 돌아가며 고릅니다.
 // 레시피는 완성 사진이 있는 레시피 중 그 원물 상품이 판매 중인 것만 고릅니다. 없으면 그 장은 뺍니다.
 function heroSlides(products, recipes, banners, month) {
-  const slides = [{ kind: 'intro', key: 'intro' }]
+  const slides = INTRO_SLIDES.map((intro) => ({ kind: 'intro', key: intro.key, intro }))
   for (const banner of banners) slides.push({ kind: 'banner', key: `banner-${banner.id}`, banner })
   const day = todayIndex()
   const onSale = products.filter((p) => !p.soldOut && p.image)

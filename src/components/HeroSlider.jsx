@@ -34,7 +34,7 @@ export default function HeroSlider({ slides }) {
       {slides.map((s, i) => (
         <div
           key={s.key ?? s.kind}
-          className={`mk-slide mk-slide--${s.kind} ${i === index ? 'is-active' : ''}`}
+          className={`mk-slide mk-slide--${s.kind} ${s.kind === 'banner' ? '' : 'mk-slide--photo'} ${i === index ? 'is-active' : ''}`}
           role="group"
           aria-roledescription="slide"
           aria-label={`${i + 1} / ${slides.length}`}
@@ -45,30 +45,30 @@ export default function HeroSlider({ slides }) {
         </div>
       ))}
 
-      {/* 양옆 이전/다음 버튼은 마우스를 올리면 보입니다. */}
-      <button type="button" className="mk-slider__arrow mk-slider__arrow--prev" aria-label="이전 화면" onClick={() => go(index - 1)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m15 18-6-6 6-6" />
-        </svg>
-      </button>
-      <button type="button" className="mk-slider__arrow mk-slider__arrow--next" aria-label="다음 화면" onClick={() => go(index + 1)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="m9 18 6-6-6-6" />
-        </svg>
-      </button>
-
       {/* 오른쪽 아래: 멈춤 버튼 · 쪽수 */}
       <div className="mk-slider__controls">
         <button type="button" className="mk-slider__pause" aria-label={paused ? '자동 넘김 다시 시작' : '자동 넘김 멈추기'} onClick={() => setPaused(!paused)}>
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
             {paused ? <path d="M8 5v14l11-7z" /> : <path d="M8 5h3v14H8zM13 5h3v14h-3z" />}
           </svg>
         </button>
-        <span className="mk-slider__count" aria-hidden="true">
-          <b>{index + 1}</b>
-          <i />
-          {slides.length}
-        </span>
+        <div className="mk-slider__pill">
+          <button type="button" aria-label="이전 화면" onClick={() => go(index - 1)}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <span className="mk-slider__count" aria-hidden="true">
+            <b>{index + 1}</b>
+            <i />
+            {slides.length}
+          </span>
+          <button type="button" aria-label="다음 화면" onClick={() => go(index + 1)}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
   )
@@ -109,25 +109,22 @@ function Slide({ slide }) {
     )
   }
 
-  // 소개 장: 화면 폭 전체 사진 위 왼쪽에 글. 사진 왼쪽을 밝게 덮어 글자가 읽히게 합니다.
+  // 소개 장: 화면 폭 전체 사진 위 왼쪽에 흰 글자. 사진 왼쪽만 살짝 어둡게 덮어 글자가 읽히게 합니다.
   if (slide.kind === 'intro') {
+    const { intro } = slide
     return (
       <>
-        <img className="mk-hero__video mk-intro__photo" src="/images/pear.jpg" alt="" />
+        <img className="mk-hero__video mk-intro__photo" src={intro.photo} alt="" />
         <div className="mk-intro">
           <h2>
-            <span className="mk-intro__light">천안 농부가 오늘 딴</span>
+            <span className="mk-intro__light">{intro.light}</span>
             <br />
-            그대로 보내요
+            {intro.bold}
           </h2>
-          <p>
-            생산자가 직접 올린 상품을
-            <br />
-            산지·수확 시기와 함께 확인하세요.
-          </p>
+          <p>{intro.desc}</p>
           <div className="mk-hero__actions">
-            <Link href="/products" className="mk-btn mk-btn--green">
-              상품 보러 가기
+            <Link href={intro.link.href} className="mk-btn mk-btn--white">
+              {intro.link.label}
             </Link>
           </div>
         </div>
@@ -135,51 +132,36 @@ function Slide({ slide }) {
     )
   }
 
+  // 오늘의 추천 상품·레시피 장: 소개 장과 같은 모양(사진 전체 + 왼쪽 흰 글자)
   const { product } = slide
+  const pick = slide.kind === 'pick'
+  const photo = slide.photo ?? product.image
   return (
-    <div className="mk-slide__split">
-      <div className="mk-slide__text">
-        <span className="mk-pill mk-pill--lime">{slide.kind === 'pick' ? '오늘의 추천 상품' : '오늘의 추천 레시피'}</span>
-        {slide.kind === 'pick' ? (
-          <>
-            <h2>{product.name}</h2>
-            <p>{product.summary}</p>
-            <p className="mk-slide__meta">
-              {slide.seller} · {slide.price} / {product.unit}
-            </p>
-            <div className="mk-hero__actions">
-              <Link href={`/products/${product.id}`} className="mk-btn mk-btn--lime">
-                상품 보러 가기
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2>{slide.dish}</h2>
-            <p>제철 {product.name}(으)로 만들어 보세요.</p>
-            <p className="mk-slide__meta">
-              재료 · {product.name} ({slide.seller})
-            </p>
-            <div className="mk-hero__actions">
-              <Link href={`/products/${product.id}`} className="mk-btn mk-btn--lime">
-                재료 담으러 가기
-              </Link>
-              <button type="button" className="mk-btn mk-btn--ghost" onClick={openChat}>
-                상추봇에게 레시피 묻기
-              </button>
-            </div>
-          </>
-        )}
+    <>
+      <img
+        className="mk-hero__video mk-intro__photo"
+        src={photo}
+        alt={slide.photo ? slide.dish : pick ? product.name : `${slide.dish} 재료 ${product.name}`}
+      />
+      <div className="mk-intro">
+        <p className="mk-intro__tag">{pick ? '오늘의 추천 상품' : '오늘의 추천 레시피'}</p>
+        <h2>
+          <span className="mk-intro__light">{pick ? slide.seller : `제철 ${product.name}(으)로`}</span>
+          <br />
+          {pick ? product.name : slide.dish}
+        </h2>
+        <p>{pick ? `${slide.price} / ${product.unit}` : `재료 · ${product.name} (${slide.seller})`}</p>
+        <div className="mk-hero__actions">
+          <Link href={`/products/${product.id}`} className="mk-btn mk-btn--white">
+            {pick ? '상품 보러 가기' : '재료 담으러 가기'}
+          </Link>
+          {!pick && (
+            <button type="button" className="mk-btn mk-btn--ghost" onClick={openChat}>
+              상추봇에게 레시피 묻기
+            </button>
+          )}
+        </div>
       </div>
-      {/* 사진이 잘리지 않게 전체를 보여주고, 남는 칸은 같은 사진을 흐리게 깔아 채웁니다. */}
-      <div className="mk-slide__media">
-        <img className="mk-slide__backdrop" src={slide.photo ?? product.image} alt="" aria-hidden="true" />
-        <img
-          className="mk-slide__photo"
-          src={slide.photo ?? product.image}
-          alt={slide.photo ? slide.dish : slide.kind === 'pick' ? product.name : `${slide.dish} 재료 ${product.name}`}
-        />
-      </div>
-    </div>
+    </>
   )
 }
