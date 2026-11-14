@@ -492,8 +492,8 @@ img {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 40px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -536,7 +536,7 @@ img {
   }
 
   .nav {
-    justify-content: flex-start;
+    gap: 16px;
   }
 }
 

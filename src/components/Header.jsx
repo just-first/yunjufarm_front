@@ -83,12 +83,10 @@ function useHoverMenu(pathname, itemRef, panelRef) {
   return { open, show, hide, blur, close: () => setOpen(false) }
 }
 
-// 분류 메뉴. 상품 분류는 상품 목록의 ?category= 탭으로 바로 엽니다.
-// (주소의 ?category=를 읽으려면 useSearchParams가 필요해 모든 페이지가 Suspense를 타야 하므로, 상품 분류는 강조하지 않습니다.)
+// 분류 메뉴 줄의 링크. 현재 페이지와 맞는 칸을 강조합니다.
 const NAV_LINKS = [
-  { href: '/products?category=produce', label: '농산물' },
-  { href: '/products?category=set', label: '선물세트' },
-  { href: '/products?category=base', label: '가공식품' },
+  // 농산물·선물세트·가공식품은 한 칸으로 합쳤습니다. 분류는 상품 목록의 칩과 '카테고리' 메뉴에서 고릅니다.
+  { href: '/products', label: '전체 상품', match: (p) => p.startsWith('/products') },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
