@@ -64,9 +64,10 @@ function heroSlides(products, recipes, banners, month) {
   const seasonal = onSale.filter((p) => inSeason(p, month))
   const picks = seasonal.length ? seasonal : onSale
 
+  // 오늘의 추천 상품은 첫 소개 장 바로 다음(두 번째)에 둡니다.
   if (picks.length) {
     const pick = picks[day % picks.length]
-    slides.push({ kind: 'pick', key: 'pick', product: pick, seller: pick.farmer.name, price: formatPrice(pick.price) })
+    slides.splice(1, 0, { kind: 'pick', key: 'pick', product: pick, seller: pick.farmer.name, price: formatPrice(pick.price) })
   }
 
   const pool = recipes

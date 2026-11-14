@@ -2,11 +2,11 @@
 .mk {
   --mk-lime: #8cc63f;
   --mk-ink: #1c2b1a;
-  --mk-green: #2f6b2a;
-  --mk-green-dark: #1c4a19;
+  --mk-green: #2c5530;
+  --mk-green-dark: #1f3d23;
   --mk-muted: #5b6657;
-  --mk-tint: #f3f8ea;
-  --mk-line: #e3e9da;
+  --mk-tint: #f7f7f5;
+  --mk-line: #e8e8e8;
   --mk-red: #b42318;
   --mk-forest: #2c5530;
 
@@ -182,6 +182,7 @@
 /* 슬라이드를 같은 칸에 겹쳐 쌓아서, 틀 높이가 가장 긴 슬라이드에 맞춰 늘어나게 합니다. (글자가 잘리지 않게) */
 .mk-slider {
   display: grid;
+  container-type: inline-size;
 }
 
 /* 슬라이드 전체 어둡게 덮는 효과는 소개 장에만 씁니다. */
@@ -248,10 +249,10 @@
 
 /* 상품 사진 대부분이 가로 3:2라서, 사진 칸을 글자 칸보다 넓게(2:3) 두어 사진이 작게 보이거나 위아래가 비지 않게 합니다. */
 .mk-slide__split {
-  width: 100%;
-  height: 100%;
+  flex: 1;
+  align-self: stretch;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .mk-slide__text {
@@ -2838,8 +2839,8 @@
    다른 mk- 화면(생산자 상점·센터)에 번지지 않게 .mk-home 아래에서만 바꿉니다.
    ========================================================= */
 .mk-home {
-  --mk-cream: #f7f3ea;
-  --mk-cream-line: #e9e2d2;
+  --mk-cream: #f7f7f5;
+  --mk-cream-line: #e8e8e8;
   --mk-forest: #2c5530;
   --mk-edge: max(16px, (100% - 1200px) / 2);
 }
@@ -2853,7 +2854,7 @@
 
 .mk-home .mk-btn--green:hover,
 .mk-home .mk-btn--lime:hover {
-  background: #22442a;
+  background: #1f3d23;
 }
 
 /* ---------- 큰 화면: 화면 폭 전체 ---------- */
@@ -2951,7 +2952,7 @@
 /* 추천 상품·레시피 장: 밝은 바탕에 진한 글자 */
 .mk-home .mk-slide--pick,
 .mk-home .mk-slide--recipe {
-  background: var(--mk-cream);
+  background: #f7f7f5;
 }
 
 .mk-home .mk-slide--recipe {
@@ -2959,16 +2960,43 @@
 }
 
 .mk-home .mk-slide__text {
-  padding-left: var(--mk-edge);
+  /* 글 왼쪽 끝을 다른 칸(로고·상품 목록)과 같은 선에 맞춥니다. cqw = 큰 화면 틀 폭 */
+  padding: 48px 48px 88px max(16px, calc((100cqw - 1200px) / 2));
+  gap: 12px;
   color: var(--mk-ink);
 }
 
 .mk-home .mk-slide__text h2 {
+  font-size: clamp(2rem, 3.4vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--mk-ink);
 }
 
 .mk-home .mk-slide__text p {
-  color: #4a5a44;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: #666666;
+}
+
+.mk-home .mk-slide__tag {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mk-forest, #2c5530);
+}
+
+.mk-home .mk-slide__meta {
+  font-size: 0.95rem;
+  opacity: 1;
+}
+
+.mk-home .mk-slide__meta strong {
+  font-size: 1.15rem;
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slide__text .mk-hero__actions {
+  margin-top: 8px;
 }
 
 .mk-home .mk-slide__text .mk-pill--lime {
@@ -3492,7 +3520,7 @@
   }
 
   .mk-home .mk-slide__text {
-    padding-left: 24px;
+    padding: 28px 24px 76px;
   }
 
   .mk-home .mk-slide__text h2,

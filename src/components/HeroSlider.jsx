@@ -34,7 +34,7 @@ export default function HeroSlider({ slides }) {
       {slides.map((s, i) => (
         <div
           key={s.key ?? s.kind}
-          className={`mk-slide mk-slide--${s.kind} ${s.kind === 'banner' ? '' : 'mk-slide--photo'} ${i === index ? 'is-active' : ''}`}
+          className={`mk-slide mk-slide--${s.kind} ${s.kind === 'intro' ? 'mk-slide--photo' : ''} ${i === index ? 'is-active' : ''}`}
           role="group"
           aria-roledescription="slide"
           aria-label={`${i + 1} / ${slides.length}`}
@@ -132,36 +132,44 @@ function Slide({ slide }) {
     )
   }
 
-  // 오늘의 추천 상품·레시피 장: 소개 장과 같은 모양(사진 전체 + 왼쪽 흰 글자)
+  // 오늘의 추천 상품·레시피 장: 왼쪽 글, 오른쪽 상품 사진(잘리지 않게 전체, 남는 칸은 같은 사진을 흐리게)
   const { product } = slide
   const pick = slide.kind === 'pick'
   const photo = slide.photo ?? product.image
   return (
-    <>
-      <img
-        className="mk-hero__video mk-intro__photo"
-        src={photo}
-        alt={slide.photo ? slide.dish : pick ? product.name : `${slide.dish} 재료 ${product.name}`}
-      />
-      <div className="mk-intro">
-        <p className="mk-intro__tag">{pick ? '오늘의 추천 상품' : '오늘의 추천 레시피'}</p>
-        <h2>
-          <span className="mk-intro__light">{pick ? slide.seller : `제철 ${product.name}(으)로`}</span>
-          <br />
-          {pick ? product.name : slide.dish}
-        </h2>
-        <p>{pick ? `${slide.price} / ${product.unit}` : `재료 · ${product.name} (${slide.seller})`}</p>
+    <div className="mk-slide__split">
+      <div className="mk-slide__text">
+        <p className="mk-slide__tag">{pick ? '오늘의 추천 상품' : '오늘의 추천 레시피'}</p>
+        <h2>{pick ? product.name : slide.dish}</h2>
+        <p>{pick ? product.summary : `제철 ${product.name}(으)로 만들어 보세요.`}</p>
+        <p className="mk-slide__meta">
+          {pick ? (
+            <>
+              <strong>{slide.price}</strong> / {product.unit} · {slide.seller}
+            </>
+          ) : (
+            `재료 · ${product.name} (${slide.seller})`
+          )}
+        </p>
         <div className="mk-hero__actions">
-          <Link href={`/products/${product.id}`} className="mk-btn mk-btn--white">
+          <Link href={`/products/${product.id}`} className="mk-btn mk-btn--green">
             {pick ? '상품 보러 가기' : '재료 담으러 가기'}
           </Link>
           {!pick && (
-            <button type="button" className="mk-btn mk-btn--ghost" onClick={openChat}>
+            <button type="button" className="mk-btn mk-btn--outline" onClick={openChat}>
               상추봇에게 레시피 묻기
             </button>
           )}
         </div>
       </div>
-    </>
+      <div className="mk-slide__media">
+        <img className="mk-slide__backdrop" src={photo} alt="" aria-hidden="true" />
+        <img
+          className="mk-slide__photo"
+          src={photo}
+          alt={slide.photo ? slide.dish : pick ? product.name : `${slide.dish} 재료 ${product.name}`}
+        />
+      </div>
+    </div>
   )
 }
