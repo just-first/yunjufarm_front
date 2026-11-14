@@ -1,32 +1,3 @@
-/* 본문 글꼴: 나눔스퀘어라운드(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
-@font-face {
-  font-family: 'NanumSquareRound';
-  font-weight: 300;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'NanumSquareRound';
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'NanumSquareRound';
-  font-weight: 700;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'NanumSquareRound';
-  font-weight: 800;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff) format('woff');
-}
-
 /* 제목 글꼴: 마루부리(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
 @font-face {
   font-family: 'MaruBuri';
@@ -75,8 +46,8 @@
   --shadow-lg: 0 14px 40px rgba(31, 58, 40, 0.16);
   --header-h: 72px;
 
-  --font-body: 'NanumSquareRound', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'MaruBuri', 'NanumSquareRound', serif;
+  --font-body: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'MaruBuri', 'Pretendard Variable', Pretendard, serif;
 }
 
 *,

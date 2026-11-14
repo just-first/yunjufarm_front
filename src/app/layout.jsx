@@ -24,8 +24,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ko">
       <head>
-        {/* 제목: 마루부리, 본문: 나눔스퀘어라운드 — 둘 다 네이버 글꼴(SIL OFL 1.1, 상업적 사용 가능). @font-face는 globals.css */}
+        {/* 제목: 마루부리(@font-face는 globals.css), 본문: Pretendard — 둘 다 SIL OFL 1.1, 상업적 사용 가능 */}
         <link rel="preconnect" href="https://hangeul.pstatic.net" crossOrigin="" />
+        {/* Pretendard: 화면에 나오는 글자만 나눠 받는 가변 글꼴 */}
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
       </head>
       <body>
         <AuthProvider>
