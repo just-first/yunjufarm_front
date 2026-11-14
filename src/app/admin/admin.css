@@ -72,6 +72,8 @@
 }
 
 .admin-nav__link {
+  display: flex;
+  align-items: center;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   font-weight: 500;
@@ -169,6 +171,22 @@
   font-size: 0.7rem;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.7);
+}
+
+/* '문의 관리' 옆 답변 대기 숫자 */
+.admin-nav__badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 처리할 일 알림함 */
