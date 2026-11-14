@@ -874,39 +874,6 @@ img {
 
 
 
-/* '상품' 메뉴: 상단 메뉴 바로 아래 한 줄 탭. '상품' 글자 아래에서 시작합니다. (카테고리 칸 160px + 간격 40px + 글자 여백 8px) */
-.mega--tabs {
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
-}
-
-.mega__tabs {
-  width: min(1200px, 100% - 32px);
-  margin: 0 auto;
-  padding: 0 0 0 208px;
-  list-style: none;
-  display: flex;
-  gap: 32px;
-}
-
-.mega__tab {
-  display: flex;
-  align-items: center;
-  height: 52px;
-  font-size: 0.97rem;
-  color: #555555;
-}
-
-.mega__tab:hover {
-  color: var(--green-800);
-  font-weight: 600;
-}
-
-@media (max-width: 960px) {
-  .mega__tabs {
-    padding-left: 0;
-  }
-}
-
 .mega__title {
   align-self: stretch;
   margin: 0 0 14px;

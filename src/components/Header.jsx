@@ -43,13 +43,6 @@ const PRODUCT_MENU = [
   },
 ]
 
-// '상품'에 마우스를 올리면 그 아래로 펼쳐지는 분류 탭 (원래 상단 메뉴에 있던 세 칸)
-const PRODUCT_TABS = [
-  { href: '/products?category=produce', label: '농산물' },
-  { href: '/products?category=set', label: '선물세트' },
-  { href: '/products?category=base', label: '가공식품' },
-]
-
 // 마우스가 메뉴와 패널 사이를 지나가는 동안 닫히지 않게 잠깐 기다립니다.
 const CLOSE_DELAY = 150
 
@@ -93,8 +86,8 @@ function useHoverMenu(pathname, itemRefs, panelRef) {
 
 // 분류 메뉴 줄의 링크. 현재 페이지와 맞는 칸을 강조합니다.
 const NAV_LINKS = [
-  // 농산물·선물세트·가공식품은 '상품' 한 칸으로 합치고, 마우스를 올리면 아래에 탭으로 펼칩니다.
-  { href: '/products', label: '상품', match: (p) => p.startsWith('/products'), menu: true },
+  // 농산물·선물세트·가공식품은 '상품' 한 칸으로 합쳤습니다. 분류는 상품 목록의 칩과 '카테고리' 메뉴에서 고릅니다.
+  { href: '/products', label: '상품', match: (p) => p.startsWith('/products') },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
@@ -123,27 +116,16 @@ const MenuIcon = (props) => (
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
-  // '카테고리'(글자 목록)와 '상품'(분류 탭)은 서로 다른 메뉴입니다. 하나를 열면 다른 하나는 닫습니다.
+  // '카테고리'에 마우스를 올리거나 키보드로 들어오면 아래로 분류 메뉴를 펼칩니다.
   const productItemRef = useRef(null)
   const productPanelRef = useRef(null)
   const productMenu = useHoverMenu(pathname, [productItemRef], productPanelRef)
-  const allItemRef = useRef(null)
-  const allPanelRef = useRef(null)
-  const allMenu = useHoverMenu(pathname, [allItemRef], allPanelRef)
-  const triggers = (menu, other) => ({
-    onMouseEnter: () => {
-      other.close()
-      menu.show()
-    },
-    onMouseLeave: menu.hide,
-    onFocus: () => {
-      other.close()
-      menu.show()
-    },
-    onBlur: menu.blur,
-  })
-  const productTriggers = triggers(productMenu, allMenu)
-  const allTriggers = triggers(allMenu, productMenu)
+  const productTriggers = {
+    onMouseEnter: productMenu.show,
+    onMouseLeave: productMenu.hide,
+    onFocus: productMenu.show,
+    onBlur: productMenu.blur,
+  }
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
 
@@ -255,12 +237,8 @@ export default function Header() {
 
           <ul className="nav">
             {NAV_LINKS.map((l) => (
-              <li key={l.href} {...(l.menu ? { ref: allItemRef, ...allTriggers } : {})}>
-                <Link
-                  href={l.href}
-                  className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}
-                  {...(l.menu ? { 'aria-expanded': allMenu.open, 'aria-controls': 'all-products-menu' } : {})}
-                >
+              <li key={l.href}>
+                <Link href={l.href} className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}>
                   {l.label}
                 </Link>
               </li>
@@ -285,24 +263,6 @@ export default function Header() {
                   {l.label}
                 </Link>
               ))}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div
-        id="all-products-menu"
-        className={`mega mega--tabs ${allMenu.open ? 'is-open' : ''}`}
-        ref={allPanelRef}
-        {...allTriggers}
-        inert={!allMenu.open}
-      >
-        <ul className="mega__tabs">
-          {PRODUCT_TABS.map((t) => (
-            <li key={t.href}>
-              <Link href={t.href} className="mega__tab" onClick={allMenu.close}>
-                {t.label}
-              </Link>
             </li>
           ))}
         </ul>
