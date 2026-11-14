@@ -15,6 +15,7 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+import { INQUIRIES_CHANGED } from '../AdminNav.jsx'
 
 const TABS = [
   ['site', '사이트 문의'],
@@ -87,6 +88,8 @@ export default function InquiriesManager({ initialInquiries, dbError, initialSco
         answeredBy: q.scope === 'seller' ? '관리자 (판매자 대신)' : '관리자',
       }
       setInquiries((list) => list.map((item) => (item.id === q.id ? { ...item, ...patch } : item)))
+      // 사이드바 '문의 관리' 숫자를 바로 다시 세게 알립니다. (AdminNav.jsx)
+      window.dispatchEvent(new Event(INQUIRIES_CHANGED))
       setFlash(`"${q.title}" 문의에 답변을 등록했습니다.`)
       close()
     } catch (e) {
