@@ -12,30 +12,30 @@ export default function HomeProductTabs({ title, desc, tabs }) {
 
   return (
     <>
-      <div className="mk-head mk-head--tabs">
-        <div>
-          <h2>{title}</h2>
-          {desc && <p className="mk-head__desc">{desc}</p>}
-        </div>
-        {tabs.length > 1 && (
-          <div className="mk-tabs" role="tablist" aria-label="상품 분류">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`home-tab-${t.id}`}
-                aria-selected={t.id === current.id}
-                aria-controls="home-tabpanel"
-                className={`mk-tab ${t.id === current.id ? 'is-active' : ''}`}
-                onClick={() => setActive(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="mk-title">
+        <h2>
+          <Link href="/products">{title}</Link>
+        </h2>
+        {desc && <p>{desc}</p>}
       </div>
+      {tabs.length > 1 && (
+        <div className="mk-tabs mk-tabs--center" role="tablist" aria-label="상품 분류">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`home-tab-${t.id}`}
+              aria-selected={t.id === current.id}
+              aria-controls="home-tabpanel"
+              className={`mk-tab ${t.id === current.id ? 'is-active' : ''}`}
+              onClick={() => setActive(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       {current ? (
         <div id="home-tabpanel" role="tabpanel" aria-labelledby={`home-tab-${current.id}`} className="mk-grid mk-grid--home">
           {current.products.map((p) => (
@@ -47,7 +47,7 @@ export default function HomeProductTabs({ title, desc, tabs }) {
       )}
       <p className="mk-more-row">
         <Link href="/products" className="mk-more">
-          상품 전체 보기 →
+          상품 전체보기
         </Link>
       </p>
     </>

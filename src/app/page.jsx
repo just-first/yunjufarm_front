@@ -3,14 +3,11 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import { currentMonth, isInSeason, todayIndex } from '@/data/season.js'
 import { formatPrice } from '@/data/products.js'
-import { SHIPPING_RULES, hourLabel, shippingFeeLabel, weekdaysLabel } from '@/data/shipping.js'
 import HeroSlider from '@/components/HeroSlider.jsx'
 import HomeProductTabs from '@/components/HomeProductTabs.jsx'
 import MarketCard from '@/components/MarketCard.jsx'
-import { HandshakeIcon, SproutIcon, TruckIcon } from '@/components/Icons.jsx'
 import { listRecipesWithPhoto, listShowcaseFarmers, listStoreProducts } from '@/lib/catalog/storefront.js'
 import { listHomeBanners, listHomeSections } from '@/lib/content/home.js'
-import { getShippingDefaults } from '@/lib/settings/site.js'
 import './market.css'
 
 // 메인 화면. 상품·농가·레시피는 모두 DB 값입니다. (src/lib/catalog/storefront.js)
@@ -21,11 +18,11 @@ import './market.css'
 const MAX_CARDS = 8
 const inSeason = (p, month) => isInSeason({ season: p.season ?? '' }, month)
 
-// 분류 바로가기 칸. 사진은 그 분류의 판매 중 상품 사진을 쓰고, 없으면 기본 사진을 씁니다.
+// 상품 탭에 쓰는 분류
 const CATEGORY_TILES = [
-  { id: 'produce', label: '농산물', desc: '밭에서 거둔 그대로', fallback: '/images/market.jpg' },
-  { id: 'set', label: '선물세트', desc: '한 상자에 골라 담은', fallback: '/images/pear.jpg' },
-  { id: 'base', label: '가공식품', desc: '즙·농축액으로 만든', fallback: '/images/juice-pear.jpg' },
+  { id: 'produce', label: '농산물' },
+  { id: 'set', label: '선물세트' },
+  { id: 'base', label: '가공식품' },
 ]
 
 // 큰 화면: 소개 / 관리자 메인 배너(순서대로) / 오늘의 추천 상품 / 오늘의 추천 레시피.
@@ -54,38 +51,14 @@ function heroSlides(products, recipes, banners, month) {
   return slides
 }
 
-// 큰 화면 아래 안내 띠. 모두 관리자 설정값에서 만든 사실만 적습니다.
-function promises(rules) {
-  return [
-    {
-      Icon: TruckIcon,
-      title: `${hourLabel(rules.cutoffHour)} 전 주문은 그날 발송`,
-      desc: `${weekdaysLabel(rules.shipWeekdays)} 발송 · ${rules.transitDays === 1 ? '다음 날' : `${rules.transitDays}일 뒤`} 도착 예정`,
-    },
-    { Icon: HandshakeIcon, title: '생산자가 직접 보내요', desc: '천안 농가에서 포장해 바로 발송' },
-    { Icon: SproutIcon, title: '산지·수확 시기 표시', desc: '상품마다 생산자가 직접 적어요' },
-    { Icon: BoxIcon, title: shippingFeeLabel(rules), desc: '생산자마다 다를 수 있어요' },
-  ]
-}
-
-function BoxIcon(props) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-      <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" />
-      <path d="M3 7.5 12 12l9-4.5M12 12v9" />
-    </svg>
-  )
-}
-
 export default async function HomePage() {
   await connection()
   const month = currentMonth()
-  const [products, recipes, banners, sectionOrder, shipping] = await Promise.all([
+  const [products, recipes, banners, sectionOrder] = await Promise.all([
     listStoreProducts().catch(() => []),
     listRecipesWithPhoto().catch(() => []),
     listHomeBanners(),
     listHomeSections(),
-    getShippingDefaults().catch(() => SHIPPING_RULES),
   ])
   // 상품이 있는 농가만 소개합니다. 회사(윤주) 직영 상점은 '농부' 소개에서 뺍니다.
   const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !f.name.includes('윤주'))
@@ -106,10 +79,6 @@ export default async function HomePage() {
     .filter((t) => t.products.length > 0)
     .map((t) => ({ ...t, products: t.products.slice(0, MAX_CARDS) }))
 
-  const tiles = CATEGORY_TILES.map((c) => {
-    const list = byCategory(c.id)
-    return { ...c, count: list.length, image: list.find((p) => p.image && !p.soldOut)?.image ?? c.fallback }
-  })
   const giftImage = sets.find((p) => p.image)?.image
 
   // 관리자가 정한 순서대로, 노출을 켠 섹션만 보여 줍니다. 보여 줄 내용이 없는 섹션은 저절로 빠집니다.
@@ -118,21 +87,18 @@ export default async function HomePage() {
       <section id="season" className="mk-section mk-wrap">
         <HomeProductTabs
           title="지금 판매 중인 상품"
-          desc={seasonal.length ? `${month}월에 거두는 상품을 먼저 보여 드려요.` : '생산자가 직접 올린 상품이에요.'}
+          desc={seasonal.length ? `${month}월에 거두는 제철 상품부터 보여 드려요` : '천안 생산자가 직접 올린 상품'}
           tabs={productTabs}
         />
       </section>
     ),
     processed: processed.length > 0 ? (
       <section id="processed" className="mk-section mk-wrap">
-        <div className="mk-head">
-          <div>
-            <h2>가공식품</h2>
-            <p className="mk-head__desc">농축액·과일즙처럼 만들어서 파는 상품이에요.</p>
-          </div>
-          <Link href="/support" className="mk-more">
-            카페·대량 구매 문의 →
-          </Link>
+        <div className="mk-title">
+          <h2>
+            <Link href="/products?category=base">가공식품</Link>
+          </h2>
+          <p>카페·음료용 농축액과 과일즙. 대량 구매는 고객센터로 문의해 주세요.</p>
         </div>
         <div className="mk-grid mk-grid--home">
           {processed.slice(0, MAX_CARDS).map((p) => (
@@ -163,7 +129,6 @@ export default async function HomePage() {
                   )}
                   <strong className="mk-farmer__name">{f.name}</strong>
                   {f.quote && <span className="mk-farmer__quote">“{f.quote}”</span>}
-                  <span className="mk-farmer__go">상점 가기 →</span>
                 </span>
               </Link>
             ))}
@@ -180,7 +145,7 @@ export default async function HomePage() {
               <span className="mk-duo__text">
                 <span className="mk-duo__label">선물세트 {sets.length}종</span>
                 <strong>천안 농가 선물세트</strong>
-                <span className="mk-duo__link">선물세트 보기 →</span>
+                <span className="mk-duo__link">선물세트 보기</span>
               </span>
               <img src={giftImage ?? '/images/pear.jpg'} alt="" loading="lazy" />
             </Link>
@@ -189,7 +154,7 @@ export default async function HomePage() {
               <span className="mk-duo__text">
                 <span className="mk-duo__label">{farmers.length > 0 ? `천안 생산자 ${farmers.length}곳` : '천안 생산자'}</span>
                 <strong>누가 길렀는지 보고 사세요</strong>
-                <span className="mk-duo__link">생산자 소개 보기 →</span>
+                <span className="mk-duo__link">생산자 소개 보기</span>
               </span>
               <img src={farmers.find((f) => f.image)?.image ?? '/images/harvest.jpg'} alt="" loading="lazy" />
             </Link>
@@ -215,34 +180,6 @@ export default async function HomePage() {
         <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
         <HeroSlider slides={heroSlides(products, recipes, banners, month)} />
       </section>
-
-      <section className="mk-wrap" aria-label="배송 안내">
-        <ul className="mk-promise">
-          {promises(shipping).map(({ Icon, title, desc }) => (
-            <li key={title}>
-              <Icon className="mk-promise__icon" />
-              <span>
-                <strong>{title}</strong>
-                <small>{desc}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <nav className="mk-wrap mk-cats" aria-label="상품 분류 바로가기">
-        {tiles.map((t) => (
-          <Link key={t.id} href={`/products?category=${t.id}`} className={`mk-cat mk-cat--${t.id}`}>
-            <span className="mk-cat__text">
-              <small>{t.desc}</small>
-              <strong>{t.label}</strong>
-              <span className="mk-cat__count">{t.count > 0 ? `${t.count}개 판매 중` : '상품 준비 중'}</span>
-              <span className="mk-cat__go">보러 가기 →</span>
-            </span>
-            <img src={t.image} alt="" loading="lazy" />
-          </Link>
-        ))}
-      </nav>
 
       {sectionOrder.map((kind) => (
         <Fragment key={kind}>{sections[kind]}</Fragment>

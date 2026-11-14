@@ -45,35 +45,30 @@ export default function HeroSlider({ slides }) {
         </div>
       ))}
 
+      {/* 양옆 이전/다음 버튼은 마우스를 올리면 보입니다. */}
+      <button type="button" className="mk-slider__arrow mk-slider__arrow--prev" aria-label="이전 화면" onClick={() => go(index - 1)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <button type="button" className="mk-slider__arrow mk-slider__arrow--next" aria-label="다음 화면" onClick={() => go(index + 1)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
+
+      {/* 오른쪽 아래: 멈춤 버튼 · 쪽수 */}
       <div className="mk-slider__controls">
-        <span className="mk-slider__count" aria-hidden="true">
-          {String(index + 1).padStart(2, '0')} <span>/ {String(slides.length).padStart(2, '0')}</span>
-        </span>
-        <button type="button" aria-label="이전 화면" onClick={() => go(index - 1)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        {slides.map((s, i) => (
-          <button
-            key={s.key ?? s.kind}
-            type="button"
-            className={`mk-slider__dot ${i === index ? 'is-active' : ''}`}
-            aria-label={`${i + 1}번째 화면 보기`}
-            aria-current={i === index}
-            onClick={() => go(i)}
-          />
-        ))}
-        <button type="button" aria-label="다음 화면" onClick={() => go(index + 1)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-        <button type="button" aria-label={paused ? '자동 넘김 다시 시작' : '자동 넘김 멈추기'} onClick={() => setPaused(!paused)}>
+        <button type="button" className="mk-slider__pause" aria-label={paused ? '자동 넘김 다시 시작' : '자동 넘김 멈추기'} onClick={() => setPaused(!paused)}>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            {paused ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h4v14H7zM13 5h4v14h-4z" />}
+            {paused ? <path d="M8 5v14l11-7z" /> : <path d="M8 5h3v14H8zM13 5h3v14h-3z" />}
           </svg>
         </button>
+        <span className="mk-slider__count" aria-hidden="true">
+          <b>{index + 1}</b>
+          <i />
+          {slides.length}
+        </span>
       </div>
     </section>
   )
@@ -120,9 +115,8 @@ function Slide({ slide }) {
       <>
         <img className="mk-hero__video mk-intro__photo" src="/images/pear.jpg" alt="" />
         <div className="mk-intro">
-          <p className="mk-intro__eyebrow">천안 로컬푸드</p>
           <h2>
-            천안 농부가 <em>오늘 딴</em>
+            <span className="mk-intro__light">천안 농부가 오늘 딴</span>
             <br />
             그대로 보내요
           </h2>
@@ -134,7 +128,6 @@ function Slide({ slide }) {
           <div className="mk-hero__actions">
             <Link href="/products" className="mk-btn mk-btn--green">
               상품 보러 가기
-              <ArrowIcon />
             </Link>
           </div>
         </div>
@@ -188,13 +181,5 @@ function Slide({ slide }) {
         />
       </div>
     </div>
-  )
-}
-
-function ArrowIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
   )
 }

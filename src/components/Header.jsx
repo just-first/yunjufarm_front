@@ -171,13 +171,13 @@ export default function Header() {
             ) : (
               <>
                 <li>
-                  <button type="button" onClick={() => openModal('login')}>
-                    로그인
+                  <button type="button" onClick={() => openModal('signup')}>
+                    회원가입
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => openModal('signup')}>
-                    회원가입
+                  <button type="button" onClick={() => openModal('login')}>
+                    로그인
                   </button>
                 </li>
               </>
@@ -232,7 +232,7 @@ export default function Header() {
             {/* 마우스를 올리면 아래로 분류 메뉴가 펼쳐지고, 누르면 전체 상품 페이지로 갑니다. */}
             <Link href="/products" className="nav__all" aria-expanded={productMenu.open} aria-controls="product-menu">
               <MenuIcon />
-              전체 상품
+              카테고리
             </Link>
           </div>
 
