@@ -34,7 +34,7 @@ export default function HeroSlider({ slides }) {
       {slides.map((s, i) => (
         <div
           key={s.key ?? s.kind}
-          className={`mk-slide mk-slide--${s.kind} ${s.kind === 'intro' || s.kind === 'banner' ? 'mk-slide--photo' : ''} ${i === index ? 'is-active' : ''}`}
+          className={`mk-slide mk-slide--${s.kind} ${s.kind === 'banner' ? 'mk-slide--photo' : ''} ${i === index ? 'is-active' : ''}`}
           role="group"
           aria-roledescription="slide"
           aria-label={`${i + 1} / ${slides.length}`}
@@ -91,7 +91,7 @@ function BannerLink({ href, children }) {
 }
 
 function Slide({ slide }) {
-  // 관리자 메인 배너: 기본 소개 장과 같은 모양(사진 전체 + 왼쪽 흰 글자). 제목은 굵게, 부제목은 그 아래.
+  // 관리자 메인 배너: 사진 전체 + 왼쪽 흰 글자. 제목은 굵게, 부제목은 그 아래.
   if (slide.kind === 'banner') {
     const { banner } = slide
     return (
@@ -105,29 +105,6 @@ function Slide({ slide }) {
               <BannerLink href={banner.link}>자세히 보기</BannerLink>
             </div>
           )}
-        </div>
-      </>
-    )
-  }
-
-  // 소개 장: 화면 폭 전체 사진 위 왼쪽에 흰 글자. 사진 왼쪽만 살짝 어둡게 덮어 글자가 읽히게 합니다.
-  if (slide.kind === 'intro') {
-    const { intro } = slide
-    return (
-      <>
-        <img className="mk-hero__video mk-intro__photo" src={intro.photo} alt="" />
-        <div className="mk-intro">
-          <h2>
-            <span className="mk-intro__light">{intro.light}</span>
-            <br />
-            {intro.bold}
-          </h2>
-          <p>{intro.desc}</p>
-          <div className="mk-hero__actions">
-            <Link href={intro.link.href} className="mk-btn mk-btn--white">
-              {intro.link.label}
-            </Link>
-          </div>
         </div>
       </>
     )
