@@ -38,7 +38,6 @@ const PRODUCT_MENU = [
     links: [
       { href: '/products', label: '전체 상품' },
       { href: '/people', label: '천안 농부 상점' },
-      { href: '/cart', label: '장바구니' },
     ],
   },
 ]
