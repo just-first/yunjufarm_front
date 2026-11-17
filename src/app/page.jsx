@@ -223,7 +223,7 @@ export default async function HomePage() {
 
   return (
     <div className="mk mk-home">
-      <section className="mk-hero">
+      <section className="mk-hero mk-wrap">
         <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
         <HeroSlider slides={heroSlides(products, recipes, banners, month)} />
       </section>

@@ -2860,13 +2860,16 @@
 }
 
 /* ---------- 큰 화면: 화면 폭 전체 ---------- */
+/* 큰 화면은 아래 칸들(.mk-wrap, 최대 1200px)과 같은 폭으로, 모서리를 둥글게 둡니다. */
 .mk-home .mk-hero {
-  margin-top: 0;
+  margin-top: 24px;
 }
 
 .mk-home .mk-hero__frame {
+  /* 틀 안쪽 글·버튼의 좌우 여백 */
+  --mk-edge: 48px;
   min-height: 520px;
-  border-radius: 0;
+  border-radius: 8px;
   background: var(--mk-cream);
 }
 
@@ -2908,7 +2911,7 @@
 .mk-intro {
   position: relative;
   z-index: 1;
-  width: min(1200px, 100% - 32px);
+  width: calc(100% - 2 * var(--mk-edge));
   margin-inline: auto;
   padding: 40px 0 84px;
   display: flex;
@@ -2962,8 +2965,7 @@
 }
 
 .mk-home .mk-slide__text {
-  /* 글 왼쪽 끝을 다른 칸(로고·상품 목록)과 같은 선에 맞춥니다. cqw = 큰 화면 틀 폭 */
-  padding: 48px 48px 88px max(16px, calc((100cqw - 1200px) / 2));
+  padding: 48px var(--mk-edge) 88px;
   gap: 12px;
   color: var(--mk-ink);
 }
@@ -3502,6 +3504,14 @@
 
 /* ---------- 홈 · 휴대폰 ---------- */
 @media (max-width: 720px) {
+  .mk-home .mk-hero {
+    margin-top: 16px;
+  }
+
+  .mk-home .mk-hero__frame {
+    --mk-edge: 24px;
+  }
+
   .mk-home .mk-hero__frame,
   .mk-home .mk-slide {
     min-height: 400px;
