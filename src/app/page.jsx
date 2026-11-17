@@ -4,10 +4,11 @@ import { connection } from 'next/server'
 import { currentMonth, isInSeason, todayIndex } from '@/data/season.js'
 import { formatPrice } from '@/data/products.js'
 import HeroSlider from '@/components/HeroSlider.jsx'
+import HomePopup from '@/components/HomePopup.jsx'
 import HomeProductTabs from '@/components/HomeProductTabs.jsx'
 import MarketCard from '@/components/MarketCard.jsx'
 import { listRecipesWithPhoto, listShowcaseFarmers, listStoreProducts } from '@/lib/catalog/storefront.js'
-import { listHomeBanners, listHomeSections } from '@/lib/content/home.js'
+import { listHomeBanners, listHomePopups, listHomeSections } from '@/lib/content/home.js'
 import './market.css'
 
 // 메인 화면. 상품·농가·레시피는 모두 DB 값입니다. (src/lib/catalog/storefront.js)
@@ -98,11 +99,12 @@ function heroSlides(products, recipes, banners, month) {
 export default async function HomePage() {
   await connection()
   const month = currentMonth()
-  const [products, recipes, banners, sectionOrder] = await Promise.all([
+  const [products, recipes, banners, sectionOrder, popups] = await Promise.all([
     listStoreProducts().catch(() => []),
     listRecipesWithPhoto().catch(() => []),
     listHomeBanners(),
     listHomeSections(),
+    listHomePopups(),
   ])
   // 상품이 있는 농가만 소개합니다. 회사(윤주) 직영 상점은 '농부' 소개에서 뺍니다.
   const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !f.name.includes('윤주'))
@@ -229,6 +231,9 @@ export default async function HomePage() {
       {sectionOrder.map((kind) => (
         <Fragment key={kind}>{sections[kind]}</Fragment>
       ))}
+
+      {/* 관리자 → 콘텐츠 관리 → 팝업에서 켠 팝업 (없으면 아무것도 그리지 않음) */}
+      {popups.length > 0 && <HomePopup popups={popups} />}
     </div>
   )
 }

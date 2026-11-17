@@ -1,7 +1,7 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 
-// 관리자 콘텐츠 관리(메인 배너·메인 섹션·공지·FAQ·설문)를 읽고 씁니다.
+// 관리자 콘텐츠 관리(메인 배너·팝업·메인 섹션·공지·FAQ·설문)를 읽고 씁니다.
 // 화면에서 쓰는 이름(order·visible·image 등)과 DB 칸 이름이 달라 여기서 바꿔 줍니다.
 // 쓰기 함수는 { item } 또는 { error, status }를 돌려줍니다.
 
@@ -64,15 +64,65 @@ function bannerRow(body) {
   })
   if (error) return { error }
   if (!LINK.test(values.image_url) || !LINK.test(values.link)) return { error: '이미지·링크는 /로 시작하는 주소나 http(s) 주소로 넣어 주세요.' }
+  const period = periodRow(body)
+  if (period.error) return period
+  return { row: { ...values, subtitle: values.subtitle || null, ...period.row } }
+}
+
+// ---- 메인 팝업 (0030) ----
+
+const POPUP_COLUMNS = 'id, title, body, image_url, link, link_label, sort_order, active, starts_at, ends_at'
+
+const toPopup = (p) => ({
+  id: p.id,
+  title: p.title,
+  body: p.body ?? '',
+  image: p.image_url ?? '',
+  link: p.link ?? '',
+  linkLabel: p.link_label ?? '',
+  order: p.sort_order,
+  active: p.active,
+  startsAt: koreaDate(p.starts_at),
+  endsAt: koreaDate(p.ends_at),
+})
+
+// 제목만 꼭 넣습니다. 사진·본문·링크는 고르는 대로(사진만 있는 팝업, 글만 있는 팝업 모두 됩니다).
+function popupRow(body) {
+  const { error, values } = texts({
+    title: [body.title, '제목', { max: 60 }],
+    body: [body.body, '본문', { max: 500, required: false }],
+    image_url: [body.image, '이미지', { max: 500, required: false }],
+    link: [body.link, '링크', { max: 500, required: false }],
+    link_label: [body.linkLabel, '링크 버튼 글자', { max: 20, required: false }],
+  })
+  if (error) return { error }
+  if (!values.body && !values.image_url) return { error: '본문이나 사진 중 하나는 넣어 주세요.' }
+  if ((values.image_url && !LINK.test(values.image_url)) || (values.link && !LINK.test(values.link))) {
+    return { error: '이미지·링크는 /로 시작하는 주소나 http(s) 주소로 넣어 주세요.' }
+  }
+  if (values.link_label && !values.link) return { error: '링크 버튼 글자를 쓰려면 링크도 넣어 주세요.' }
+  const period = periodRow(body)
+  if (period.error) return period
+  return {
+    row: {
+      title: values.title,
+      body: values.body || null,
+      image_url: values.image_url || null,
+      link: values.link || null,
+      link_label: values.link_label || null,
+      ...period.row,
+    },
+  }
+}
+
+// 노출 기간(배너·팝업 공용). 한국 날짜 기준으로 시작일 0시부터 종료일 끝까지 보입니다.
+function periodRow(body) {
   const startsAt = body.startsAt || ''
   const endsAt = body.endsAt || ''
   if ((startsAt && !DATE.test(startsAt)) || (endsAt && !DATE.test(endsAt))) return { error: '노출 기간 형식이 잘못됐어요.' }
   if (startsAt && endsAt && startsAt > endsAt) return { error: '노출 시작일이 종료일보다 늦어요.' }
   return {
     row: {
-      ...values,
-      subtitle: values.subtitle || null,
-      // 한국 날짜 기준으로 시작일 0시부터 종료일 끝까지 보입니다.
       starts_at: startsAt ? `${startsAt}T00:00:00+09:00` : null,
       ends_at: endsAt ? `${endsAt}T23:59:59.999+09:00` : null,
     },
@@ -193,6 +243,7 @@ async function syncOptions(surveyId, options) {
 
 const KINDS = {
   banners: { table: 'banners', columns: BANNER_COLUMNS, toView: toBanner, toRow: bannerRow, toggle: (on) => ({ active: on }), ordered: true },
+  popups: { table: 'popups', columns: POPUP_COLUMNS, toView: toPopup, toRow: popupRow, toggle: (on) => ({ active: on }), ordered: true },
   sections: { table: 'home_sections', columns: SECTION_COLUMNS, toView: toSection, toggle: (on) => ({ active: on }), ordered: true },
   notices: {
     table: 'notices',
@@ -223,10 +274,19 @@ export async function listContent() {
     listKind('faqs'),
     listSurveys(),
   ])
-  return { banners, homeSections, notices, faqs, surveys }
+  // 팝업은 따로 읽습니다. 팝업 표(0030)를 아직 DB에 적용하지 않았어도 나머지 콘텐츠 관리는 열리게 합니다.
+  let popups = []
+  let popupsError = null
+  try {
+    popups = await listKind('popups')
+  } catch (error) {
+    console.error('[admin] 팝업을 읽지 못했습니다', error.message)
+    popupsError = error.message.replace(/^Supabase: /, '')
+  }
+  return { banners, popups, popupsError, homeSections, notices, faqs, surveys }
 }
 
-/** 새 항목. 배너·설문은 확인 전에 노출되지 않게 꺼진 상태로, 공지는 바로 게시합니다. */
+/** 새 항목. 배너·팝업·설문은 확인 전에 노출되지 않게 꺼진 상태로, 공지는 바로 게시합니다. */
 export async function createContent(kind, body = {}) {
   if (kind === 'surveys') {
     const input = surveyInput(body)
@@ -241,7 +301,7 @@ export async function createContent(kind, body = {}) {
   const { error, row } = k.toRow(body)
   if (error) return fail(error)
   if (k.ordered) row.sort_order = await nextOrder(k.table)
-  if (kind === 'banners') row.active = false
+  if (kind === 'banners' || kind === 'popups') row.active = false
   if (kind === 'notices') row.published_at = new Date().toISOString()
   return { item: k.toView(must(await db().from(k.table).insert(row).select(k.columns).single())) }
 }

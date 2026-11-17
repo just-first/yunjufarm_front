@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/admin/apiGuard.js'
 import { deleteContent, editContent, isContentKind, toggleContent } from '@/lib/admin/content.js'
 import { handle } from '@/lib/api/handle.js'
 
-// 관리자 → 콘텐츠 관리의 항목 하나. kind: banners | sections | notices | faqs | surveys
+// 관리자 → 콘텐츠 관리의 항목 하나. kind: banners | popups | sections | notices | faqs | surveys
 // PATCH  /api/admin/content/:kind/:id  { action: 'edit', ...내용 } | { action: 'toggle', on }  → { item }
 // DELETE /api/admin/content/:kind/:id                                                          → 204
 

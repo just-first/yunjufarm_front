@@ -166,3 +166,53 @@
 .content-upload__error {
   color: #b42318;
 }
+
+/* ---------- 팝업 (PopupsTab.jsx) ---------- */
+/* 팝업 사진은 배너보다 세로로 길어 목록 썸네일도 4:3으로 */
+.content-popup__thumb {
+  aspect-ratio: 4 / 3;
+}
+
+.content-popup__noimg {
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.content-popup__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.content-popup__empty {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* 손님 화면의 .popup(globals.css)을 그대로 쓰되, 서랍 안에 맞게 줄입니다. */
+.content-popup__preview {
+  width: min(320px, 100%);
+  max-height: none;
+  border: 1px solid var(--line);
+}
+
+.content-popup__preview .popup__foot span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.content-popup__preview .popup__foot span + span {
+  border-left: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--ink);
+}
