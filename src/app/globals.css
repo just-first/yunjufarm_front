@@ -4758,3 +4758,107 @@ label.agree__row {
 .photo-row {
   margin-top: 8px;
 }
+
+/* ---------- 메인 팝업 (src/components/HomePopup.jsx) ----------
+   사진(있으면) / 제목·본문·링크 / 아래 '오늘 하루 보지 않기 · 닫기' 두 칸. 여러 개면 하나씩 뜹니다. */
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(20, 30, 23, 0.55);
+}
+
+.popup {
+  width: min(400px, 100%);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.popup__image-link,
+.popup > .popup__image {
+  flex: none;
+  display: block;
+}
+
+.popup__image {
+  display: block;
+  width: 100%;
+  max-height: 56dvh;
+  object-fit: cover;
+}
+
+.popup__body {
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.popup__count {
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.popup h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.popup__text {
+  margin-top: 8px;
+  white-space: pre-line;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.popup__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--forest);
+  color: var(--white);
+  font-weight: 700;
+}
+
+.popup__link:hover {
+  background: var(--forest-dark);
+}
+
+.popup__foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
+}
+
+.popup__foot button {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.popup__foot button + button {
+  border-left: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.popup__foot button:hover {
+  background: var(--leaf-faint);
+}
