@@ -206,22 +206,7 @@
   visibility: visible;
 }
 
-.mk-slide--intro::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(20, 32, 18, 0.7) 0%, rgba(20, 32, 18, 0.3) 55%, rgba(20, 32, 18, 0) 100%);
-}
-
-.mk-slide--intro {
-  align-items: flex-end;
-}
-
-.mk-slide--intro .mk-hero__text {
-  padding-bottom: 88px;
-}
-
-/* 관리자 메인 배너: 사진 위에 제목·부제목. 글자가 읽히게 소개 장처럼 왼쪽을 어둡게 덮습니다. */
+/* 관리자 메인 배너: 사진 위에 제목·부제목. 글자가 읽히게 왼쪽을 어둡게 덮습니다. */
 .mk-slide--banner {
   align-items: flex-end;
   background: #2f3b2a;
@@ -2877,10 +2862,6 @@
   min-height: 520px;
 }
 
-.mk-home .mk-slide--intro {
-  align-items: center;
-}
-
 /* 사진 왼쪽을 밝게 덮어 진한 글자가 읽히게 합니다. */
 .mk-home .mk-slide--photo {
   align-items: center;
@@ -2893,14 +2874,7 @@
   pointer-events: none;
 }
 
-.mk-intro__tag {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.mk-home .mk-slide--photo::after,
-.mk-home .mk-slide--intro::after {
+.mk-home .mk-slide--photo::after {
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.38) 40%, rgba(0, 0, 0, 0) 70%);
 }
 
@@ -2920,12 +2894,6 @@
   gap: 14px;
 }
 
-.mk-intro__eyebrow {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #4a5a44;
-}
-
 .mk .mk-intro h2 {
   font-size: clamp(2rem, 3.6vw, 2.75rem);
   font-weight: 700;
@@ -2939,7 +2907,7 @@
   font-style: normal;
 }
 
-.mk-intro > p:not(.mk-intro__eyebrow) {
+.mk-intro > p {
   font-size: 1.08rem;
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.92);
@@ -3075,10 +3043,6 @@
 .mk-home .mk-slider__pill button {
   width: 28px;
   height: 28px;
-}
-
-.mk-intro__light {
-  font-weight: 300;
 }
 
 .mk-slider__count span {
@@ -3517,13 +3481,11 @@
     min-height: 400px;
   }
 
-  .mk-home .mk-slide--photo,
-  .mk-home .mk-slide--intro {
+  .mk-home .mk-slide--photo {
     align-items: flex-end;
   }
 
-  .mk-home .mk-slide--photo::after,
-  .mk-home .mk-slide--intro::after {
+  .mk-home .mk-slide--photo::after {
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.65) 100%);
   }
 
