@@ -39,48 +39,19 @@ const CATEGORY_TILES = [
   { id: 'base', label: '가공식품' },
 ]
 
-// 큰 화면 기본 소개 장. 관리자 메인 배너가 하나도 켜져 있지 않을 때만 씁니다. (사진 출처: src/data/credits.js)
-const INTRO_SLIDES = [
-  {
-    key: 'intro-orchard',
-    photo: '/images/hero-apple.jpg',
-    light: '천안 농부가',
-    bold: '오늘 딴 배',
-    desc: '산지에서 바로, 수확한 그대로. 누가 어디서 길렀는지까지 한눈에.',
-    link: { href: '/products', label: '상품 보러 가기' },
-  },
-  {
-    key: 'intro-farmer',
-    photo: '/images/hero-farmer.jpg',
-    light: '누가 길렀는지',
-    bold: '보고 고르세요',
-    desc: '상점마다 농부가 직접 쓴 이야기와 상품이 있어요.',
-    link: { href: '/people', label: '생산자 만나기' },
-  },
-  {
-    key: 'intro-season',
-    photo: '/images/hero-strawberry.jpg',
-    light: '밭에서 막 거둔',
-    bold: '제철 농산물',
-    desc: '이달에 거두는 농산물을 먼저 모아 보여 드려요.',
-    link: { href: '/#season', label: '제철 상품 보기' },
-  },
-]
-
-// 큰 화면: 관리자 메인 배너(없으면 기본 소개 장) / 오늘의 추천 상품 / 오늘의 추천 레시피.
+// 큰 화면: 관리자 메인 배너 / 오늘의 추천 상품 / 오늘의 추천 레시피. 모두 DB 값이고, 코드에 박아 둔 기본 장은 없습니다.
 // 추천 상품은 사진이 있는 판매 중 상품 중 제철 상품을 먼저, 날짜마다 돌아가며 고릅니다.
 // 레시피는 완성 사진이 있는 레시피 중 그 원물 상품이 판매 중인 것만 고릅니다. 없으면 그 장은 뺍니다.
+// 셋 다 없으면 큰 화면 자체를 그리지 않습니다.
 function heroSlides(products, recipes, banners, month) {
-  // 관리자가 노출을 켠 배너가 있으면 그 배너들이 맨 앞을 차지하고, 없으면 기본 소개 장 3장을 씁니다.
-  const slides = banners.length
-    ? banners.map((banner) => ({ kind: 'banner', key: `banner-${banner.id}`, banner }))
-    : INTRO_SLIDES.map((intro) => ({ kind: 'intro', key: intro.key, intro }))
+  // 관리자가 노출을 켠 배너가 맨 앞을 차지합니다.
+  const slides = banners.map((banner) => ({ kind: 'banner', key: `banner-${banner.id}`, banner }))
   const day = todayIndex()
   const onSale = products.filter((p) => !p.soldOut && p.image)
   const seasonal = onSale.filter((p) => inSeason(p, month))
   const picks = seasonal.length ? seasonal : onSale
 
-  // 오늘의 추천 상품은 첫 소개 장 바로 다음(두 번째)에 둡니다.
+  // 오늘의 추천 상품은 첫 배너 바로 다음(두 번째)에 둡니다. 배너가 없으면 맨 앞.
   if (picks.length) {
     const pick = picks[day % picks.length]
     slides.splice(1, 0, { kind: 'pick', key: 'pick', product: pick, seller: pick.farmer.name, price: formatPrice(pick.price) })
@@ -127,6 +98,7 @@ export default async function HomePage() {
     .map((t) => ({ ...t, products: t.products.slice(0, MAX_CARDS) }))
 
   const giftImage = sets.find((p) => p.image)?.image
+  const slides = heroSlides(products, recipes, banners, month)
 
   // 관리자가 정한 순서대로, 노출을 켠 섹션만 보여 줍니다. 보여 줄 내용이 없는 섹션은 저절로 빠집니다.
   const sections = {
@@ -223,10 +195,12 @@ export default async function HomePage() {
 
   return (
     <div className="mk mk-home">
-      <section className="mk-hero mk-wrap">
-        <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
-        <HeroSlider slides={heroSlides(products, recipes, banners, month)} />
-      </section>
+      <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
+      {slides.length > 0 && (
+        <section className="mk-hero mk-wrap">
+          <HeroSlider slides={slides} />
+        </section>
+      )}
 
       {sectionOrder.map((kind) => (
         <Fragment key={kind}>{sections[kind]}</Fragment>
