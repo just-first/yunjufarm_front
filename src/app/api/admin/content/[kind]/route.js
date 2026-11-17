@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/admin/apiGuard.js'
 import { createContent, isContentKind, reorderContent } from '@/lib/admin/content.js'
 import { handle } from '@/lib/api/handle.js'
 
-// 관리자 → 콘텐츠 관리. kind: banners | sections | notices | faqs | surveys
+// 관리자 → 콘텐츠 관리. kind: banners | popups | sections | notices | faqs | surveys
 // POST  /api/admin/content/:kind   새 항목 { ...내용 }          → { item }
 // PATCH /api/admin/content/:kind   순서 바꾸기 { ids: [...] }    → { items }
 
