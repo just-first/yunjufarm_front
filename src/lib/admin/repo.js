@@ -145,7 +145,7 @@ const toPolicyView = (doc, latest) => ({
 export async function getContent() {
   let policies = POLICY_DOCS.map((doc) => toPolicyView(doc, null))
   let policiesError = null
-  let content = { banners: [], homeSections: [], notices: [], faqs: [], surveys: [] }
+  let content = { banners: [], popups: [], popupsError: null, homeSections: [], notices: [], faqs: [], surveys: [] }
   let dbError = null
   const [policyResult, contentResult] = await Promise.allSettled([listLatestPolicies(), listContent()])
   if (policyResult.status === 'fulfilled') {
