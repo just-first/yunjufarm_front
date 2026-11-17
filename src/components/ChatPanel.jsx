@@ -159,7 +159,15 @@ export default function ChatPanel({ onClose }) {
     setBusy(true)
     try {
       const res = await fetch(`/api/chatbot/recipes?${new URLSearchParams({ q: value })}`)
-      const { matched = [], items = [] } = res.ok ? await res.json() : {}
+      const { matched = [], missing = [], items = [] } = res.ok ? await res.json() : {}
+      // 판매하지 않는 재료를 물었으면 다른 상품 레시피를 대신 보여 주지 않고 그렇다고 알려 줍니다.
+      if (missing.length) {
+        say({
+          from: 'bot',
+          text: `죄송해요, 지금은 ${missing.join(', ')}을(를) 판매하지 않아서 레시피를 보여 드릴 수 없어요.\n판매 중인 상품으로 만들 수 있는 요리가 궁금하면 '오늘 뭐 해먹지?'라고 물어봐 주세요.`,
+        })
+        return true
+      }
       if (!items.length) {
         // AI 답변 흐름이 질문을 다시 넣으므로 방금 넣은 질문은 뺍니다.
         setMessages((m) => m.slice(0, -1))
