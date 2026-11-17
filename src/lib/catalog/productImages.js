@@ -20,11 +20,24 @@ export const isProductImageUrl = (url) => typeof url === 'string' && url.startsW
  * @returns {Promise<{error: string} | {url: string}>}
  */
 export async function uploadProductImage(file, sellerId) {
+  return uploadToFolder(file, sellerId)
+}
+
+/**
+ * 관리자 → 콘텐츠 관리 → 메인 배너 사진. 같은 버킷의 banners/ 폴더에 올립니다.
+ * @param {File} file
+ * @returns {Promise<{error: string} | {url: string}>}
+ */
+export async function uploadBannerImage(file) {
+  return uploadToFolder(file, 'banners')
+}
+
+async function uploadToFolder(file, folder) {
   const ext = TYPES[file?.type]
   if (!ext) return { error: 'JPG·PNG·WEBP 사진만 올릴 수 있어요.' }
   if (file.size > MAX_BYTES) return { error: '사진이 너무 커요. 5MB 이하로 올려 주세요.' }
 
-  const path = `${sellerId}/${randomUUID()}.${ext}`
+  const path = `${folder}/${randomUUID()}.${ext}`
   must(
     await db()
       .storage.from(BUCKET)

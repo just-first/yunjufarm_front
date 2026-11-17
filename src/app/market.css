@@ -2,15 +2,15 @@
 .mk {
   --mk-lime: #8cc63f;
   --mk-ink: #1c2b1a;
-  --mk-green: #2f6b2a;
-  --mk-green-dark: #1c4a19;
+  --mk-green: #2c5530;
+  --mk-green-dark: #1f3d23;
   --mk-muted: #5b6657;
-  --mk-tint: #f3f8ea;
-  --mk-line: #e3e9da;
+  --mk-tint: #f7f7f5;
+  --mk-line: #e8e8e8;
   --mk-red: #b42318;
   --mk-forest: #2c5530;
 
-  background: var(--white);
+  background: var(--page-bg);
   color: var(--mk-ink);
   padding-bottom: 80px;
 }
@@ -18,9 +18,14 @@
 .mk h1,
 .mk h2,
 .mk h3 {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
   color: var(--mk-ink);
   letter-spacing: -0.02em;
+}
+
+/* 상품명 등 작은 제목은 본문 글꼴 */
+.mk h3 {
+  font-family: var(--font-body);
 }
 
 .mk-wrap {
@@ -35,7 +40,7 @@
   gap: 8px;
   min-height: 48px;
   padding: 0 24px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid transparent;
   font: inherit;
   font-weight: 700;
@@ -64,6 +69,15 @@
   background: rgba(255, 255, 255, 0.24);
 }
 
+.mk-btn--white {
+  background: var(--white);
+  color: var(--mk-ink);
+}
+
+.mk-btn--white:hover {
+  background: #f1f1f1;
+}
+
 .mk-btn--dark {
   background: var(--mk-ink);
   color: var(--white);
@@ -87,7 +101,7 @@
 .mk-pill {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.82rem;
   font-weight: 700;
   background: var(--white);
@@ -111,7 +125,7 @@
 .mk-hero__frame {
   position: relative;
   min-height: 440px;
-  border-radius: 24px;
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   align-items: flex-end;
@@ -168,6 +182,7 @@
 /* 슬라이드를 같은 칸에 겹쳐 쌓아서, 틀 높이가 가장 긴 슬라이드에 맞춰 늘어나게 합니다. (글자가 잘리지 않게) */
 .mk-slider {
   display: grid;
+  container-type: inline-size;
 }
 
 /* 슬라이드 전체 어둡게 덮는 효과는 소개 장에만 씁니다. */
@@ -234,10 +249,10 @@
 
 /* 상품 사진 대부분이 가로 3:2라서, 사진 칸을 글자 칸보다 넓게(2:3) 두어 사진이 작게 보이거나 위아래가 비지 않게 합니다. */
 .mk-slide__split {
-  width: 100%;
-  height: 100%;
+  flex: 1;
+  align-self: stretch;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .mk-slide__text {
@@ -299,7 +314,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.35);
 }
 
@@ -344,6 +359,69 @@
 }
 
 /* ---------- 섹션 제목 ---------- */
+/* 홈 섹션 제목: 가운데 큰 제목 + '›' + 회색 한 줄 설명 */
+.mk-title {
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+.mk .mk-title h2 {
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.mk-title h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mk-title h2 a::after {
+  color: var(--green-500);
+  content: '';
+  width: 11px;
+  height: 11px;
+  margin-left: 6px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.mk-title h2 a:hover {
+  color: var(--mk-forest, #2c5530);
+}
+
+.mk-title p {
+  margin-top: 10px;
+  font-size: 0.97rem;
+  line-height: 1.5;
+  color: #999999;
+}
+
+/* 가운데 작은 분류 칩 */
+.mk-tabs--center {
+  justify-content: center;
+  gap: 8px;
+  margin: -12px 0 32px;
+}
+
+.mk-tabs--center .mk-tab {
+  min-height: 38px;
+  padding: 0 16px;
+  border-color: #e2e2e2;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: #666666;
+}
+
+.mk-tabs--center .mk-tab[aria-selected='true'] {
+  background: var(--green-800);
+  border-color: var(--green-800);
+  color: var(--white);
+  font-weight: 600;
+}
 .mk-section {
   margin-top: 64px;
   scroll-margin-top: calc(var(--header-h) + 16px);
@@ -411,45 +489,56 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-bottom: 16px;
-  border: 1px solid #dfe5d6;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--white);
-  box-shadow: 0 1px 3px rgba(28, 43, 26, 0.05);
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  min-width: 0;
 }
 
-.mk-card:hover {
-  border-color: #b9c9a8;
-  box-shadow: 0 8px 20px rgba(28, 43, 26, 0.1);
-  transform: translateY(-2px);
-}
 
 .mk-card > :not(.mk-card__media):not(.wish) {
-  margin-inline: 16px;
+  margin-inline: 0;
 }
 
 .mk-card__media {
   position: relative;
   display: block;
   aspect-ratio: 1 / 1;
-  margin-bottom: 6px;
-  border-bottom: 1px solid #edf0e8;
+  border-radius: 6px;
   overflow: hidden;
-  background: #eef2e8;
+  background: #f5f5f3;
+}
+
+.mk-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .mk-card__media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s;
+  transition: transform 0.4s;
 }
 
 .mk-card__media:hover img {
-  transform: scale(1.04);
+  transform: scale(1.03);
+}
+
+.mk-card__badge {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  height: 26px;
+  padding: 0 9px;
+  z-index: 1;
+  border-radius: 4px;
+  background: var(--mk-forest, #2c5530);
+  color: var(--white);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 26px;
 }
 
 .mk-card__media .mk-pill {
@@ -461,20 +550,18 @@
 .mk-card__soldout {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(28, 43, 26, 0.55);
-  color: var(--white);
-  font-size: 1.4rem;
-  font-weight: 700;
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .mk-card__farmer {
-  align-self: flex-start;
+  align-self: stretch;
+  margin-top: 14px;
+  overflow: hidden;
   font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--mk-green);
+  line-height: 1.4;
+  color: #999999;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mk-card__farmer--plain {
@@ -482,7 +569,17 @@
 }
 
 .mk .mk-card h3 {
-  font-size: 1.12rem;
+  margin-top: 4px;
+  min-height: 2.9em;
+  font-size: 0.97rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: #333333;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .mk-card h3 a:hover {
@@ -490,9 +587,7 @@
 }
 
 .mk-card__unit {
-  font-weight: 400;
-  font-size: 0.95rem;
-  color: var(--mk-muted);
+  color: #999999;
 }
 
 .mk-card__summary {
@@ -501,8 +596,11 @@
 }
 
 .mk-card__price {
-  font-size: 1.3rem;
+  margin-top: 6px;
+  font-size: 1.06rem;
   font-weight: 700;
+  line-height: 1.3;
+  color: #222222;
 }
 
 /* ---------- 농부 카드 ---------- */
@@ -510,7 +608,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--mk-line);
   background: var(--white);
   color: var(--mk-ink);
@@ -560,7 +658,7 @@
 .mk-join {
   margin-top: 72px;
   padding: 40px 48px;
-  border-radius: 24px;
+  border-radius: 8px;
   background: var(--mk-lime);
   display: flex;
   flex-wrap: wrap;
@@ -594,7 +692,7 @@
   position: relative;
   margin-top: -72px;
   padding: 28px 32px;
-  border-radius: 24px;
+  border-radius: 8px;
   background: var(--white);
   box-shadow: 0 12px 32px rgba(28, 43, 26, 0.12);
   display: flex;
@@ -666,7 +764,7 @@
   min-height: 40px;
   padding: 0 18px;
   border: 1px solid var(--mk-line);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--white);
   font: inherit;
   font-size: 0.95rem;
@@ -703,7 +801,7 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 20px;
+  border-radius: 8px;
 }
 
 .mk .mk-story h2 {
@@ -718,7 +816,7 @@
 
 .mk-note {
   padding: 20px 24px;
-  border-radius: 16px;
+  border-radius: 8px;
   background: var(--mk-tint);
 }
 
@@ -827,7 +925,7 @@
 
 .mk-panel {
   padding: 28px;
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--white);
 }
 
@@ -868,7 +966,7 @@
 .mk-field textarea {
   min-height: 56px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid #c9d1c3;
   font: inherit;
   font-size: 1.12rem;
@@ -903,7 +1001,7 @@
   gap: 12px;
   padding: 18px;
   border: 2px dashed var(--mk-lime);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--mk-tint);
 }
 
@@ -920,7 +1018,7 @@
 
 .mk-scan__result {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--white);
   font-size: 0.98rem;
   line-height: 1.6;
@@ -944,7 +1042,7 @@
   gap: 18px;
   padding: 18px;
   border: 2px solid var(--mk-lime);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--mk-tint);
 }
 
@@ -973,7 +1071,7 @@
 
 .mk-ai__status {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--white);
   font-weight: 700;
   color: var(--mk-green);
@@ -982,7 +1080,7 @@
 .mk-ai__warn {
   margin: 0;
   padding: 12px 14px 12px 32px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--white);
   color: var(--mk-red);
   font-size: 0.96rem;
@@ -997,7 +1095,7 @@
   margin: 0;
   padding: 16px;
   border: 1px solid var(--mk-line);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--white);
 }
 
@@ -1065,7 +1163,7 @@
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--mk-line);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--mk-tint);
 }
 
@@ -1104,7 +1202,7 @@
 .mk-photo-add {
   width: 112px;
   height: 112px;
-  border-radius: 14px;
+  border-radius: 8px;
   object-fit: cover;
 }
 
@@ -1139,7 +1237,7 @@
   gap: 8px;
   padding: 12px;
   border: 1.5px solid #c9d1c3;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--white);
 }
 
@@ -1165,7 +1263,7 @@
 .mk-field select {
   min-height: 54px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid #c9d1c3;
   font: inherit;
   font-size: 1.06rem;
@@ -1210,7 +1308,7 @@
 
 .mk-option__badge {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--mk-tint);
   color: var(--mk-green-dark);
   font-weight: 700;
@@ -1231,7 +1329,7 @@
 .mk-chip-btn {
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1.5px dashed #a9b8a0;
   background: var(--white);
   font: inherit;
@@ -1304,7 +1402,7 @@
   gap: 18px;
   padding: 16px 18px;
   border: 1px solid var(--mk-line);
-  border-radius: 14px;
+  border-radius: 8px;
 }
 
 .mk-more > summary {
@@ -1323,7 +1421,7 @@
 .mk-mine__noimg {
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--mk-tint);
 }
 
@@ -1363,7 +1461,7 @@
   margin-left: 4px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 6px;
   background: none;
   color: var(--mk-muted);
   font: inherit;
@@ -1396,7 +1494,7 @@
   min-height: 52px;
   min-width: 72px;
   padding: 0 18px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 2px solid #c9d1c3;
   background: var(--white);
   font: inherit;
@@ -1420,7 +1518,7 @@
 .mk-stepper button {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid #c9d1c3;
   background: var(--white);
   font: inherit;
@@ -1449,7 +1547,7 @@
 
 .mk-submit {
   min-height: 64px;
-  border-radius: 16px;
+  border-radius: 8px;
   font-size: 1.25rem;
 }
 
@@ -1468,7 +1566,7 @@
 
 .mk-preview .mk-card {
   padding: 16px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 1px solid var(--mk-line);
   background: var(--white);
 }
@@ -1479,7 +1577,7 @@
   align-items: center;
   gap: 16px;
   padding: 24px 28px;
-  border-radius: 20px;
+  border-radius: 8px;
   border: 2px solid var(--mk-lime);
   background: var(--white);
 }
@@ -1543,7 +1641,7 @@
   gap: 10px;
   padding: 28px;
   border: 2px solid transparent;
-  border-radius: 20px;
+  border-radius: 8px;
   background: var(--white);
   color: var(--mk-ink);
   transition: border-color 0.15s;
@@ -1564,7 +1662,7 @@
 
 .mk-register__card small {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--mk-tint);
   color: var(--mk-green);
   font-size: 0.85rem;
@@ -1576,7 +1674,7 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--mk-tint);
   color: var(--mk-green);
 }
@@ -1608,7 +1706,7 @@
   align-items: center;
   gap: 16px;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid var(--mk-line);
 }
 
@@ -1626,7 +1724,7 @@
 .mk-mine__tabs button {
   padding: 8px 14px;
   border: 1px solid var(--mk-line);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--white);
   color: #3d4a3a;
   font: inherit;
@@ -1671,7 +1769,7 @@
 
 .mk-mine__badge {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1728,7 +1826,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--mk-tint);
 }
 
@@ -1759,7 +1857,7 @@
   width: 96px;
   padding: 8px 10px;
   border: 1px solid var(--mk-line);
-  border-radius: 8px;
+  border-radius: 6px;
   font: inherit;
   background: #fff;
 }
@@ -1777,7 +1875,7 @@
 .mk-mine img {
   width: 64px;
   height: 64px;
-  border-radius: 10px;
+  border-radius: 6px;
   object-fit: cover;
 }
 
@@ -1796,7 +1894,7 @@
 
 .mk-mock {
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px dashed #a9b8a0;
   color: var(--mk-muted);
   font-size: 0.92rem;
@@ -1889,7 +1987,7 @@
 .mk-lines__img img {
   width: 80px;
   height: 80px;
-  border-radius: 12px;
+  border-radius: 6px;
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -1922,7 +2020,7 @@
   width: 44px;
   height: 44px;
   border: none;
-  border-radius: 10px;
+  border-radius: 6px;
   background: none;
   font-size: 1.5rem;
   color: var(--mk-muted);
@@ -2045,7 +2143,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1.5px solid #c9d1c3;
   cursor: pointer;
 }
@@ -2137,7 +2235,7 @@
 
 .mk-tab__count {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--mk-tint);
   color: var(--mk-green);
   font-size: 0.8rem;
@@ -2178,7 +2276,7 @@
 .mk-claim {
   margin-top: 8px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #f6f8f2;
   display: flex;
   flex-direction: column;
@@ -2192,7 +2290,7 @@
 .mk-claim select {
   min-height: 48px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1.5px solid #c9d1c3;
   background: var(--white);
   font: inherit;
@@ -2437,7 +2535,7 @@
   min-height: 48px;
   padding: 0 20px;
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   background: #8cc63f;
   color: #1c2b1a;
   font: inherit;
@@ -2452,7 +2550,7 @@
   gap: 12px;
   padding: 16px;
   border: 1.5px dashed var(--mk-line);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--white);
 }
 
@@ -2478,7 +2576,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--white);
 }
 
@@ -2574,7 +2672,7 @@
 
 .mk-reviews__reply {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--mk-tint);
 }
 
@@ -2598,7 +2696,7 @@
   width: 100%;
   padding: 12px;
   border: 1px solid var(--mk-line);
-  border-radius: 12px;
+  border-radius: 6px;
   font: inherit;
   resize: vertical;
 }
@@ -2673,7 +2771,7 @@
 .mk-inquiries__status {
   flex-shrink: 0;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #f4efe2;
   color: #7a5b1c;
   font-size: 0.8rem;
@@ -2723,7 +2821,7 @@
   width: 100%;
   padding: 12px;
   border: 1px solid var(--mk-line);
-  border-radius: 12px;
+  border-radius: 6px;
   font: inherit;
   resize: vertical;
 }
@@ -2732,7 +2830,7 @@
 .mk-seller-flash {
   margin: 0 0 12px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--mk-tint);
   color: var(--mk-green);
   font-weight: 600;
@@ -2743,8 +2841,8 @@
    다른 mk- 화면(생산자 상점·센터)에 번지지 않게 .mk-home 아래에서만 바꿉니다.
    ========================================================= */
 .mk-home {
-  --mk-cream: #f7f3ea;
-  --mk-cream-line: #e9e2d2;
+  --mk-cream: #f7f7f5;
+  --mk-cream-line: #e8e8e8;
   --mk-forest: #2c5530;
   --mk-edge: max(16px, (100% - 1200px) / 2);
 }
@@ -2753,12 +2851,12 @@
 .mk-home .mk-btn--lime {
   background: var(--mk-forest);
   color: var(--white);
-  border-radius: 999px;
+  border-radius: 6px;
 }
 
 .mk-home .mk-btn--green:hover,
 .mk-home .mk-btn--lime:hover {
-  background: #22442a;
+  background: #1f3d23;
 }
 
 /* ---------- 큰 화면: 화면 폭 전체 ---------- */
@@ -2767,13 +2865,13 @@
 }
 
 .mk-home .mk-hero__frame {
-  min-height: 460px;
+  min-height: 520px;
   border-radius: 0;
   background: var(--mk-cream);
 }
 
 .mk-home .mk-slide {
-  min-height: 460px;
+  min-height: 520px;
 }
 
 .mk-home .mk-slide--intro {
@@ -2781,12 +2879,30 @@
 }
 
 /* 사진 왼쪽을 밝게 덮어 진한 글자가 읽히게 합니다. */
+.mk-home .mk-slide--photo {
+  align-items: center;
+}
+
+.mk-home .mk-slide--photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mk-intro__tag {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.mk-home .mk-slide--photo::after,
 .mk-home .mk-slide--intro::after {
-  background: linear-gradient(90deg, rgba(250, 248, 241, 0.97) 0%, rgba(250, 248, 241, 0.88) 30%, rgba(250, 248, 241, 0) 62%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.38) 40%, rgba(0, 0, 0, 0) 70%);
 }
 
 .mk-intro__photo {
-  object-position: 70% 40%;
+  object-position: center 40%;
 }
 
 .mk-intro {
@@ -2808,20 +2924,22 @@
 }
 
 .mk .mk-intro h2 {
-  font-size: clamp(2.1rem, 4.2vw, 3rem);
-  line-height: 1.22;
-  color: var(--mk-ink);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: var(--white);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.18);
 }
 
 .mk-intro h2 em {
   font-style: normal;
-  color: var(--mk-forest);
 }
 
 .mk-intro > p:not(.mk-intro__eyebrow) {
   font-size: 1.08rem;
   line-height: 1.6;
-  color: #4a5a44;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .mk-intro .mk-hero__actions {
@@ -2836,7 +2954,7 @@
 /* 추천 상품·레시피 장: 밝은 바탕에 진한 글자 */
 .mk-home .mk-slide--pick,
 .mk-home .mk-slide--recipe {
-  background: var(--mk-cream);
+  background: var(--green-50);
 }
 
 .mk-home .mk-slide--recipe {
@@ -2844,16 +2962,43 @@
 }
 
 .mk-home .mk-slide__text {
-  padding-left: var(--mk-edge);
+  /* 글 왼쪽 끝을 다른 칸(로고·상품 목록)과 같은 선에 맞춥니다. cqw = 큰 화면 틀 폭 */
+  padding: 48px 48px 88px max(16px, calc((100cqw - 1200px) / 2));
+  gap: 12px;
   color: var(--mk-ink);
 }
 
 .mk-home .mk-slide__text h2 {
+  font-size: clamp(2rem, 3.4vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--mk-ink);
 }
 
 .mk-home .mk-slide__text p {
-  color: #4a5a44;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: #666666;
+}
+
+.mk-home .mk-slide__tag {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mk-forest, #2c5530);
+}
+
+.mk-home .mk-slide__meta {
+  font-size: 0.95rem;
+  opacity: 1;
+}
+
+.mk-home .mk-slide__meta strong {
+  font-size: 1.15rem;
+  color: var(--mk-ink);
+}
+
+.mk-home .mk-slide__text .mk-hero__actions {
+  margin-top: 8px;
 }
 
 .mk-home .mk-slide__text .mk-pill--lime {
@@ -2870,48 +3015,76 @@
 
 /* 쪽수 · 이전/다음 · 멈춤 */
 .mk-home .mk-slider__controls {
-  left: var(--mk-edge);
+  left: auto;
+  right: var(--mk-edge);
   bottom: 28px;
-  padding: 4px 6px 4px 14px;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--mk-ink);
+  gap: 8px;
+  padding: 0;
+  background: none;
 }
 
 .mk-home .mk-slider__controls button {
-  color: var(--mk-ink);
+  color: var(--white);
 }
 
 .mk-home .mk-slider__controls button:hover {
-  background: rgba(44, 85, 48, 0.1);
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .mk-slider__count {
-  margin-right: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
+}
+
+.mk-slider__count b {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.mk-slider__count i {
+  width: 1px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.mk-home .mk-slider__pause {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.mk-home .mk-slider__pause svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mk-slider__pill {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.mk-home .mk-slider__pill button {
+  width: 28px;
+  height: 28px;
+}
+
+.mk-intro__light {
+  font-weight: 300;
 }
 
 .mk-slider__count span {
   font-weight: 400;
-  color: var(--mk-muted);
 }
 
-.mk-home .mk-slider__controls .mk-slider__dot {
-  width: 22px;
-}
 
-.mk-home .mk-slider__dot::before {
-  width: 16px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(28, 43, 26, 0.2);
-}
 
-.mk-home .mk-slider__dot.is-active::before {
-  width: 22px;
-  background: var(--mk-forest);
-}
 
 /* ---------- 배송 안내 ---------- */
 .mk-promise {
@@ -2963,10 +3136,10 @@
   --cat-ink: #9a5b1c;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  min-height: 200px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  min-height: 240px;
   border: 1.5px solid var(--cat-line);
-  border-radius: 16px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--cat-bg);
   color: var(--mk-ink);
@@ -3050,7 +3223,7 @@
   margin-top: 12px;
   padding: 6px 16px;
   border: 1.5px solid var(--cat-line);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--white);
   font-size: 0.85rem;
   font-weight: 700;
@@ -3065,7 +3238,7 @@
 
 /* ---------- 판매 중인 상품 ---------- */
 .mk-home .mk-section {
-  margin-top: 64px;
+  margin-top: 80px;
 }
 
 .mk-home .mk-head h2 {
@@ -3082,42 +3255,39 @@
 }
 
 .mk-grid--home {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px 18px;
 }
 
 .mk-home .mk-card__media {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
 }
 
 .mk-home .mk-card h3 {
-  font-size: 1rem;
+  font-size: 0.97rem;
 }
 
-.mk-home .mk-card__summary {
-  font-size: 0.84rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 .mk-home .mk-card__price {
-  margin-top: 4px;
-  font-size: 1.1rem;
+  font-size: 1.06rem;
 }
 
 .mk-more-row {
-  margin-top: 24px;
+  margin-top: 40px;
   text-align: center;
 }
 
 .mk-more-row .mk-more {
-  display: inline-block;
-  padding: 10px 28px;
-  border: 1px solid var(--mk-line);
-  border-radius: 999px;
-  color: var(--mk-ink);
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 36px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+  color: #333333;
+  font-size: 0.95rem;
   font-weight: 500;
 }
 
@@ -3129,34 +3299,29 @@
 /* ---------- 천안의 농부들 ---------- */
 .mk-farmers {
   display: grid;
-  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-  gap: 32px;
-  padding: 36px;
-  border: 1px solid var(--mk-cream-line);
-  border-radius: 20px;
-  background: var(--mk-cream);
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: 40px;
 }
 
 .mk-farmers__intro {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding-top: 8px;
 }
 
 .mk-farmers__eyebrow {
-  padding: 4px 12px;
-  border: 1px solid var(--mk-cream-line);
-  border-radius: 999px;
-  background: var(--white);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--mk-forest);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mk-forest, #2c5530);
 }
 
 .mk .mk-farmers__intro h2 {
-  font-size: 1.7rem;
+  font-size: 2.1rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 .mk-farmers__intro > p:not(.mk-farmers__eyebrow) {
@@ -3174,30 +3339,31 @@
 .mk-farmers__list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-content: center;
+  gap: 18px;
 }
 
 .mk-home .mk-farmer {
-  border: 1px solid var(--mk-line);
-  border-radius: 14px;
-  background: var(--white);
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
 .mk-home .mk-farmer img,
 .mk-home .mk-farmer__noimg {
-  height: 150px;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
 }
 
 .mk-home .mk-farmer__body {
-  padding: 16px;
-  gap: 6px;
+  padding: 14px 0 0;
+  gap: 4px;
 }
 
 .mk-home .mk-farmer__meta {
   align-self: flex-start;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #eef4e6;
   color: var(--mk-forest);
   font-weight: 700;
@@ -3211,20 +3377,11 @@
   color: var(--mk-muted);
 }
 
-.mk-farmer__go {
-  margin-top: 6px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--mk-forest);
-}
 
-.mk-home .mk-farmer:hover .mk-farmer__go {
-  text-decoration: underline;
-}
 
 /* ---------- 하단 배너 2칸 ---------- */
 .mk-duo {
-  margin-top: 64px;
+  margin-top: 96px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -3235,11 +3392,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  min-height: 170px;
-  padding: 28px 32px;
-  border-radius: 14px;
+  gap: 24px;
+  min-height: 168px;
+  padding: 0 32px;
+  border-radius: 6px;
   overflow: hidden;
+  background: var(--green-50);
+  color: var(--mk-ink);
   text-decoration: none;
 }
 
@@ -3249,61 +3408,54 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-width: 56%;
 }
 
 .mk-duo__text strong {
-  font-size: 1.45rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.35;
   letter-spacing: -0.03em;
 }
 
 .mk-duo__label {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mk-forest, #2c5530);
 }
 
-.mk-duo__link {
-  margin-top: 10px;
-  font-size: 0.92rem;
-  font-weight: 700;
+
+.mk-duo__desc {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #777777;
 }
 
 .mk-duo__card--dark {
-  background: var(--mk-forest);
-  color: var(--white);
+  background: var(--green-50);
 }
 
-.mk-duo__card--dark .mk-duo__label {
-  color: #c9dcb8;
-}
 
 .mk-duo__card--dark img {
   position: absolute;
   top: 0;
   right: 0;
-  width: 46%;
+  width: 40%;
   height: 100%;
   object-fit: cover;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 35%);
 }
 
-.mk-duo__card--dark:hover .mk-duo__link {
-  text-decoration: underline;
-}
 
 .mk-duo__card--light {
-  background: var(--mk-cream);
-  border: 1px solid var(--mk-cream-line);
-  color: var(--mk-ink);
+  background: var(--green-100);
 }
 
-.mk-duo__card--light .mk-duo__label {
-  color: var(--mk-forest);
-  font-weight: 700;
-}
 
-.mk-duo__card--light .mk-duo__text > span:last-child {
-  color: var(--mk-muted);
-  font-size: 0.92rem;
+
+.mk-duo__card--dark:hover strong {
+  color: var(--mk-forest, #2c5530);
 }
 
 .mk-duo__card--light .mk-btn {
@@ -3313,7 +3465,7 @@
 /* ---------- 홈 · 태블릿 ---------- */
 @media (max-width: 1080px) {
   .mk-grid--home {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -3355,12 +3507,14 @@
     min-height: 400px;
   }
 
+  .mk-home .mk-slide--photo,
   .mk-home .mk-slide--intro {
     align-items: flex-end;
   }
 
+  .mk-home .mk-slide--photo::after,
   .mk-home .mk-slide--intro::after {
-    background: linear-gradient(180deg, rgba(250, 248, 241, 0) 0%, rgba(250, 248, 241, 0.9) 45%, rgba(250, 248, 241, 0.97) 100%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.65) 100%);
   }
 
   .mk-intro {
@@ -3368,7 +3522,7 @@
   }
 
   .mk-home .mk-slide__text {
-    padding-left: 24px;
+    padding: 28px 24px 76px;
   }
 
   .mk-home .mk-slide__text h2,
@@ -3377,9 +3531,24 @@
   }
 
   .mk-home .mk-slider__controls {
-    left: 16px;
+    right: 16px;
     bottom: 16px;
   }
+
+  /* 좁은 화면에서는 사진이 글을 덮으므로 빼고 글만 둡니다. */
+  .mk-duo__card--dark img {
+    display: none;
+  }
+
+  .mk-duo__card {
+    min-height: 0;
+    padding: 24px;
+  }
+
+  .mk-duo__text {
+    max-width: none;
+  }
+
 
   .mk-promise {
     grid-template-columns: 1fr;
@@ -3416,7 +3585,7 @@
 
   .mk-farmers {
     padding: 22px 18px;
-    border-radius: 16px;
+    border-radius: 8px;
   }
 
   .mk-farmers__list {

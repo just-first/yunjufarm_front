@@ -28,7 +28,7 @@ export default function ProductFilter({ query = '', products, initialFilter = 'a
           ‘<strong>{query}</strong>’ 검색 결과 {found.length}개 · <Link href="/products">검색 지우기</Link>
         </p>
       )}
-      <div className="chips" role="tablist">
+      <div className="chips chips--center" role="tablist">
         {FILTERS.map((f) => (
           <button
             key={f.id}

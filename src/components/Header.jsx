@@ -16,7 +16,6 @@ import { UserIcon } from './Icons.jsx'
 const PRODUCT_MENU = [
   {
     title: '농산물',
-    icon: <path d="M20 4C11 4 5 9 5 16c0 1.5.4 2.8 1 4M20 4c1 9-3 15-10 15-1.5 0-2.8-.3-4-1M20 4 9 15" />,
     links: [
       { href: '/products?category=produce', label: '농산물 전체' },
       { href: '/#season', label: '이달의 제철상품' },
@@ -24,12 +23,10 @@ const PRODUCT_MENU = [
   },
   {
     title: '선물세트',
-    icon: <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.5S10 7 12 7c2 0 5-.5 5-1.5S13.5 4 12 7" />,
     links: [{ href: '/products?category=set', label: '선물세트 전체' }],
   },
   {
     title: '가공식품',
-    icon: <path d="M9 3h6M10 3v3l-3 3v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9l-3-3V3M7 13h10" />,
     links: [
       { href: '/products?category=base', label: '가공식품 전체' },
       { href: '/#processed', label: '과일 농축액 베이스' },
@@ -38,7 +35,6 @@ const PRODUCT_MENU = [
   },
   {
     title: '둘러보기',
-    icon: <path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6M9 20h.01M18 20h.01" />,
     links: [
       { href: '/products', label: '전체 상품' },
       { href: '/people', label: '천안 농부 상점' },
@@ -51,7 +47,8 @@ const PRODUCT_MENU = [
 const CLOSE_DELAY = 150
 
 // 상품 세부 메뉴의 열림 상태. 마우스를 올리거나 키보드로 들어오면 열고, 벗어나거나 Esc·링크를 누르면 닫습니다.
-function useHoverMenu(pathname, itemRef, panelRef) {
+// itemRefs: 메뉴를 여는 칸들('카테고리', '전체 상품'). 이 칸들과 패널 사이를 오가는 동안은 닫지 않습니다.
+function useHoverMenu(pathname, itemRefs, panelRef) {
   const [open, setOpen] = useState(false)
   const [lastPath, setLastPath] = useState(pathname)
   const timer = useRef(null)
@@ -82,17 +79,15 @@ function useHoverMenu(pathname, itemRef, panelRef) {
   // 키보드로 메뉴와 패널 바깥으로 나가면 닫습니다.
   const blur = (e) => {
     const to = e.relatedTarget
-    if (!itemRef.current?.contains(to) && !panelRef.current?.contains(to)) hide()
+    if (!itemRefs.some((ref) => ref.current?.contains(to)) && !panelRef.current?.contains(to)) hide()
   }
   return { open, show, hide, blur, close: () => setOpen(false) }
 }
 
-// 분류 메뉴. 상품 분류는 상품 목록의 ?category= 탭으로 바로 엽니다.
-// (주소의 ?category=를 읽으려면 useSearchParams가 필요해 모든 페이지가 Suspense를 타야 하므로, 상품 분류는 강조하지 않습니다.)
+// 분류 메뉴 줄의 링크. 현재 페이지와 맞는 칸을 강조합니다.
 const NAV_LINKS = [
-  { href: '/products?category=produce', label: '농산물' },
-  { href: '/products?category=set', label: '선물세트' },
-  { href: '/products?category=base', label: '가공식품' },
+  // 농산물·선물세트·가공식품은 '상품' 한 칸으로 합쳤습니다. 분류는 상품 목록의 칩과 '카테고리' 메뉴에서 고릅니다.
+  { href: '/products', label: '상품', match: (p) => p.startsWith('/products') },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
   { href: '/support', label: '고객센터', match: (p) => p === '/support' },
@@ -121,9 +116,16 @@ const MenuIcon = (props) => (
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
+  // '카테고리'에 마우스를 올리거나 키보드로 들어오면 아래로 분류 메뉴를 펼칩니다.
   const productItemRef = useRef(null)
   const productPanelRef = useRef(null)
-  const productMenu = useHoverMenu(pathname, productItemRef, productPanelRef)
+  const productMenu = useHoverMenu(pathname, [productItemRef], productPanelRef)
+  const productTriggers = {
+    onMouseEnter: productMenu.show,
+    onMouseLeave: productMenu.hide,
+    onFocus: productMenu.show,
+    onBlur: productMenu.blur,
+  }
   const { user, roles, modalOpen, openModal, logout } = useAuth()
   const { count } = useCart()
 
@@ -171,13 +173,13 @@ export default function Header() {
             ) : (
               <>
                 <li>
-                  <button type="button" onClick={() => openModal('login')}>
-                    로그인
+                  <button type="button" onClick={() => openModal('signup')}>
+                    회원가입
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => openModal('signup')}>
-                    회원가입
+                  <button type="button" onClick={() => openModal('login')}>
+                    로그인
                   </button>
                 </li>
               </>
@@ -227,15 +229,12 @@ export default function Header() {
           <div
             className="nav__item"
             ref={productItemRef}
-            onMouseEnter={productMenu.show}
-            onMouseLeave={productMenu.hide}
-            onFocus={productMenu.show}
-            onBlur={productMenu.blur}
+            {...productTriggers}
           >
             {/* 마우스를 올리면 아래로 분류 메뉴가 펼쳐지고, 누르면 전체 상품 페이지로 갑니다. */}
             <Link href="/products" className="nav__all" aria-expanded={productMenu.open} aria-controls="product-menu">
               <MenuIcon />
-              전체 상품
+              카테고리
             </Link>
           </div>
 
@@ -255,20 +254,12 @@ export default function Header() {
         id="product-menu"
         className={`mega ${productMenu.open ? 'is-open' : ''}`}
         ref={productPanelRef}
-        onMouseEnter={productMenu.show}
-        onMouseLeave={productMenu.hide}
-        onFocus={productMenu.show}
-        onBlur={productMenu.blur}
+        {...productTriggers}
         inert={!productMenu.open}
       >
         <ul className="mega__cols">
           {PRODUCT_MENU.map((col, i) => (
             <li key={col.title} className="mega__col" style={{ '--i': i }}>
-              <span className="mega__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  {col.icon}
-                </svg>
-              </span>
               <p className="mega__title">{col.title}</p>
               {col.links.map((l) => (
                 <Link key={l.href} href={l.href} className="mega__link" onClick={productMenu.close}>

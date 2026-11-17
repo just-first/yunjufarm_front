@@ -16,6 +16,7 @@ import {
 } from '@/app/seller/productForm.js'
 import { inheritedValues } from '@/data/sellerProfile.js'
 import { MODEL_ID, PROMPT_VERSION, checkCopy, cleanCopy, copySource, warningMessage } from '@/lib/ai/productCopy.js'
+import { guessSeason } from '@/lib/ai/seasonGuess.js'
 import { farmerUuid } from '@/lib/db/ids.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { findBannedWords } from './bannedWords.js'
@@ -391,9 +392,17 @@ const triggerMessage = (error) =>
  *   toRows()가 이 값에서 채우므로, 요청 본문의 farmerId는 소유권 결정에 쓰이지 않습니다.
  * @returns {Promise<{error: string} | {product: object}>}
  */
+// 제철이 비어 있으면 AI로 채웁니다. 가공식품(base)은 제철이 없어 건너뜁니다. 실패해도 저장은 그대로 진행합니다.
+async function fillSeason(rows) {
+  if (rows.product.category === 'base' || rows.facts.season) return
+  const season = await guessSeason({ name: rows.product.name, produceItem: rows.product.produce_item, origin: rows.facts.origin })
+  if (season) rows.facts.season = season
+}
+
 export async function addSellerProduct(body, account) {
   const rows = toRows(body, account)
   if (rows.error) return rows
+  await fillSeason(rows)
   const copyError = await reviewCopy(rows)
   if (copyError) return { error: copyError }
   const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
@@ -454,6 +463,7 @@ export async function editSellerProduct(id, body) {
 
   const rows = toRows(body, account, { id })
   if (rows.error) return rows
+  await fillSeason(rows)
   const copyError = await reviewCopy(rows)
   if (copyError) return { error: copyError }
   const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
