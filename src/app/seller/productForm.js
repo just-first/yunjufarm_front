@@ -55,18 +55,29 @@ export const priceError = (o) => (!(Number(String(o.price).replace(/[^0-9]/g, ''
 export const optionsValid = (options) => options.length > 0 && options.every((o) => !amountError(o) && !priceError(o))
 
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`
+
+// 무게 상품의 단위당 가격 기준. 판매자가 상품마다 고릅니다(깻잎·견과처럼 가벼운 상품은 100g당이 읽기 쉬움).
+// product_facts.extra.price_basis에 저장하고, 없으면 kg당입니다.
+export const WEIGHT_PRICE_BASES = [
+  { value: 'kg', label: 'kg당' },
+  { value: '100g', label: '100g당' },
+]
+export const DEFAULT_PRICE_BASIS = 'kg'
+export const toPriceBasis = (value) => (WEIGHT_PRICE_BASES.some((b) => b.value === value) ? value : DEFAULT_PRICE_BASIS)
+
 /**
- * 기준 단위당 가격. 무게는 kg당, 용량은 100ml당, 개수는 개(과·봉…)당.
- * 이미 기준 단위(1kg, 1개)면 가격과 같아 null을 돌려줍니다.
+ * 기준 단위당 가격. 무게는 kg당(판매자가 고르면 100g당), 용량은 100ml당, 개수는 개(과·봉…)당.
+ * 이미 기준 단위(1kg·100g, 1개)면 가격과 같아 null을 돌려줍니다.
  */
-export function perUnitPrice({ amount, unit, price }) {
+export function perUnitPrice({ amount, unit, price, basis }) {
   const a = Number(amount)
   const p = Number(price)
   if (!(a > 0 && p > 0)) return null
   const base = baseOfUnit(unit)
   if (base === 'weight') {
-    const kg = unit === 'g' ? a / 1000 : a
-    return kg === 1 ? null : `kg당 ${won(p / kg)}`
+    const g = unit === 'g' ? a : a * 1000
+    if (toPriceBasis(basis) === '100g') return g === 100 ? null : `100g당 ${won((p / g) * 100)}`
+    return g === 1000 ? null : `kg당 ${won((p / g) * 1000)}`
   }
   if (base === 'volume') {
     const ml = unit === 'L' ? a * 1000 : a
@@ -220,6 +231,7 @@ export const emptyValues = () => ({
   name: '',
   category: 'produce',
   options: [emptyOption('weight', '5')],
+  price_basis: DEFAULT_PRICE_BASIS,
   harvest_note: '',
   seller_note: '',
 })

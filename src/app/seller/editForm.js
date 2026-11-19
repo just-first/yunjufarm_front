@@ -1,5 +1,5 @@
 // 상품 화면(단계별 등록·고치기 SellerWizard · 상품 관리 SellerStudio)이 같이 쓰는 값 변환.
-import { detailFields, legalFields, parseLabel } from './productForm.js'
+import { detailFields, legalFields, parseLabel, toPriceBasis } from './productForm.js'
 
 // AI 소개 문구(배열)를 고치기 쉬운 글자로, 저장할 때 다시 배열로 바꿉니다.
 export const toEditable = (copy) => ({
@@ -39,6 +39,7 @@ export function formFrom(product) {
       }
     }),
     category: product.category,
+    price_basis: toPriceBasis(f.extra?.price_basis),
     harvest_note: f.harvest_note ?? '',
     seller_note: f.seller_note ?? '',
   }

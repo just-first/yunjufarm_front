@@ -4,6 +4,7 @@ import {
   MAX_OPTIONS,
   NOTE_MAX,
   UNIT_BASES,
+  WEIGHT_PRICE_BASES,
   amountError,
   baseOfUnit,
   emptyOption,
@@ -16,11 +17,12 @@ import {
 
 // 판매 단위 입력. 한 줄 = 단위 하나(양 + 단위 · 가격 · 수량 · 구성).
 // 기준(무게·개수·용량)은 상품마다 하나만 고르고, 자주 쓰는 단위는 칩을 누르면 한 줄이 추가됩니다.
+// 무게로 팔면 단위당 가격을 kg당·100g당 중 어느 쪽으로 보여 줄지도 고릅니다(basis). 손님 상품 페이지도 같은 기준.
 
 const NOTE_EXAMPLE = { weight: '예) 8~10과', count: '예) 낱개 포장', volume: '예) 110ml × 30포' }
 const STOCK_WORD = { weight: '상자', count: '묶음', volume: '개' }
 
-export default function OptionsEditor({ category, options, onChange, tried }) {
+export default function OptionsEditor({ category, options, onChange, tried, basis = 'kg', onBasisChange }) {
   const bases = unitBases(category)
   const base = baseOfUnit(options[0]?.unit) ?? 'weight'
   const { units, quick } = UNIT_BASES.find((b) => b.value === base)
@@ -68,7 +70,7 @@ export default function OptionsEditor({ category, options, onChange, tried }) {
         {options.map((o, i) => {
           const aErr = tried && amountError(o)
           const pErr = tried && priceError(o)
-          const per = perUnitPrice({ ...o, price: String(o.price).replace(/[^0-9]/g, '') })
+          const per = perUnitPrice({ ...o, price: String(o.price).replace(/[^0-9]/g, ''), basis })
           return (
             <li className="mk-option" key={o.id ?? `new-${i}`}>
               <div className="mk-option__amount">
@@ -134,6 +136,20 @@ export default function OptionsEditor({ category, options, onChange, tried }) {
           )
         })}
       </ul>
+
+      {base === 'weight' && onBasisChange && (
+        <div className="mk-option__basis">
+          <span id="sell-basis">단위당 가격 표시</span>
+          <div className="mk-choices" role="group" aria-labelledby="sell-basis">
+            {WEIGHT_PRICE_BASES.map((b) => (
+              <button key={b.value} type="button" className="mk-choice" aria-pressed={basis === b.value} onClick={() => onBasisChange(b.value)}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+          <small>깻잎·나물처럼 가벼운 상품은 100g당이 보기 쉬워요.</small>
+        </div>
+      )}
 
       {options.length < MAX_OPTIONS && (
         <div className="mk-option__add">
