@@ -1,5 +1,6 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { MISSING_COLUMN } from '@/lib/content/home.js'
 
 // 관리자 콘텐츠 관리(메인 배너·팝업·메인 섹션·공지·FAQ·설문)를 읽고 씁니다.
 // 화면에서 쓰는 이름(order·visible·image 등)과 DB 칸 이름이 달라 여기서 바꿔 줍니다.
@@ -41,13 +42,16 @@ const nextOrder = async (table) => {
 
 // ---- 메인 배너 ----
 
-const BANNER_COLUMNS = 'id, title, subtitle, image_url, link, sort_order, active, starts_at, ends_at'
+const BANNER_COLUMNS = 'id, title, subtitle, image_url, video_url, link, sort_order, active, starts_at, ends_at'
+// 0031(배너 영상)을 아직 적용하지 않은 DB에서 읽을 때 쓰는 칸 (video_url 없음)
+const BANNER_COLUMNS_BEFORE_VIDEO = BANNER_COLUMNS.replace(' video_url,', '')
 
 const toBanner = (b) => ({
   id: b.id,
   title: b.title ?? '',
   subtitle: b.subtitle ?? '',
   image: b.image_url,
+  video: b.video_url ?? '',
   link: b.link ?? '',
   order: b.sort_order,
   active: b.active,
@@ -59,14 +63,17 @@ function bannerRow(body) {
   const { error, values } = texts({
     title: [body.title, '제목', { max: 60 }],
     subtitle: [body.subtitle, '부제목', { max: 120, required: false }],
-    image_url: [body.image, '이미지', { max: 500 }],
+    image_url: [body.image, '대표 사진', { max: 500 }],
+    video_url: [body.video, '영상', { max: 500, required: false }],
     link: [body.link, '링크', { max: 500 }],
   })
   if (error) return { error }
-  if (!LINK.test(values.image_url) || !LINK.test(values.link)) return { error: '이미지·링크는 /로 시작하는 주소나 http(s) 주소로 넣어 주세요.' }
+  if (![values.image_url, values.link, values.video_url || '/'].every((v) => LINK.test(v))) {
+    return { error: '사진·영상·링크는 /로 시작하는 주소나 http(s) 주소로 넣어 주세요.' }
+  }
   const period = periodRow(body)
   if (period.error) return period
-  return { row: { ...values, subtitle: values.subtitle || null, ...period.row } }
+  return { row: { ...values, subtitle: values.subtitle || null, video_url: values.video_url || null, ...period.row } }
 }
 
 // ---- 메인 팝업 (0030) ----
@@ -260,9 +267,14 @@ export const isContentKind = (kind) => Object.hasOwn(KINDS, kind)
 
 async function listKind(kind) {
   const k = KINDS[kind]
-  let query = db().from(k.table).select(k.columns)
-  query = k.ordered ? query.order('sort_order') : query.order('created_at', { ascending: false })
-  return must(await query).map(k.toView)
+  const read = (columns) => {
+    const query = db().from(k.table).select(columns)
+    return k.ordered ? query.order('sort_order') : query.order('created_at', { ascending: false })
+  }
+  let result = await read(k.columns)
+  // 배너 영상 칸(0031)이 아직 없는 DB에서도 콘텐츠 관리는 열리게 합니다. 영상을 저장하려면 0031을 적용해야 합니다.
+  if (kind === 'banners' && result.error?.code === MISSING_COLUMN) result = await read(BANNER_COLUMNS_BEFORE_VIDEO)
+  return must(result).map(k.toView)
 }
 
 /** 관리자 화면에 필요한 콘텐츠를 한 번에 읽습니다. */
@@ -303,7 +315,17 @@ export async function createContent(kind, body = {}) {
   if (k.ordered) row.sort_order = await nextOrder(k.table)
   if (kind === 'banners' || kind === 'popups') row.active = false
   if (kind === 'notices') row.published_at = new Date().toISOString()
-  return { item: k.toView(must(await db().from(k.table).insert(row).select(k.columns).single())) }
+  return needsVideoMigration(async () => ({ item: k.toView(must(await db().from(k.table).insert(row).select(k.columns).single())) }))
+}
+
+// 배너 영상 칸(0031)이 없는 DB에 배너를 쓰면 영어 DB 오류 대신 무엇을 해야 하는지 알려 줍니다.
+async function needsVideoMigration(write) {
+  try {
+    return await write()
+  } catch (error) {
+    if (error.code !== MISSING_COLUMN) throw error
+    return fail('DB에 배너 영상 칸이 아직 없어요. supabase/migrations/0031_banner_video.sql을 먼저 적용해 주세요.', 503)
+  }
 }
 
 /** 내용 수정 */
@@ -338,8 +360,10 @@ export async function toggleContent(kind, id, on) {
 
 async function updateOne(kind, id, row) {
   const k = KINDS[kind]
-  const rows = must(await db().from(k.table).update(row).eq('id', id).select(k.columns))
-  return rows.length ? { item: k.toView(rows[0]) } : fail('없는 항목입니다. 새로고침해 주세요.', 404)
+  return needsVideoMigration(async () => {
+    const rows = must(await db().from(k.table).update(row).eq('id', id).select(k.columns))
+    return rows.length ? { item: k.toView(rows[0]) } : fail('없는 항목입니다. 새로고침해 주세요.', 404)
+  })
 }
 
 /** 삭제. 설문은 선택지·응답도 함께 지워집니다. (FK cascade) */
