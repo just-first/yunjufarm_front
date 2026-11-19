@@ -6,6 +6,7 @@ import SellerBar from '../SellerBar.jsx'
 import ProductDetailView from '@/app/products/[id]/ProductDetailView.jsx'
 import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
 import { MARKET_GROUPS, MARKET_ITEMS } from '@/data/marketItems.js'
+import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import LabelScanner from '../LabelScanner.jsx'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
@@ -980,7 +981,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                               <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
                             </div>
                             <div className="mk-field">
-                              <label htmlFor="sw-produce">시세 비교할 농산물</label>
+                              <label htmlFor="sw-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
                               {/* 원물이 50개가 넘어 버튼 대신 종류별로 묶은 목록에서 고릅니다. AI가 먼저 골라 둡니다. */}
                               <select id="sw-produce" value={copy.produce_item ?? ''} onChange={(e) => editCopy({ produce_item: e.target.value || null })}>
                                 <option value="">해당 없음</option>
@@ -994,7 +995,9 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                                   </optgroup>
                                 ))}
                               </select>
-                              <span className="mk-field__hint">상품 페이지에 시장 소매가(KAMIS)를 함께 보여 줘요.</span>
+                              <span className="mk-field__hint">
+                                {SHOW_MARKET_PRICE ? '상품 페이지에 시장 소매가(KAMIS)를 함께 보여 줘요.' : '레시피를 묶는 기준으로 써요.'}
+                              </span>
                             </div>
                           </>
                         )}

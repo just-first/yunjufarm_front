@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { getLatestMarketPrices } from '@/lib/prices/market.js'
+import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { listProductReviews } from '@/lib/shop/reviews.js'
 import { getSellerShipping, sellerShipping } from '@/lib/shop/shippingRules.js'
 import { toPage, toProduct } from './productView.js'
@@ -18,9 +19,9 @@ const RELATED_COUNT = 4
 // 행 → 화면 값 바꾸기는 미리보기(생산자 센터)와 같이 쓰려고 productView.js에 있습니다.
 export { toProduct }
 
-// 시세 비교(KAMIS 소매가). 원물이 정해진 상품만, 자료가 없으면 null
+// 시세 비교(KAMIS 소매가). 원물이 정해진 상품만, 자료가 없거나 손님 화면에서 꺼 두었으면 null
 async function marketOf(produceItem) {
-  if (!produceItem) return null
+  if (!SHOW_MARKET_PRICE || !produceItem) return null
   const [latest] = await getLatestMarketPrices([produceItem]).catch(() => [])
   return latest ?? null
 }
