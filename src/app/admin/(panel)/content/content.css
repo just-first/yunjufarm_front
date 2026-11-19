@@ -124,14 +124,6 @@
   min-width: 0;
 }
 
-.content-thumb-preview {
-  width: 100%;
-  aspect-ratio: 16 / 7;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  background: var(--leaf-faint);
-}
-
 @media (max-width: 480px) {
   .content-banners,
   .content-surveys {
@@ -165,6 +157,268 @@
 
 .content-upload__error {
   color: #b42318;
+}
+
+/* ---------- 배너 사진·영상 한 칸 (BannerMediaField.jsx) ---------- */
+.bmedia {
+  gap: 10px;
+}
+
+.bmedia .content-upload__error {
+  color: #b42318;
+}
+
+/* 미리보기: 메인 큰 화면처럼 왼쪽에 제목을 얹습니다 */
+.bmedia__stage {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--forest-ink);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s;
+}
+
+.bmedia__stage.is-drag {
+  box-shadow: 0 0 0 3px var(--forest);
+}
+
+.bmedia__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bmedia__copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 40% 0 6%;
+  color: #fff;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.1) 60%, transparent);
+  pointer-events: none;
+}
+
+.bmedia__copy strong {
+  font-size: clamp(0.9rem, 3.2vw, 1.2rem);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.bmedia__copy span {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.bmedia__copy em {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--forest-ink);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.bmedia__chip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.bmedia__chip--video::before,
+.bmedia__chip--gif::before {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 5px;
+  border-style: solid;
+  border-width: 4px 0 4px 7px;
+  border-color: transparent transparent transparent currentColor;
+  vertical-align: 0;
+}
+
+.bmedia__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: rgb(31 58 40 / 0.72);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.bmedia__spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid rgb(255 255 255 / 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: bmedia-spin 0.8s linear infinite;
+}
+
+@keyframes bmedia-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bmedia__spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.bmedia__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bmedia .bmedia__warn {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: #fff6e5;
+  color: #8a5a00;
+}
+
+/* 영상·GIF의 대표 사진 */
+.bmedia__poster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--leaf-faint);
+}
+
+.bmedia__poster img {
+  flex: none;
+  width: 112px;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--leaf-soft);
+}
+
+.bmedia__poster > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bmedia__poster b {
+  color: var(--forest-ink);
+  font-size: 0.82rem;
+}
+
+.bmedia__link {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--forest);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.bmedia__link:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* 대표 장면 고르기 */
+.bmedia__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.bmedia__picker video {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--forest-ink);
+}
+
+.bmedia__range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bmedia__range input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--forest);
+}
+
+/* 준비된 사진·주소로 넣기 (접어 둠) */
+.bmedia__more {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+}
+
+.bmedia__more summary {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bmedia__more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .bmedia__copy {
+    padding-right: 20%;
+  }
+
+  .bmedia__copy span {
+    display: none;
+  }
+
+  .bmedia__poster img {
+    width: 84px;
+  }
 }
 
 /* ---------- 팝업 (PopupsTab.jsx) ---------- */

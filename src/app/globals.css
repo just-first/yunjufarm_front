@@ -2503,9 +2503,20 @@ label.agree__row {
   margin-top: 20px;
 }
 
+/* 레시피 창 맨 아래: [담기] [재료 보러 가기] (상추봇에서 열었을 때) */
 .recipe__product {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-top: 20px;
+}
+
+.recipe__product .cart-add {
+  width: auto;
+  height: 44px;
+  margin-top: 0;
+  padding: 0 16px;
 }
 
 .recipe__loading {
@@ -3920,6 +3931,76 @@ label.agree__row {
 }
 
 /* 상추봇 레시피 답변의 요리 버튼. 누르면 레시피 창이 열립니다. */
+/* 상추봇 레시피 답변의 '재료 바로 담기' 줄. 담기 버튼은 상품 카드와 같은 CartAddButton입니다. */
+.bubble__cart {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.bubble__cart-title {
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bubble__cart ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bubble__cart li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bubble__cart img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--leaf-faint);
+}
+
+.bubble__cart-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bubble__cart-name strong {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bubble__cart-name small {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.bubble__cart .cart-add {
+  flex: none;
+  width: auto;
+  height: 36px;
+  margin-top: 0;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.bubble__cart > .bubble__link {
+  margin-top: 10px;
+}
+
 .bubble__recipes {
   margin-top: 10px;
   display: flex;

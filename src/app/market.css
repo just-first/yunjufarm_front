@@ -206,22 +206,7 @@
   visibility: visible;
 }
 
-.mk-slide--intro::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(20, 32, 18, 0.7) 0%, rgba(20, 32, 18, 0.3) 55%, rgba(20, 32, 18, 0) 100%);
-}
-
-.mk-slide--intro {
-  align-items: flex-end;
-}
-
-.mk-slide--intro .mk-hero__text {
-  padding-bottom: 88px;
-}
-
-/* 관리자 메인 배너: 사진 위에 제목·부제목. 글자가 읽히게 소개 장처럼 왼쪽을 어둡게 덮습니다. */
+/* 관리자 메인 배너: 사진 위에 제목·부제목. 글자가 읽히게 왼쪽을 어둡게 덮습니다. */
 .mk-slide--banner {
   align-items: flex-end;
   background: #2f3b2a;
@@ -2862,22 +2847,21 @@
 }
 
 /* ---------- 큰 화면: 화면 폭 전체 ---------- */
+/* 큰 화면은 아래 칸들(.mk-wrap, 최대 1200px)과 같은 폭으로, 모서리를 둥글게 둡니다. */
 .mk-home .mk-hero {
-  margin-top: 0;
+  margin-top: 24px;
 }
 
 .mk-home .mk-hero__frame {
+  /* 틀 안쪽 글·버튼의 좌우 여백 */
+  --mk-edge: 48px;
   min-height: 520px;
-  border-radius: 0;
+  border-radius: 8px;
   background: var(--mk-cream);
 }
 
 .mk-home .mk-slide {
   min-height: 520px;
-}
-
-.mk-home .mk-slide--intro {
-  align-items: center;
 }
 
 /* 사진 왼쪽을 밝게 덮어 진한 글자가 읽히게 합니다. */
@@ -2892,14 +2876,7 @@
   pointer-events: none;
 }
 
-.mk-intro__tag {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.mk-home .mk-slide--photo::after,
-.mk-home .mk-slide--intro::after {
+.mk-home .mk-slide--photo::after {
   background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.38) 40%, rgba(0, 0, 0, 0) 70%);
 }
 
@@ -2910,19 +2887,13 @@
 .mk-intro {
   position: relative;
   z-index: 1;
-  width: min(1200px, 100% - 32px);
+  width: calc(100% - 2 * var(--mk-edge));
   margin-inline: auto;
   padding: 40px 0 84px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
-}
-
-.mk-intro__eyebrow {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #4a5a44;
 }
 
 .mk .mk-intro h2 {
@@ -2938,7 +2909,7 @@
   font-style: normal;
 }
 
-.mk-intro > p:not(.mk-intro__eyebrow) {
+.mk-intro > p {
   font-size: 1.08rem;
   font-weight: 500;
   line-height: 1.6;
@@ -2965,8 +2936,7 @@
 }
 
 .mk-home .mk-slide__text {
-  /* 글 왼쪽 끝을 다른 칸(로고·상품 목록)과 같은 선에 맞춥니다. cqw = 큰 화면 틀 폭 */
-  padding: 48px 48px 88px max(16px, calc((100cqw - 1200px) / 2));
+  padding: 48px var(--mk-edge) 88px;
   gap: 12px;
   color: var(--mk-ink);
 }
@@ -3076,10 +3046,6 @@
 .mk-home .mk-slider__pill button {
   width: 28px;
   height: 28px;
-}
-
-.mk-intro__light {
-  font-weight: 300;
 }
 
 .mk-slider__count span {
@@ -3506,18 +3472,24 @@
 
 /* ---------- 홈 · 휴대폰 ---------- */
 @media (max-width: 720px) {
+  .mk-home .mk-hero {
+    margin-top: 16px;
+  }
+
+  .mk-home .mk-hero__frame {
+    --mk-edge: 24px;
+  }
+
   .mk-home .mk-hero__frame,
   .mk-home .mk-slide {
     min-height: 400px;
   }
 
-  .mk-home .mk-slide--photo,
-  .mk-home .mk-slide--intro {
+  .mk-home .mk-slide--photo {
     align-items: flex-end;
   }
 
-  .mk-home .mk-slide--photo::after,
-  .mk-home .mk-slide--intro::after {
+  .mk-home .mk-slide--photo::after {
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.65) 100%);
   }
 
