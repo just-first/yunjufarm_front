@@ -741,7 +741,14 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       </label>
                       <input id="sw-name" value={form.name} onChange={set('name')} placeholder="예) 충주 사과" maxLength={40} />
                     </div>
-                    <OptionsEditor category={form.category} options={form.options} onChange={(options) => setForm({ ...form, options })} tried={false} />
+                    <OptionsEditor
+                      category={form.category}
+                      options={form.options}
+                      onChange={(options) => setForm({ ...form, options })}
+                      tried={false}
+                      basis={form.price_basis}
+                      onBasisChange={(price_basis) => setForm({ ...form, price_basis })}
+                    />
                   </>
                 )}
 

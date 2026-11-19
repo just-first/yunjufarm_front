@@ -753,6 +753,8 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                 options={form.options}
                 onChange={(options) => setForm({ ...form, options })}
                 tried={tried}
+                basis={form.price_basis}
+                onBasisChange={(price_basis) => setForm({ ...form, price_basis })}
               />
 
               <div className="mk-field">
