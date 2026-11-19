@@ -8,6 +8,7 @@ import { QUESTIONS, RECOMMEND_START, fromSellerProduct, recommend } from '@/data
 import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
 import RecipeDialog from '@/app/products/[id]/RecipeDialog.jsx'
+import CartAddButton from '@/components/CartAddButton.jsx'
 
 // 빠른 버튼은 관리자 → 챗봇 관리 → 빠른 버튼에서 정합니다(/api/chatbot/quick-buttons).
 // 등록한 버튼이 없거나 못 불러오면 아래 기본 버튼을 씁니다. 맞춤 상품 추천 버튼은 늘 맨 앞에 둡니다.
@@ -159,7 +160,7 @@ export default function ChatPanel({ onClose }) {
     setBusy(true)
     try {
       const res = await fetch(`/api/chatbot/recipes?${new URLSearchParams({ q: value })}`)
-      const { matched = [], missing = [], items = [] } = res.ok ? await res.json() : {}
+      const { matched = [], missing = [], items = [], products = [] } = res.ok ? await res.json() : {}
       // 판매하지 않는 재료를 물었으면 다른 상품 레시피를 대신 보여 주지 않고 그렇다고 알려 줍니다.
       if (missing.length) {
         say({
@@ -174,9 +175,10 @@ export default function ChatPanel({ onClose }) {
         return false
       }
       const text = matched.length
-        ? `${matched.join(', ')}(으)로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있어요.`
-        : '지금 판매 중인 상품으로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있어요.'
-      say({ from: 'bot', text, recipes: items })
+        ? `${matched.join(', ')}(으)로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있고, 아래에서 재료를 바로 담을 수 있어요.`
+        : '지금 판매 중인 상품으로 만들 수 있는 요리예요.\n요리를 누르면 재료와 만드는 법을 볼 수 있고, 아래에서 재료를 바로 담을 수 있어요.'
+      // ingredients: 요리 재료 상품. '재료 바로 담기' 줄과 레시피 창의 담기 버튼에 씁니다.
+      say({ from: 'bot', text, recipes: items, ingredients: products })
       return true
     } catch {
       setMessages((m) => m.slice(0, -1))
@@ -331,6 +333,7 @@ export default function ChatPanel({ onClose }) {
           slug={openRecipe.slug}
           title={openRecipe.title}
           productName={openRecipe.productName}
+          product={openRecipe.product}
           onClose={() => setOpenRecipe(null)}
         />
       )}
@@ -352,12 +355,42 @@ function Bubble({ message, canRate, onUnhelpful, onRecipe }) {
               key={`${r.slug}-${r.title}`}
               type="button"
               className="bubble__recipe"
-              onClick={() => onRecipe({ slug: r.slug, title: r.title, productName: r.productName })}
+              onClick={() =>
+                onRecipe({
+                  slug: r.slug,
+                  title: r.title,
+                  productName: r.productName,
+                  product: message.ingredients?.find((p) => p.id === r.slug),
+                })
+              }
             >
               <strong>{r.title}</strong>
               <small>{[r.productName, r.minutes && `약 ${r.minutes}분`, r.difficulty].filter(Boolean).join(' · ')}</small>
             </button>
           ))}
+        </div>
+      )}
+      {message.ingredients?.length > 0 && (
+        <div className="bubble__cart">
+          <p className="bubble__cart-title">재료 바로 담기</p>
+          <ul>
+            {message.ingredients.map((p) => (
+              <li key={p.id}>
+                {p.image && <img src={p.image} alt="" />}
+                <span className="bubble__cart-name">
+                  <strong>{p.name}</strong>
+                  <small>
+                    {formatPrice(p.price)} / {p.unit}
+                    {p.options?.length > 1 && ' · 단위 선택'}
+                  </small>
+                </span>
+                <CartAddButton product={p} />
+              </li>
+            ))}
+          </ul>
+          <Link href="/cart" className="bubble__link">
+            장바구니 보기 →
+          </Link>
         </div>
       )}
       {message.products?.length > 0 && (
