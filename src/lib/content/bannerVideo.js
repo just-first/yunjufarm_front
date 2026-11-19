@@ -13,7 +13,7 @@ const TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif' }
 
 /**
  * @param {{type: unknown, size: unknown}} file 올릴 파일의 형식·크기(바이트)
- * @returns {Promise<{error: string} | {path: string, token: string, url: string}>} url은 올린 뒤의 공개 주소
+ * @returns {Promise<{error: string, status?: number} | {path: string, token: string, url: string}>} url은 올린 뒤의 공개 주소
  */
 export async function createBannerVideoUpload({ type, size }) {
   const ext = TYPES[type]
@@ -22,6 +22,11 @@ export async function createBannerVideoUpload({ type, size }) {
   if (Number(size) > MAX_VIDEO_BYTES) return { error: '영상이 너무 커요. 8MB 이하로 올려 주세요. (15초 안팎 720p 권장)' }
 
   const path = `${randomUUID()}.${ext}`
-  const { token } = must(await db().storage.from(BUCKET).createSignedUploadUrl(path))
+  const { data, error } = await db().storage.from(BUCKET).createSignedUploadUrl(path)
+  // 0031을 아직 안 돌려 버킷이 없으면 '처리하지 못했어요' 대신 할 일을 알려 줍니다.
+  if (error && /not found|does not exist/i.test(error.message)) {
+    return { error: '영상 저장소(banner-videos)가 아직 없어요. supabase/migrations/0031_banner_video.sql을 먼저 적용해 주세요.', status: 503 }
+  }
+  const { token } = must({ data, error })
   return { path, token, url: db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
 }

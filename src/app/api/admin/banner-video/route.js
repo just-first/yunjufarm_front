@@ -20,6 +20,6 @@ export const POST = handle(async (request) => {
   if (!body) return Response.json({ error: '잘못된 요청 형식입니다.' }, { status: 400 })
 
   const result = await createBannerVideoUpload(body)
-  if (result.error) return Response.json({ error: result.error }, { status: 400 })
+  if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
   return Response.json(result, { status: 201 })
 })

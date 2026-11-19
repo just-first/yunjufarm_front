@@ -8,15 +8,11 @@ import { openChat } from './chat.js'
 const INTERVAL = 5000
 const MAX_VIDEO_INTERVAL = 20000 // 영상 배너는 영상 길이만큼 보여 주되, 너무 길면 이만큼에서 넘깁니다.
 
-// 움직임 줄이기를 켰거나 데이터 절약 모드면 영상·GIF 대신 대표 사진만 보여 줍니다.
-// 서버 화면과 첫 그리기에서는 사진부터 보이고, 브라우저에서 확인한 뒤 움직입니다.
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-const subscribeMotion = (onChange) => {
-  const query = window.matchMedia(REDUCED_MOTION)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-const canMove = () => !window.matchMedia(REDUCED_MOTION).matches && !navigator.connection?.saveData
+// 데이터 절약 모드면 영상·GIF 대신 대표 사진만 보여 줍니다. (서버 화면·첫 그리기는 사진부터, 브라우저에서 확인한 뒤 움직임)
+// 움직임 줄이기(prefers-reduced-motion)는 Windows '애니메이션 효과'를 끈 PC에서도 켜져 와서, 영상까지 막으면 많은 손님이
+// 멈춘 사진만 봅니다. 그래서 영상은 재생하고(일시정지 버튼으로 멈출 수 있음) 장 자동 넘김만 멈춥니다.
+const subscribeMotion = () => () => {}
+const canMove = () => !navigator.connection?.saveData
 const useCanMove = () => useSyncExternalStore(subscribeMotion, canMove, () => false)
 
 // 홈 맨 위 큰 화면. 5초마다 다음 장으로 넘어가고, 마우스를 올리거나 일시정지를 누르면 멈춥니다.
