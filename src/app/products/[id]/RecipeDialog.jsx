@@ -3,14 +3,16 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import CartAddButton from '@/components/CartAddButton.jsx'
 import { CloseIcon } from '@/components/Icons.jsx'
 
 // 상품 상세의 요리를 누르면 뜨는 레시피 창. /api/recipes에서 저장된 레시피를 받아 옵니다.
 // 레시피는 생산자가 상품을 올릴 때 저장해 두므로 여기서는 AI를 부르지 않습니다.
 // preset: 생산자 센터 미리보기처럼 아직 저장 전인 레시피를 바로 보여 줄 때. 있으면 불러오지 않습니다.
 // productName: 상추봇처럼 상품 페이지 밖에서 열 때 넘기면, 맨 아래에 그 상품으로 가는 링크를 붙입니다.
+// product: 함께 넘기면 그 옆에 장바구니 담기 버튼도 붙입니다. { id, name, unit, price, options } (상추봇 레시피 답변)
 
-export default function RecipeDialog({ slug, title, preset, productName, onClose }) {
+export default function RecipeDialog({ slug, title, preset, productName, product, onClose }) {
   const [state, setState] = useState(
     preset ? { loading: false, recipe: preset, error: '' } : { loading: true, recipe: null, error: '' },
   )
@@ -95,9 +97,12 @@ export default function RecipeDialog({ slug, title, preset, productName, onClose
             {recipe.source === 'ai' && <p className="recipe__source">AI가 쓴 참고 레시피예요. 입맛에 맞게 조절해 주세요.</p>}
             {recipe.source === 'public' && recipe.source_note && <p className="recipe__source">출처: {recipe.source_note}</p>}
             {productName && (
-              <Link href={`/products/${slug}`} className="btn btn--primary recipe__product" onClick={onClose}>
-                재료 {productName} 보러 가기 →
-              </Link>
+              <div className="recipe__product">
+                {product && <CartAddButton product={product} onNavigate={onClose} />}
+                <Link href={`/products/${slug}`} className="btn btn--primary" onClick={onClose}>
+                  재료 {productName} 보러 가기 →
+                </Link>
+              </div>
             )}
           </>
         )}

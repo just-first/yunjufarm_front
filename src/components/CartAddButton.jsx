@@ -14,7 +14,8 @@ const CartIcon = () => (
 
 // 상품 카드 사진 아래 '담기' 버튼.
 // 판매 단위가 하나면 바로 1개 담고, 여러 개면 단위를 고르러 상품 페이지로 보냅니다. 품절이면 누를 수 없습니다.
-export default function CartAddButton({ product, soldOut = false }) {
+// onNavigate: 단위를 고르러 상품 페이지로 갈 때 부릅니다. (상추봇 레시피 창처럼 떠 있는 창을 닫을 때)
+export default function CartAddButton({ product, soldOut = false, onNavigate }) {
   const cart = useCart()
   const [done, setDone] = useState(false)
   const options = product.options ?? [product.unit]
@@ -29,7 +30,7 @@ export default function CartAddButton({ product, soldOut = false }) {
 
   if (options.length > 1 || !(product.price > 0)) {
     return (
-      <Link href={`/products/${product.id}`} className="cart-add" aria-label={`${product.name} 단위 고르러 가기`}>
+      <Link href={`/products/${product.id}`} className="cart-add" aria-label={`${product.name} 단위 고르러 가기`} onClick={onNavigate}>
         <CartIcon />
         담기
       </Link>

@@ -40,7 +40,7 @@ function itemsInQuestion(question, names) {
  * 질문에 나온 상품(원물·상품 이름)으로 만들 수 있는 레시피. 질문에 상품이 없으면 판매 중인 상품 전체에서 고릅니다.
  * 판매하지 않는 재료를 콕 집어 물으면 레시피 없이 missing에 그 이름을 담아 돌려줍니다.
  * @param {string} question 고객 질문
- * @returns {Promise<{matched: string[], missing: string[], items: Array<{slug: string, productName: string, title: string, summary: string | null, minutes: number | null, difficulty: string | null}>}>}
+ * @returns {Promise<{matched: string[], missing: string[], items: Array<{slug: string, productName: string, title: string, summary: string | null, minutes: number | null, difficulty: string | null}>, products?: Array<{id: string, name: string, unit: string, price: number, options: string[], image: string | null}>}>}
  */
 export async function recipesForQuestion(question) {
   const q = squash(question)
@@ -99,5 +99,12 @@ export async function recipesForQuestion(question) {
     }
   }
 
-  return { matched: hit.length ? [...new Set(hit.map((p) => p.name))] : [], missing: [], items }
+  // 답에 나온 요리의 재료 상품(중복 없이). 채팅창이 '재료 바로 담기' 버튼을 그립니다. (CartAddButton)
+  // 담기에 필요한 값만 보냅니다: 판매 단위가 하나면 바로 담고, 여럿이면 상품 페이지에서 고르게 합니다.
+  const products = [...new Set(items.map((i) => i.slug))].map((slug) => {
+    const p = pool.find((x) => x.id === slug)
+    return { id: p.id, name: p.name, unit: p.unit, price: p.price, options: p.options, image: p.image }
+  })
+
+  return { matched: hit.length ? [...new Set(hit.map((p) => p.name))] : [], missing: [], items, products }
 }
