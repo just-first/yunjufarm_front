@@ -12,6 +12,7 @@ import {
   detailFields,
   legalFields,
   missingLegal,
+  toPriceBasis,
   unitBases,
 } from '@/app/seller/productForm.js'
 import { inheritedValues } from '@/data/sellerProfile.js'
@@ -255,6 +256,8 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
     harvest_note: clean(body?.harvest_note, LIMITS.harvest_note) || null,
     seller_note: clean(body?.seller_note, LIMITS.seller_note) || null,
     season: copy?.season || null, // AI가 채운 제철. 상추봇 추천이 제철 상품을 고를 때 씁니다
+    // 무게 상품의 단위당 가격 기준(kg당·100g당). 기본(kg)이면 비워 둡니다.
+    extra: baseOfUnit(main.amount_unit) === 'weight' && toPriceBasis(body?.price_basis) !== 'kg' ? { price_basis: toPriceBasis(body.price_basis) } : {},
   }
   // 판매자 정보의 빈 칸은 ''로 오므로 NULL로 맞춥니다.
   for (const key of Object.keys(facts)) if (facts[key] === '') facts[key] = null

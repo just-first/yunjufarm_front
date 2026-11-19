@@ -52,7 +52,7 @@ function toDetail(row) {
     optionInfo: Object.fromEntries(
       row.options.map((o) => [
         o.label,
-        { note: o.note, stock: o.stock, perUnit: perUnitPrice({ amount: o.amount, unit: o.amount_unit, price: o.price }) },
+        { note: o.note, stock: o.stock, perUnit: perUnitPrice({ amount: o.amount, unit: o.amount_unit, price: o.price, basis: f.extra?.price_basis }) },
       ]),
     ),
     harvest: f.harvest_note,

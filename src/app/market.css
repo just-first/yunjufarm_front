@@ -1311,6 +1311,31 @@
   gap: 8px;
 }
 
+.mk-option__basis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 4px;
+}
+
+.mk-option__basis > span {
+  font-weight: 700;
+  color: #3d4a3a;
+}
+
+.mk-option__basis .mk-choice {
+  min-height: 40px;
+  min-width: 64px;
+  padding-inline: 14px;
+  font-size: 0.96rem;
+}
+
+.mk-option__basis small {
+  flex-basis: 100%;
+  color: var(--mk-muted, #6b7568);
+}
+
 .mk-chip-btn {
   min-height: 40px;
   padding: 0 14px;

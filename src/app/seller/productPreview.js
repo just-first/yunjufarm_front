@@ -43,6 +43,7 @@ export function previewPage({ form, legal, details, photos, copy, dishes, recipe
     harvest_note: form.harvest_note.trim() || null,
     seller_note: form.seller_note.trim() || null,
     season: (!base && copy?.season.trim()) || null,
+    extra: { price_basis: form.price_basis },
   }
   for (const key of Object.keys(facts)) if (facts[key] === '') facts[key] = null
 
