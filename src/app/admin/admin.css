@@ -112,11 +112,15 @@
 
 .admin-side__actions {
   display: flex;
+  align-items: flex-start;
   gap: 14px;
   margin-top: 12px;
 }
 
+/* '사이트 보기'(a)와 '로그아웃'(div 안 button)의 높이가 같도록 둘 다 블록으로 — 인라인이면 div 줄 높이 때문에 로그아웃이 아래로 처집니다 */
 .admin-side__link {
+  display: block;
+  line-height: 1.4;
   padding: 0;
   border: none;
   background: none;

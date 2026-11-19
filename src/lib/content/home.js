@@ -9,23 +9,33 @@ import { db, must } from '@/lib/db/supabase.js'
 /** 메인 화면에 있는 섹션. 관리자 화면에서 새로 만들 수 없고 순서·노출만 바꿉니다. */
 export const HOME_SECTION_KINDS = ['season', 'processed', 'farmers', 'join']
 
+// 0031(배너 영상)을 아직 DB에 적용하지 않았으면 video_url 칸이 없습니다. 그때는 영상 없이 읽습니다.
+export const MISSING_COLUMN = '42703'
+const BANNER_FIELDS = 'id, title, subtitle, image_url, link, starts_at, ends_at'
+
+const readBanners = (columns) => db().from('banners').select(columns).eq('active', true).order('sort_order')
+
 /**
  * 지금 보여 줄 메인 배너. 관리자가 정한 순서대로입니다.
- * @returns {Promise<Array<{id: string, title: string, subtitle: string, image: string, link: string}>>}
+ * video는 영상(mp4·webm)이나 GIF 주소이고, 없으면 ''입니다. image는 그 대표 사진입니다.
+ * @returns {Promise<Array<{id: string, title: string, subtitle: string, image: string, video: string, link: string}>>}
  */
 export async function listHomeBanners(now = new Date()) {
   try {
-    const rows = must(
-      await db()
-        .from('banners')
-        .select('id, title, subtitle, image_url, link, starts_at, ends_at')
-        .eq('active', true)
-        .order('sort_order'),
-    )
+    let result = await readBanners(`${BANNER_FIELDS}, video_url`)
+    if (result.error?.code === MISSING_COLUMN) result = await readBanners(BANNER_FIELDS)
+    const rows = must(result)
     const t = now.getTime()
     return rows
       .filter((b) => (!b.starts_at || Date.parse(b.starts_at) <= t) && (!b.ends_at || Date.parse(b.ends_at) >= t))
-      .map((b) => ({ id: b.id, title: b.title ?? '', subtitle: b.subtitle ?? '', image: b.image_url, link: b.link ?? '' }))
+      .map((b) => ({
+        id: b.id,
+        title: b.title ?? '',
+        subtitle: b.subtitle ?? '',
+        image: b.image_url,
+        video: b.video_url ?? '',
+        link: b.link ?? '',
+      }))
   } catch (error) {
     console.error('[home] 메인 배너를 읽지 못했습니다', error.message)
     return []

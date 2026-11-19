@@ -1,23 +1,34 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
+import { isGif } from '@/lib/content/media.js'
 import { openChat } from './chat.js'
 
 const INTERVAL = 5000
+const MAX_VIDEO_INTERVAL = 20000 // 영상 배너는 영상 길이만큼 보여 주되, 너무 길면 이만큼에서 넘깁니다.
+
+// 데이터 절약 모드면 영상·GIF 대신 대표 사진만 보여 줍니다. (서버 화면·첫 그리기는 사진부터, 브라우저에서 확인한 뒤 움직임)
+// 움직임 줄이기(prefers-reduced-motion)는 Windows '애니메이션 효과'를 끈 PC에서도 켜져 와서, 영상까지 막으면 많은 손님이
+// 멈춘 사진만 봅니다. 그래서 영상은 재생하고(일시정지 버튼으로 멈출 수 있음) 장 자동 넘김만 멈춥니다.
+const subscribeMotion = () => () => {}
+const canMove = () => !navigator.connection?.saveData
+const useCanMove = () => useSyncExternalStore(subscribeMotion, canMove, () => false)
 
 // 홈 맨 위 큰 화면. 5초마다 다음 장으로 넘어가고, 마우스를 올리거나 일시정지를 누르면 멈춥니다.
 // 움직임 줄이기를 켠 사용자에게는 자동으로 넘기지 않습니다.
+// 영상 배너는 보이는 장일 때만 재생하고, 일시정지를 누르면 영상도 멈춥니다.
 export default function HeroSlider({ slides }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [hovered, setHovered] = useState(false)
+  const [durations, setDurations] = useState({}) // 영상 배너 장 번호 → 보여 줄 시간(ms)
 
   useEffect(() => {
     if (paused || hovered || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setIndex((i) => (i + 1) % slides.length), INTERVAL)
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % slides.length), durations[index] ?? INTERVAL)
     return () => clearTimeout(timer)
-  }, [index, paused, hovered, slides.length])
+  }, [index, paused, hovered, slides.length, durations])
 
   const go = (i) => setIndex((i + slides.length) % slides.length)
 
@@ -41,7 +52,12 @@ export default function HeroSlider({ slides }) {
           aria-hidden={i !== index}
           inert={i !== index}
         >
-          <Slide slide={s} />
+          <Slide
+            slide={s}
+            active={i === index}
+            playing={i === index && !paused}
+            onDuration={(ms) => setDurations((d) => (d[i] === ms ? d : { ...d, [i]: ms }))}
+          />
         </div>
       ))}
 
@@ -90,13 +106,50 @@ function BannerLink({ href, children }) {
   )
 }
 
-function Slide({ slide }) {
-  // 관리자 메인 배너: 사진 전체 + 왼쪽 흰 글자. 제목은 굵게, 부제목은 그 아래.
+// 배너 영상·GIF. 처음과 멈췄을 때·움직임 줄이기 사용자에게는 대표 사진(banner.image)이 보입니다.
+// 보이지 않는 장의 영상은 받지 않아서(preload none) 메인 첫 화면이 무거워지지 않습니다.
+function BannerMedia({ banner, active, playing, onDuration }) {
+  const ref = useRef(null)
+  const moving = useCanMove() // 영상·GIF를 움직여도 되는 손님인지
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    if (playing && moving) video.play().catch(() => {}) // 자동 재생이 막혀도 대표 사진이 보이니 그대로 둡니다.
+    else video.pause()
+  }, [playing, moving])
+
+  if (!banner.video || isGif(banner.video)) {
+    // GIF는 멈출 수 없어서, 멈춘 동안에는 대표 사진으로 바꿔 보여 줍니다.
+    const src = banner.video && moving && playing ? banner.video : banner.image
+    return <img className="mk-hero__video mk-intro__photo" src={src} alt="" />
+  }
+  return (
+    <video
+      ref={ref}
+      className="mk-hero__video mk-intro__photo"
+      src={banner.video}
+      poster={banner.image}
+      muted
+      loop
+      playsInline
+      preload={active && moving ? 'auto' : 'none'}
+      aria-hidden="true"
+      onLoadedMetadata={(e) => {
+        const ms = e.currentTarget.duration * 1000
+        if (Number.isFinite(ms)) onDuration(Math.min(Math.max(ms, INTERVAL), MAX_VIDEO_INTERVAL))
+      }}
+    />
+  )
+}
+
+function Slide({ slide, active, playing, onDuration }) {
+  // 관리자 메인 배너: 사진(또는 영상) 전체 + 왼쪽 흰 글자. 제목은 굵게, 부제목은 그 아래.
   if (slide.kind === 'banner') {
     const { banner } = slide
     return (
       <>
-        <img className="mk-hero__video mk-intro__photo" src={banner.image} alt="" />
+        <BannerMedia banner={banner} active={active} playing={playing} onDuration={onDuration} />
         <div className="mk-intro">
           <h2>{banner.title}</h2>
           {banner.subtitle && <p>{banner.subtitle}</p>}
