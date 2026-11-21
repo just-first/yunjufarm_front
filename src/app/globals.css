@@ -1650,6 +1650,68 @@ label.agree__row {
   margin-bottom: 28px;
 }
 
+/* 상품 목록: 개수 + 정렬 (ProductFilter.jsx) */
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.list-toolbar__count {
+  color: #555555;
+}
+
+.list-toolbar__count strong {
+  color: #111111;
+}
+
+.list-toolbar__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #333333;
+}
+
+.list-toolbar__sort select {
+  min-height: 44px;
+  padding: 0 36px 0 14px;
+  border: 1px solid #cfcfcf;
+  border-radius: 6px;
+  background: var(--white)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23333' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  appearance: none;
+  font: inherit;
+  font-weight: 600;
+  color: #111111;
+  cursor: pointer;
+}
+
+.list-toolbar__sort select:focus-visible {
+  outline: 3px solid #a8c686;
+  outline-offset: 2px;
+}
+
+.product-card__rating {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #333333;
+}
+
+.product-card__rating > span:first-child {
+  color: #f5a623;
+}
+
+.product-card__reviews {
+  font-weight: 400;
+  color: #666666;
+}
+
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
