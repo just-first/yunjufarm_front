@@ -15,3 +15,6 @@ export const CERT_WORDS = ['유기농', '무농약', '친환경', '저농약', '
 
 /** 띄어쓰기를 무시하고 비교하려고 공백을 지우고 소문자로 바꿉니다. ('면역 력'도 '면역력'으로) */
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '').toLowerCase()
+
+/** 문장으로 나눕니다. 마침표 뒤에 띄어쓰기나 글 끝이 올 때만 나눕니다. ('7.5kg'은 한 문장) 이어 붙이면 원문 그대로 */
+export const splitSentences = (text) => String(text ?? '').match(/.+?(?:[.!?。]+(?=\s|$)|$)\s*/gsu) ?? []
