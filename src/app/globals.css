@@ -5071,13 +5071,20 @@ html:has(.main--shop) {
 
 /* ---------- 글자 크기 (오른쪽 아래 '글자' 버튼, src/components/FontSizeFab.jsx) ----------
    사이트 글씨는 거의 rem이라 html 글씨 크기만 바꾸면 함께 커집니다.
-   관리자 화면은 표가 많아 빼고, 손님 화면과 생산자 센터에만 적용합니다. */
-html[data-font-size='large']:not(:has(.admin-shell, .admin-login)) {
+   손님 화면·판매자 센터·관리자 화면 모두 같은 값을 씁니다. */
+html[data-font-size='large'] {
   font-size: 125%;
 }
 
-html[data-font-size='xlarge']:not(:has(.admin-shell, .admin-login)) {
+html[data-font-size='xlarge'] {
   font-size: 150%;
+}
+
+/* 상단 고정 바가 있는 단계별 상품 등록(휴대폰)에서는 '다음'·'미리보기' 버튼을 가리지 않게 위로 올립니다. */
+@media (max-width: 960px) {
+  html:has(.sw-nav) .floating--solo {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+  }
 }
 
 /* 오른쪽 아래 떠 있는 '글자 크기' 버튼과 펼침 창. 버튼은 px로 두어 글씨를 키워도 크기가 그대로입니다. */

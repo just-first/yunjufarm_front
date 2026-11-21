@@ -43,7 +43,14 @@ export default function FloatingButtons() {
   }, [])
 
   // 판매자 센터에는 손님용 상담 버튼을 띄우지 않습니다. 모바일에서 입력칸·고정 바를 가립니다.
-  if (isSellerPath(pathname)) return null
+  // 글자 크기 버튼은 어르신 판매자에게도 필요해 이것만 남깁니다.
+  if (isSellerPath(pathname)) {
+    return (
+      <div className="floating floating--solo">
+        <FontSizeFab key={pathname} />
+      </div>
+    )
+  }
 
   return (
     <>
