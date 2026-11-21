@@ -5077,3 +5077,150 @@ html:has(.main--shop) {
     order: 0;
   }
 }
+
+/* ---------- 글자 크기 (오른쪽 아래 '글자' 버튼, src/components/FontSizeFab.jsx) ----------
+   사이트 글씨는 거의 rem이라 html 글씨 크기만 바꾸면 함께 커집니다.
+   손님 화면·판매자 센터·관리자 화면 모두 같은 값을 씁니다.
+   기본(보통)이 125%(20px)라 크게 22px, 아주 크게 24px입니다. */
+html[data-font-size='large'] {
+  font-size: 137.5%;
+}
+
+html[data-font-size='xlarge'] {
+  font-size: 150%;
+}
+
+/* 상단 고정 바가 있는 단계별 상품 등록(휴대폰)에서는 '다음'·'미리보기' 버튼을 가리지 않게 위로 올립니다. */
+@media (max-width: 960px) {
+  html:has(.sw-nav) .floating--solo {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 오른쪽 아래 떠 있는 '글자 크기' 버튼과 펼침 창. 버튼은 px로 두어 글씨를 키워도 크기가 그대로입니다. */
+.font-fab {
+  position: relative;
+}
+
+.fab--font {
+  border: 2px solid var(--forest);
+  background: var(--white);
+  color: var(--forest-ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: inherit;
+}
+
+.fab--font__mark {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fab--font__mark span {
+  font-size: 22px;
+}
+
+.fab--font__text {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.font-fab__panel {
+  position: absolute;
+  right: calc(100% + 12px);
+  bottom: 0;
+  width: 190px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.font-fab__title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--forest-ink);
+}
+
+.font-fab__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.font-fab__option:hover {
+  border-color: var(--forest);
+}
+
+.font-fab__option[aria-pressed='true'] {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+}
+
+.font-fab__sample {
+  width: 30px;
+  text-align: center;
+  line-height: 1;
+}
+
+.font-fab__sample--normal {
+  font-size: 16px;
+}
+
+.font-fab__sample--large {
+  font-size: 21px;
+}
+
+.font-fab__sample--xlarge {
+  font-size: 27px;
+}
+
+@media (max-width: 720px) {
+  /* 글씨를 키우면 검색창 입력칸의 기본 너비(글자 수 기준)도 커져 화면 밖으로 밀려납니다. 줄어들 수 있게 둡니다. */
+  .search--header,
+  .search--header input {
+    min-width: 0;
+  }
+
+  /* 상추봇 창이 열리면 글자 크기 버튼도 숨깁니다. (고객센터 버튼과 같은 이유) */
+  .floating.is-chat-open .font-fab {
+    display: none;
+  }
+
+  /* 상품 2열 목록: 칸이 글씨 길이만큼 넓어지지 않게 둘로 똑같이 나누고, 긴 산지 이름은 줄을 바꿉니다. */
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-card-wrap {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* 메인 '약속' 띠: 글씨가 커지면 설명이 칸 밖으로 잘리지 않고 다음 줄로 넘어가게 합니다. */
+  .mk-promise li > span {
+    min-width: 0;
+  }
+
+}
