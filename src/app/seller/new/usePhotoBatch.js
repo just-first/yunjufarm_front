@@ -83,18 +83,22 @@ export default function usePhotoBatch({ demo, farmerId, onApply }) {
     }
     if (!mounted.current) return
     if (added.length) {
-      setItems((prev) => [...prev, ...added].slice(0, BATCH_PHOTO_MAX))
-      setPlan(null)
+      const next = [...items, ...added].slice(0, BATCH_PHOTO_MAX)
+      setItems(next)
+      // 이미 고른 사진과 고친 설명은 두고, 새 사진은 '뺀 사진'에 넣어 직접 자리를 고르게 합니다.
+      setPlan((prev) => prev && completePlan(prev, next, '새로 더한 사진이에요. 자리를 골라 주세요.'))
       setApplied(false)
     }
-    setNotice(warnings.join(' ') || (room > 0 ? '사진을 골랐어요. AI가 골라 배치하기를 눌러 주세요.' : `최대 ${BATCH_PHOTO_MAX}장이에요.`))
+    const addedNote = added.length && plan ? '새 사진은 뺀 사진 목록에 넣었어요. 자리를 고르거나 AI에게 다시 맡겨 주세요.' : ''
+    setNotice(warnings.join(' ') || addedNote || (room > 0 ? '사진을 골랐어요. AI가 골라 배치하기를 누르거나 직접 자리를 골라 주세요.' : `최대 ${BATCH_PHOTO_MAX}장이에요.`))
   })
 
   const remove = (id) => {
     if (working.current) return
-    setItems((prev) => prev.filter((p) => p.id !== id))
+    const next = items.filter((p) => p.id !== id)
+    setItems(next)
     // 적용한 데모 사진도 이 URL을 쓸 수 있어, 여기서 폐기하지 않고 화면을 떠날 때 정리합니다.
-    setPlan(null)
+    setPlan((prev) => prev && next.length ? completePlan(prev, next) : null)
     setApplied(false)
     setNotice('후보에서 뺐어요. 이미 미리보기에 넣은 사진은 그대로예요.')
   }

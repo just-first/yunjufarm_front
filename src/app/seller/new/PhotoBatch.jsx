@@ -45,6 +45,7 @@ export default function PhotoBatch({ batch, slots, context, demo, mayReplace, on
                 <li key={p.id}>
                   <img src={p.preview} alt={`후보 사진 ${i + 1}`} />
                   <span title={p.file.name}>{p.file.name}</span>
+                  {slotSelect(p.id)}
                   <button type="button" className="mk-link-btn" disabled={Boolean(busy)} onClick={() => batch.remove(p.id)} aria-label={`${p.file.name} 후보에서 빼기`}>빼기</button>
                 </li>
               ))}
@@ -59,7 +60,7 @@ export default function PhotoBatch({ batch, slots, context, demo, mayReplace, on
           <button type="button" className="mk-btn mk-btn--dark" disabled={Boolean(busy)} onClick={() => batch.arrange(allContext)}>
             {busy || (plan ? 'AI가 다시 골라 배치하기' : 'AI가 골라 배치하기')}
           </button>
-          <p className="sw-photo-batch__hint">AI는 작은 사진으로 한 번에 비교해요. 아래에서 사진을 바꾸거나 되살릴 때는 AI를 다시 부르지 않아요.</p>
+          <p className="sw-photo-batch__hint">AI는 작은 사진으로 한 번에 비교해요. AI 없이 사진마다 자리를 직접 골라도 되고, 사진을 바꾸거나 되살릴 때는 AI를 다시 부르지 않아요.</p>
         </>
       )}
 
@@ -102,6 +103,7 @@ export default function PhotoBatch({ batch, slots, context, demo, mayReplace, on
                       <img src={photo.preview} alt={`제외 후보: ${photo.file.name}`} />
                       <p>{entry.reason}</p>
                       {slotSelect(entry.id)}
+                      <button type="button" className="mk-link-btn" disabled={Boolean(busy)} onClick={() => batch.remove(entry.id)} aria-label={`${photo.file.name} 후보에서 빼기`}>후보에서 빼기</button>
                     </li>
                   )
                 })}

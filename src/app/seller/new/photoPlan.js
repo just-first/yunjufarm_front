@@ -17,17 +17,21 @@ export function choosePhoto(plan, items, id, slot) {
   return completePlan({ selected, excluded }, items)
 }
 
-export function completePlan(plan, items) {
-  const chosen = new Set(plan.selected.map((p) => p.id))
+// 후보(items)에 없는 사진은 선택에서도 빼고, 선택되지 않은 후보는 모두 '뺀 사진'에 둡니다.
+// 이미 고른 사진의 자리·제목·설명은 그대로 둡니다. (사진을 더하거나 빼도 고친 글이 남음)
+export function completePlan(plan, items, newReason = '이 자리에는 다른 사진을 골랐어요') {
+  const ids = new Set(items.map((p) => p.id))
+  const selected = plan.selected.filter((p) => ids.has(p.id))
+  const chosen = new Set(selected.map((p) => p.id))
   return {
-    selected: plan.selected,
+    selected,
     excluded: items.filter((p) => !chosen.has(p.id)).map((p) => {
       const previous = plan.excluded.find((x) => x.id === p.id)
       return {
         id: p.id,
         title: previous?.title ?? '',
         text: previous?.text ?? '',
-        reason: previous?.reason ?? '이 자리에는 다른 사진을 골랐어요',
+        reason: previous?.reason ?? newReason,
       }
     }),
   }

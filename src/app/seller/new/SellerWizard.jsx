@@ -285,6 +285,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const panel = useRef(null)
+  // '말로 한 번에 채우기'에 적어 둔 글. 단계를 오가며 칸이 다시 그려져도 남깁니다.
+  const voiceDraft = useRef('')
   const [zoom, setZoom] = useState(0.5)
   const photoBatch = usePhotoBatch({
     demo,
@@ -351,18 +353,19 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   // ── 말로 한 번에 채우기 ──
   // 들은 칸만 채웁니다. 이미 적어 둔 상품 특징에는 뒤에 붙입니다. 법정 항목(보관 방법·도정일)은 suggest로만 둡니다.
-  const applyVoice = (fields) => {
-    const { options: said = [], storage_type: storageType, milled_on: milledOn, category, ...rest } = fields
-    const cat = category || form.category
-    const next = { ...form, category: cat, kind: cat === 'produce' ? form.kind : '' }
+  // AI 답을 기다리는 사이 생산자가 다른 칸(사진·글 블록 등)을 고칠 수 있어, 답이 온 시점의 최신 값(prev)에 덧붙입니다.
+  const voiceForm = (prev, fields) => {
+    const { options: said = [], category, ...rest } = fields
+    const cat = category || prev.category
+    const next = { ...prev, category: cat, kind: cat === 'produce' ? prev.kind : '' }
     if (!unitBases(cat).some((b) => b.value === baseOfUnit(next.options[0]?.unit))) {
       next.options = next.options.map((o) => ({ ...o, unit: emptyOption('weight').unit }))
     }
     const values = category ? { category: cat } : {}
     for (const key of Object.keys(VOICE_FIELDS)) {
-      if (key === 'category' || !rest[key]) continue
+      if (key === 'category' || key === 'storage_type' || key === 'milled_on' || !rest[key]) continue
       if (key === 'kind' && cat !== 'produce') continue
-      next[key] = key === 'seller_note' && form.seller_note.trim() ? `${form.seller_note.trim()} ${rest[key]}`.slice(0, 800) : rest[key]
+      next[key] = key === 'seller_note' && prev.seller_note.trim() ? `${prev.seller_note.trim()} ${rest[key]}`.slice(0, 800) : rest[key]
       values[key] = next[key]
     }
     if (said.length) {
@@ -374,7 +377,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         note: o.note ?? '',
       }))
     }
-    setForm(next)
+    return { next, values }
+  }
+  const applyVoice = (fields) => {
+    const { options: said = [], storage_type: storageType, milled_on: milledOn, category } = fields
+    const cat = category || form.category
+    const { next, values } = voiceForm(form, fields)
+    setForm((prev) => voiceForm(prev, fields).next)
     const suggest = Object.fromEntries(
       Object.entries({ storage_type: storageType, milled_on: cat === 'produce' ? milledOn : '' }).filter(([, v]) => v),
     )
@@ -932,7 +941,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
                 {current.key === 'photo' && (
                   <>
-                    {!editing && <VoiceFill demo={demo} onFill={applyVoice} />}
+                    {!editing && <VoiceFill demo={demo} onFill={applyVoice} getDraft={() => voiceDraft.current} onDraft={(text) => { voiceDraft.current = text }} />}
                     {voiceReview()}
                     <div className="mk-field">
                       <span className="mk-field__label" id="sw-category">

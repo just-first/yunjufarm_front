@@ -1,4 +1,5 @@
-import { PHOTO_SLOTS } from '@/app/seller/productForm.js'
+import { BLOCK_TITLE_MAX, PHOTO_SLOTS } from '@/app/seller/productForm.js'
+import { CERT_WORDS, DEFAULT_WORDS, squash } from '@/lib/catalog/bannedWordList.js'
 
 // POST /api/products/photo-layout 의 요청·응답 계약과 검사·정리 함수입니다.
 // 네트워크·키를 쓰지 않는 순수 함수만 둡니다. (서버 라우트와 테스트가 함께 씀)
@@ -12,9 +13,9 @@ export const PHOTO_LAYOUT_LIMITS = {
   maxDataUrlLength: 180 * 1024, // 사진 한 장의 data URL 글자 수
   maxBodyBytes: 3 * 1024 * 1024, // 요청 본문 전체
   maxContext: 2000,
-  maxDimension: 2048, // 썸네일 가로·세로 최대 픽셀
+  maxDimension: 640, // 썸네일 가로·세로 최대 픽셀 (화면은 480px, 크면 320px로 줄여 보냄)
   maxIdLength: 64,
-  title: 40,
+  title: BLOCK_TITLE_MAX, // 미리보기 사진 블록 제목 칸과 같은 길이
   text: 300,
   reason: 120,
 }
@@ -123,12 +124,13 @@ export function validatePhotoLayoutRequest(body) {
 // ── AI 답 정리 ─────────────────────────────────────────────
 
 // 사진만 보고 지어내면 안 되는 주장. 판매자가 준 상품 정보(context)에 그 낱말이 없으면 그 문장을 뺍니다.
+// 인증 표현은 상품 등록 검사(bannedWords.js)와 같은 목록을 씁니다.
 const CLAIM_WORDS = [
-  '유기농', '무농약', '저농약', '친환경', '무항생제', '인증', 'GAP', 'HACCP', '명인', '특허',
-  '국내산', '국산', '원산지', '수입', '당도', '브릭스', 'brix', '1등급', '특등급', '최상급', '등급',
-]
-// 효능·건강 주장은 상품 정보에 있어도 쓰지 않습니다. (식품 표시·광고법)
-const HEALTH_WORDS = ['효능', '면역', '치료', '예방', '다이어트', '항암', '해독', '혈압', '혈당', '디톡스']
+  ...CERT_WORDS, '인증', '명인', '특허',
+  '국내산', '국산', '원산지', '수입', '당도', '브릭스', 'brix', '1등급', '특등급', '등급',
+].map(squash)
+// 효능·건강·최상급 표현은 상품 정보에 있어도 쓰지 않습니다. (식품 표시·광고법 — 등록 검사의 기본 금지어와 같음)
+const HEALTH_WORDS = [...DEFAULT_WORDS, '효능', '면역'].map(squash)
 
 const cleanText = (value, max) =>
   String(value ?? '')
@@ -140,13 +142,15 @@ const cleanText = (value, max) =>
 
 /** 상품 정보에 없는 인증·원산지·당도 주장과 효능 주장이 든 문장을 뺍니다. */
 export function dropUnsupportedClaims(text, context = '') {
-  const known = String(context).toLowerCase()
+  // 띄어쓰기를 무시하고 비교합니다. ('유 기 농', '면역 력'도 잡힘)
+  const known = squash(context)
   const bad = (sentence) => {
-    const s = sentence.toLowerCase()
+    const s = squash(sentence)
     if (HEALTH_WORDS.some((w) => s.includes(w))) return true
-    return CLAIM_WORDS.some((w) => s.includes(w.toLowerCase()) && !known.includes(w.toLowerCase()))
+    return CLAIM_WORDS.some((w) => s.includes(w) && !known.includes(w))
   }
-  const sentences = String(text).match(/[^.!?。]+[.!?。]*\s*/g) ?? []
+  // 마침표 뒤에 띄어쓰기나 글 끝이 올 때만 문장을 나눕니다. ('7.5kg'은 한 문장)
+  const sentences = String(text).match(/.+?(?:[.!?。]+(?=\s|$)|$)\s*/gsu) ?? []
   return sentences.filter((s) => !bad(s)).join('').trim()
 }
 
@@ -173,9 +177,13 @@ export function normalizePhotoLayout(raw, ids, { context = '', aliasToId } = {})
     return id && known.has(id) ? id : null
   }
 
-  // AI가 'p2와 거의 같은 사진'처럼 쓴 이름을 화면 순서 '2번 사진'으로 바꿉니다.
-  const clean = (value, max) =>
-    cleanText(aliasToId ? String(value ?? '').replace(/\bp(\d{1,2})\b/g, '$1번 사진') : value, max)
+  // AI가 'p2와 거의 같은 사진'처럼 쓴 이름을 화면 순서 '2번 사진과'로 바꿉니다.
+  // 보낸 사진 이름(p1…)만 바꾸고, 뒤에 붙은 조사는 '사진'에 맞게 고칩니다.
+  const PARTICLE = { 와: '과', 과: '과', 는: '은', 은: '은', 가: '이', 이: '이', 를: '을', 을: '을', 로: '으로', 으로: '으로' }
+  const renameAliases = (value) =>
+    String(value ?? '').replace(/\bp(\d{1,2})(?![0-9A-Za-z])(으로|[와과는은가이를을로])?/g, (match, n, particle = '') =>
+      Object.hasOwn(aliasToId, `p${n}`) ? `${n}번 사진${PARTICLE[particle] ?? ''}` : match)
+  const clean = (value, max) => cleanText(aliasToId ? renameAliases(value) : value, max)
 
   const used = new Set()
   const usedSlots = new Set()

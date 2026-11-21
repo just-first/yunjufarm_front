@@ -66,7 +66,9 @@ export const POST = handle(async (request) => {
   if (blocked) return Response.json({ error: blocked }, { status: 429 })
 
   try {
-    return Response.json(await planPhotoLayout(input.images, input.context))
+    // 판매자가 화면을 떠나 요청을 끊으면 AI 호출도 멈춥니다. (60초 안에 답이 없어도 멈춤)
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(60_000)])
+    return Response.json(await planPhotoLayout(input.images, input.context, { signal }))
   } catch (error) {
     console.error('[api/products/photo-layout] 정리 실패', error)
     return Response.json({ error: '사진을 정리하지 못했어요. 다시 눌러 주거나 직접 배치해 주세요.' }, { status: 502 })
