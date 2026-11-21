@@ -141,10 +141,8 @@ function demoCopy(form) {
   const tags = tagsFor(form.category, { name: form.name }).slice(0, 3)
   return {
     summary: (first || `정성껏 길러 보내는 ${name}`).slice(0, 40),
-    description: [
-      note ? `${note}` : `${name}을(를) 생산자가 직접 골라 보내 드려요.`,
-      form.harvest_note.trim() ? `${form.harvest_note.trim()}해서 신선하게 받아 보실 수 있어요.` : '주문이 들어오면 상태 좋은 것만 골라 꼼꼼히 포장해 보내요.',
-    ].join('\n\n'),
+    // 실제 AI처럼 한두 문장만 씁니다. (productCopy.js AI_DESCRIPTION)
+    description: (note || `${name}을(를) 생산자가 직접 골라 보내 드려요.`).slice(0, 120),
     taste: note ? note.slice(0, 80) : '',
     storage_tip: '받으시면 바로 냉장 보관하시고, 드시기 전에 씻어 주세요.',
     dishes: form.category === 'base' ? '' : '그대로, 샐러드',

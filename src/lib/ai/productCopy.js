@@ -15,7 +15,9 @@ import { chat } from './openrouter.js'
 //
 // 가격은 문구에 넣지 않습니다. 가격이 바뀔 때마다 문구가 틀려지기 때문입니다.
 
-export const PROMPT_VERSION = 'v2' // v2: 태그를 과일·채소·선물세트·가공식품별 목록에서 고름
+// v2: 태그를 과일·채소·선물세트·가공식품별 목록에서 고름
+// v3: 상품 설명을 한두 문장으로 짧게 (긴 이야기는 등록 화면의 사진 카드에 적음)
+export const PROMPT_VERSION = 'v3'
 const MODEL = FEATURE_MODELS.copy // Claude Sonnet 5.5
 export const MODEL_ID = resolveModel(MODEL).model
 
@@ -53,6 +55,8 @@ const FIELD_LABELS = {
 }
 
 const LIMITS = { summary: 40, paragraph: 300, taste: 80, storage_tip: 120, dish: 30, seo_description: 120, season: 20 }
+// AI가 쓰는 상품 설명 전체 길이. 저장 한도(paragraph)는 생산자가 직접 길게 쓴 글을 자르지 않도록 그대로 둡니다.
+const AI_DESCRIPTION = 120
 const PRODUCE_ITEMS = MARKET_ITEMS.map((m) => m.produce)
 // AI는 4개까지만 붙입니다. 생산자는 화면에서 5개까지 고를 수 있습니다.
 const MAX_AI_TAGS = 4
@@ -75,7 +79,8 @@ const SYSTEM = `당신은 농산물 직거래 쇼핑몰의 상품 문구 작성�
 
 칸마다:
 - summary: 상품 카드에 보일 한 줄 소개, ${LIMITS.summary}자 이내
-- description: 상세 설명 1~3문단, 문단마다 ${LIMITS.paragraph}자 이내
+- description: 상품 이름 아래 보일 짧은 소개. 한두 문장을 문단 하나로, 합쳐서 ${AI_DESCRIPTION}자 이내
+  재배 과정·농장 이야기는 생산자가 사진 카드에 따로 적으므로 여기서 길게 풀지 않습니다.
 - taste: 맛·식감 한 문장, ${LIMITS.taste}자 이내
 - storage_tip: 받은 뒤 보관·손질 팁 한두 문장, ${LIMITS.storage_tip}자 이내
 - dishes: 먹는 방법·활용법 3개, 각각 ${LIMITS.dish}자 이내의 짧은 이름 (예: 배숙, 생과로)
@@ -231,6 +236,12 @@ const describe = (p) => {
   return `${field}: ${p.text}입니다. 더 짧게 쓰세요.`
 }
 
+// AI가 쓴 설명이 길면 다시 쓰게 합니다. 저장 검사(checkCopy)에는 넣지 않습니다. 생산자가 직접 쓴 글은 막지 않습니다.
+const longDescription = (raw) =>
+  list(raw?.description).join(' ').length > AI_DESCRIPTION
+    ? [{ field: 'description', type: 'length', text: `${AI_DESCRIPTION}자 초과` }]
+    : []
+
 /** 생산자 화면에 보여줄 경고 문장 */
 export function warningMessage(p) {
   const field = FIELD_LABELS[p.field] ?? p.field
@@ -275,7 +286,7 @@ export async function generateProductCopy({ product, facts }) {
       break
     }
     raw = parsed
-    problems = await checkCopy({ ...raw, summary: String(raw.summary ?? '').trim() }, source, facts)
+    problems = [...(await checkCopy({ ...raw, summary: String(raw.summary ?? '').trim() }, source, facts)), ...longDescription(raw)]
     if (!problems.length) break
     messages.push({ role: 'assistant', content: answer }, { role: 'user', content: `다음을 고쳐서 같은 형식으로 다시 써 주세요.\n${problems.map(describe).join('\n')}` })
   }

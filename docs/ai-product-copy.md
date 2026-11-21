@@ -55,7 +55,7 @@ AI에게 주면 과장이 증폭된다.
 ```js
 {
   summary:        string,    // 한 줄 요약, 40자 이내
-  description:    string[],  // 2~3문단
+  description:    string[],  // 한두 문장 한 문단, 120자 이내 (넘으면 1회 재작성. 긴 이야기는 사진 카드에)
   storageTip:     string,    // 보관·취급 팁
   usageIdeas:     string[],  // 활용법 3가지
   tags:           string[],  // 1~4개, 상품 종류별 목록에서만 (src/data/tags.js · docs/recommend.md)
