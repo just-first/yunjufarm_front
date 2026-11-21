@@ -4,7 +4,7 @@ import { getMyOrder } from '@/lib/shop/orders.js'
 import OrderComplete from './OrderComplete.jsx'
 import '../../market.css'
 
-export const metadata = { title: '주문 완료' }
+export const metadata = { title: '주문 완료', robots: { index: false } }
 
 // 주문 상세. 결제가 끝난 뒤, 그리고 마이페이지 [상세 보기]에서 옵니다. 본인 주문만 보입니다.
 export default async function OrderCompletePage({ searchParams }) {

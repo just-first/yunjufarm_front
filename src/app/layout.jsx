@@ -5,15 +5,36 @@ import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
 import SiteChrome from '@/components/SiteChrome.jsx'
 import { FONT_SIZE_BOOT } from '@/components/fontSize.js'
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site.js'
 import './globals.css'
 
+// 검색엔진 소유 확인 코드 (구글 서치 콘솔·네이버 서치어드바이저의 'HTML 태그' 방식). 값이 있을 때만 붙입니다.
+const google = process.env.GOOGLE_SITE_VERIFICATION
+const naver = process.env.NAVER_SITE_VERIFICATION
+const verification = {
+  ...(google && { google }),
+  ...(naver && { other: { 'naver-site-verification': naver } }),
+}
+
 export const metadata = {
+  // 공유 이미지 같은 상대 주소(/images/…)를 이 주소 기준의 전체 주소로 바꿉니다.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: '윤주 | 로컬푸드 전문기업',
     template: '%s | 윤주',
   },
-  description: '천안 지역 생산자가 직접 올린 로컬푸드를 산지·수확 시기와 함께 만나는 마켓, 윤주(주)농업회사법인',
-  icons: { icon: '/favicon.svg' },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // icons를 직접 적으면 파일 규칙(apple-icon.jsx)이 자동으로 붙지 않아 apple도 같이 적습니다.
+  icons: { icon: '/favicon.svg', apple: '/apple-icon' },
+  openGraph: {
+    ...OPEN_GRAPH,
+    images: [{ url: '/images/hero-field.jpg', width: 1024, height: 683, alt: '줄지어 자라는 채소밭' }],
+  },
+  twitter: { card: 'summary_large_image' },
+  // 관리자·판매자 센터·주문 화면은 각 레이아웃·페이지에서 noindex로 바꿉니다.
+  robots: { index: true, follow: true },
+  ...(Object.keys(verification).length > 0 && { verification }),
 }
 
 export const viewport = {
