@@ -3,6 +3,8 @@ import { db, must } from '@/lib/db/supabase.js'
 import { TossError } from '@/lib/payments/toss.js'
 import { cancelTossPayment, loadGroup, releaseOrders } from '@/lib/shop/orders.js'
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
+import { isSold } from '@/lib/shop/soldStatus.js'
+import { averageRating } from '@/lib/catalog/rating.js'
 
 // 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
 // 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
@@ -450,7 +452,7 @@ export async function getRevenueStats() {
   const d30 = now.getTime() - 30 * DAY
   const sold = {}
   for (const o of rows) {
-    if (o.status === 'cancelled' || new Date(o.created_at).getTime() < d30) continue
+    if (!isSold(o.status) || new Date(o.created_at).getTime() < d30) continue
     for (const it of o.order_items ?? []) {
       const key = it.product_id ?? it.product_name
       sold[key] ??= { id: key, name: it.product_name, sellerName: shop[o.seller_id] ?? '-', sold30d: 0 }
@@ -507,7 +509,8 @@ export async function getSalesAnalytics() {
     const refunded = Math.min(gross, doneRefunds(o))
     if (o.status === 'cancelled' && refunded === 0) continue // 입금 전에 취소된 주문
     const keep = gross ? (gross - refunded) / gross : 0
-    const counted = !['cancelled', 'refunded'].includes(o.status)
+    // 판매량은 손님 화면 판매 순과 같은 기준 (soldStatus.js)
+    const counted = isSold(o.status)
     const d = kstDay(o.created_at)
     orders.push({ d, s: o.seller_id, net: gross - refunded })
     for (const it of o.order_items ?? []) {
@@ -525,7 +528,7 @@ export async function getSalesAnalytics() {
   }
   for (const [id, v] of Object.entries(stars)) {
     products[id] ??= { name: v.name ?? '-', s: v.s ?? null }
-    products[id].rating = Math.round((v.sum / v.n) * 10) / 10
+    products[id].rating = averageRating(v.sum, v.n)
     products[id].reviews = v.n
   }
 

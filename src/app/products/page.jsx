@@ -17,7 +17,7 @@ export default async function ProductsPage({ searchParams }) {
   const category = String(first(params.category, 'all'))
   // 판매 중·품절 상품을 DB에서 읽습니다. 생산자가 올리면 바로 보여야 해서 요청마다 읽습니다.
   await connection()
-  // 읽기에 실패하면 '등록된 상품이 없다'고 하지 않고 오류로 알립니다. stats: 정렬용 판매·후기·재구매 수
+  // 읽기에 실패하면 '등록된 상품이 없다'고 하지 않고 오류로 알립니다. stats: 정렬용 후기 수·별점과 판매·재구매 순위
   const products = await listStoreProducts({ stats: true }).catch((error) => {
     console.error('[products] 상품 목록을 읽지 못했습니다', error.message)
     return null
