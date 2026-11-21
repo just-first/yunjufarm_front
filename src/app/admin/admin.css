@@ -65,7 +65,15 @@
   color: var(--white);
 }
 
+/* 사이드바는 화면 높이에 고정이라, 메뉴가 길거나 글자를 키우면 가운데 메뉴만 휠로 내려갑니다.
+   위 로고와 아래 '사이트 보기'·로그아웃은 항상 보입니다. */
 .admin-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -92,6 +100,7 @@
 }
 
 .admin-side__foot {
+  flex-shrink: 0;
   margin-top: auto;
   padding: 16px 10px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.15);
@@ -112,7 +121,8 @@
 
 .admin-side__actions {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 14px;
   margin-top: 12px;
 }
@@ -139,12 +149,58 @@
   padding: 40px clamp(16px, 4vw, 48px);
 }
 
+/* 맨 위 줄: 왼쪽 '이전 화면', 오른쪽 '사이트 보기' */
+.admin-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* '사이트 보기': 손님 화면으로 가는 진한 초록 버튼 (맨 위 줄·사이드바 아래) */
+.admin-site-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--forest);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(31, 58, 40, 0.12);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.admin-site-btn:hover {
+  background: var(--forest-ink);
+  box-shadow: 0 2px 8px rgba(31, 58, 40, 0.2);
+}
+
+.admin-site-btn:focus-visible {
+  outline: 3px solid #a8c686;
+  outline-offset: 2px;
+}
+
+/* 사이드바(어두운 배경) 안에서는 밝은 초록으로 */
+.admin-site-btn--side {
+  background: var(--leaf);
+  color: var(--forest-ink);
+}
+
+.admin-site-btn--side:hover {
+  background: #ffffff;
+  color: var(--forest-ink);
+}
+
 /* 화면 맨 위 '이전 화면' 버튼: 동그란 화살표 + 글자. 마우스를 올리면 화살표가 왼쪽으로 살짝 움직입니다. */
 .admin-back {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
   padding: 4px 16px 4px 4px;
   border: 1px solid #e3e8df;
   border-radius: 999px;
@@ -444,6 +500,7 @@ a.admin-card:hover {
   .admin-nav {
     flex-direction: row;
     flex-wrap: wrap;
+    overflow-y: visible;
   }
 
   .admin-side__foot {
