@@ -1718,13 +1718,13 @@ label.agree__row {
 
 .product-card__media img {
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
   object-fit: cover;
   transition: transform 0.4s;
 }
 
 .product-card__media--empty {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
 }
 
 .product-card__media-link:hover .product-card__media img {
