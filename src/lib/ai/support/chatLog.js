@@ -1,4 +1,5 @@
 import 'server-only'
+import { maskPersonal } from '@/lib/ai/privacy.js'
 import { db, must } from '@/lib/db/supabase.js'
 
 // 상추봇 상담 기록입니다. 관리자가 "답을 못 한 질문"을 찾아 답변을 달아 주는 데 씁니다.
@@ -13,13 +14,8 @@ import { db, must } from '@/lib/db/supabase.js'
 
 export const CHAT_RESULTS = ['ok', 'failed', 'unhelpful']
 
-// 상추봇이 "채팅에 개인정보를 남기지 말라"고 안내해도 적는 고객이 있습니다.
-// 관리자 화면에 그대로 남지 않게 저장 전에 전화번호·이메일을 가립니다.
-function maskPersonal(text) {
-  return text
-    .replace(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, '010-****-****')
-    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '***@***')
-}
+// 관리자 화면에 개인정보가 그대로 남지 않게 저장 전에 한 번 더 가립니다. (src/lib/ai/privacy.js)
+// 라우트가 AI에 보내기 전에 이미 가리지만, 답변에 섞인 것까지 막으려고 둡니다.
 
 /**
  * 상담 한 건을 기록합니다. 실패해도 상담 자체는 계속되도록 오류를 삼킵니다.

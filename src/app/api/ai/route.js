@@ -3,6 +3,7 @@ import { after } from 'next/server'
 import { company } from '@/data/company.js'
 import { FEATURE_MODELS } from '@/lib/ai/models.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
+import { maskConversation } from '@/lib/ai/privacy.js'
 import { takeQuota } from '@/lib/api/quota.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
@@ -230,7 +231,10 @@ export async function POST(request) {
   const checked = validate(body)
   if (checked.error) return Response.json({ error: checked.error }, { status: 400 })
 
-  const question = checked.messages.at(-1).content
+  // 고객이 적은 전화번호·이메일·계좌번호 같은 개인정보는 여기서 가립니다.
+  // 아래로는 가린 대화만 쓰므로 OpenRouter 답변·질문 임베딩·상담 기록 어디에도 원문이 쓰이지 않습니다.
+  const messages = maskConversation(checked.messages)
+  const question = messages.at(-1).content
   const sessionId = UUID.test(body.sessionId ?? '') ? body.sessionId : randomUUID()
   const messageId = randomUUID()
   const meta = { messageId, sessionId }
@@ -263,7 +267,7 @@ export async function POST(request) {
   after(() => refreshKnowledge())
 
   // "그건 얼마예요?"처럼 앞 질문을 가리키는 말도 찾을 수 있게 바로 앞 질문까지 함께 검색합니다.
-  const query = checked.messages
+  const query = messages
     .filter((m) => m.role === 'user')
     .slice(-2)
     .map((m) => m.content)
@@ -282,7 +286,7 @@ export async function POST(request) {
 
   try {
     if (!body.stream) {
-      const whole = await chatWhole(checked.messages, options)
+      const whole = await chatWhole(messages, options)
       const { text, unanswered } = splitMark(whole.text)
       const answer = text.trim() || FALLBACK
       record(answer, unanswered || whole.truncated || answer === FALLBACK ? 'failed' : 'ok', 'ai')
@@ -292,7 +296,7 @@ export async function POST(request) {
     // 첫 조각을 응답 전에 미리 받아 둡니다. OpenRouter 호출 자체가 실패하면
     // 200으로 빈 답을 보내는 대신 아래 catch에서 502를 돌려주기 위해서입니다.
     const state = { unanswered: false, truncated: false }
-    const pieces = stripMark(streamWhole(checked.messages, options, state), state)
+    const pieces = stripMark(streamWhole(messages, options, state), state)
     const first = await pieces.next()
 
     let full = first.done ? FALLBACK : first.value
