@@ -1,6 +1,6 @@
 # 외부 API (사업자 확인 · 원물 시세)
 
-키는 모두 `.env.local`에만 넣습니다(커밋 금지). 배포 환경에도 같은 이름으로 넣습니다(Cloudflare는 [deploy-cloudflare.md](deploy-cloudflare.md) 참고).
+키는 모두 `.env.local`에만 넣습니다(커밋 금지). 배포 환경에도 같은 이름으로 넣습니다([deploy-vercel.md](deploy-vercel.md) 참고).
 넣은 뒤 `npm run api:check`로 확인합니다. 키가 없는 항목은 건너뛰고, 있는 것만 실제로 불러 봅니다.
 
 ## 키 발급
