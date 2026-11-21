@@ -44,6 +44,7 @@ const PRICED_FEATURES = [
   { key: 'recipe', label: '레시피 쓰기', alias: FEATURE_MODELS.recipe },
   { key: 'voice', label: '말로 상품 채우기', alias: FEATURE_MODELS.voice },
   { key: 'photoLayout', label: '사진 정리·배치', alias: FEATURE_MODELS.photoLayout },
+  { key: 'claimCheck', label: '효능·과장 표현 검사 (말로 채우기 안)', alias: FEATURE_MODELS.claimCheck },
 ]
 
 // models.js의 price 글자('$2.00 / $10.00 per M', '$0.15 per M', '무료')를 숫자로 바꿉니다.
