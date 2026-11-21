@@ -4,6 +4,7 @@ import Header from '@/components/Header.jsx'
 import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
 import SiteChrome from '@/components/SiteChrome.jsx'
+import { FONT_SIZE_BOOT } from '@/components/fontSize.js'
 import './globals.css'
 
 export const metadata = {
@@ -22,8 +23,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ko">
+    // data-font-size는 아래 스크립트가 화면을 그리기 전에 붙이므로 서버 HTML과 다를 수 있습니다.
+    <html lang="ko" suppressHydrationWarning>
       <head>
+        {/* 손님이 고른 글자 크기(상단 띠 '글자 크기')를 첫 화면부터 적용합니다. (src/components/FontSizeFab.jsx) */}
+        <script dangerouslySetInnerHTML={{ __html: FONT_SIZE_BOOT }} />
         {/* 제목: 마루부리(globals.css @font-face), 본문: IBM Plex Sans KR. 둘 다 SIL OFL 1.1이라 상업적으로 써도 됩니다. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />

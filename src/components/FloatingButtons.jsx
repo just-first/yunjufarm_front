@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import ChatPanel from './ChatPanel.jsx'
+import { FontSizeFab } from './FontSizeFab.jsx'
 import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
 import { OPEN_CHAT_EVENT } from './chat.js'
 
@@ -41,6 +42,8 @@ export default function FloatingButtons() {
       {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
 
       <div className={`floating ${chatOpen ? 'is-chat-open' : ''}`}>
+        {/* 페이지를 옮기면 펼친 글자 크기 창도 닫히도록 key로 새로 그립니다. */}
+        <FontSizeFab key={pathname} />
         <Link
           href="/support"
           className={`fab fab--support ${pathname === '/support' ? 'is-current' : ''}`}
