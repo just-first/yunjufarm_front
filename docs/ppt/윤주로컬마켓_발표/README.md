@@ -15,13 +15,27 @@
 Q&A 때는 주소 끝에 `#p15`, `#p16`, `#p17`을 붙이면 부록으로 바로 갑니다.
 
 ## 주고받는 법
+처음 한 번만:
 ```bash
+git stash -u                      # 하던 작업이 있으면 잠시 치워 두기
 git fetch origin
-git switch docs/presentation      # 처음 한 번
-git pull                          # 받기
-git add docs/ppt && git commit    # 고친 뒤
-git push                          # 올리기
+git switch docs/presentation      # 발표 브랜치로 옮기기
 ```
+
+그다음부터는 원격과 브랜치 이름을 꼭 같이 적어요:
+```bash
+git pull origin docs/presentation    # 받기
+git add docs/ppt && git commit       # 고친 뒤
+git push origin docs/presentation    # 올리기
+```
+
+원래 작업으로 돌아갈 때:
+```bash
+git switch 내-작업-브랜치
+git stash pop                     # 치워 둔 작업 되돌리기
+```
+
+`There is no tracking information` 오류가 나면 지금 발표 브랜치가 아니라는 뜻이에요. `git branch --show-current`로 확인하고 `git switch docs/presentation`부터 다시 해요.
 
 ## 상추봇 숫자 (9번 장, 부록)
 - 2026-11-21에 측정했습니다. 그날 사이트의 상품 데이터를 썼습니다.
