@@ -99,6 +99,68 @@
   font-weight: 700;
 }
 
+/* 메뉴 묶음 (src/app/admin/menu.js의 ADMIN_GROUPS). 제목을 누르면 아래 메뉴가 펼쳐집니다. */
+.admin-nav__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+}
+
+.admin-nav__head:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+}
+
+.admin-nav__group.is-current .admin-nav__head {
+  color: var(--white);
+  font-weight: 700;
+  cursor: default;
+}
+
+/* 오른쪽 끝 꺾쇠: 접힘 ▸, 펼침 ▾ */
+.admin-nav__caret {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  opacity: 0.7;
+}
+
+.admin-nav__badge + .admin-nav__caret {
+  margin-left: 4px;
+}
+
+.admin-nav__head[aria-expanded='true'] .admin-nav__caret {
+  transform: rotate(45deg);
+}
+
+.admin-nav__items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px 12px;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.admin-nav__link--sub {
+  padding: 8px 12px;
+  font-size: 0.95rem;
+}
+
 .admin-side__foot {
   flex-shrink: 0;
   margin-top: auto;
@@ -497,9 +559,8 @@ a.admin-card:hover {
     padding: 16px;
   }
 
+  /* 휴대폰: 묶음이라 세로로 짧게 쌓습니다. */
   .admin-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
     overflow-y: visible;
   }
 
