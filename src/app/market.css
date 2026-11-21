@@ -3676,14 +3676,6 @@
     padding: 0 0 76px;
   }
 
-  .mk-home .mk-slide__text {
-    padding: 28px 24px 76px;
-  }
-
-  .mk-home .mk-slide__text h2,
-  .mk-home .mk-slide__text p {
-    color: var(--white);
-  }
 
   .mk-home .mk-slider__controls {
     right: 16px;
@@ -3809,4 +3801,78 @@
   font-size: 0.8rem;
   font-weight: 700;
   pointer-events: none;
+}
+
+/* ---------- 홈 큰 화면 · 추천 상품/레시피 장: 사진 카드 ---------- */
+/* 사진을 칸에 꽉 채우면 비율이 안 맞아 잘리거나 양옆을 흐린 사진으로 채워야 했습니다.
+   그래서 연한 바탕 위에 사진을 원래 비율 그대로 둥근 카드로 올립니다(잘림 없음). 휴대폰은 사진 카드 위, 글 아래. */
+.mk-home .mk-slide__split {
+  /* 글·사진을 아래 칸들(최대 1200px)의 좌우 끝에 맞춥니다. 여기 100%는 틀 폭입니다. */
+  padding: 0 max(24px, (100% - 1200px) / 2);
+  column-gap: 48px;
+}
+
+.mk-home .mk-slide__text {
+  padding: 48px 0 88px;
+}
+
+.mk-home .mk-slide__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0 72px;
+  overflow: visible;
+}
+
+.mk-home .mk-slide__backdrop {
+  display: none;
+}
+
+.mk-home .mk-slide__photo {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(28, 43, 26, 0.18);
+}
+
+/* 장마다 높이가 달라도(휴대폰의 사진 카드 장이 가장 김) 모든 장이 틀 높이를 꽉 채우게 합니다. */
+.mk-home .mk-slider {
+  align-items: stretch;
+}
+
+@media (max-width: 720px) {
+  .mk-home .mk-slide__split {
+    padding: 0 20px;
+    align-content: start;
+  }
+
+  .mk-home .mk-slide__media {
+    position: static;
+    order: -1;
+    padding: 24px 0 0;
+  }
+
+  .mk-home .mk-slide__media::after {
+    content: none;
+  }
+
+  .mk-home .mk-slide__photo {
+    max-height: 220px;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(28, 43, 26, 0.16);
+  }
+
+  .mk-home .mk-slide__text {
+    padding: 20px 0 76px;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .mk-home .mk-slide__text h2 {
+    font-size: 1.7rem;
+  }
 }
