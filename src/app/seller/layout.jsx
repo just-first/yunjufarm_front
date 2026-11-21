@@ -7,6 +7,10 @@ import { getSellerUser } from '@/lib/auth/serverSession.js'
 //
 // 승인된 판매자가 아니면(비로그인·구매자·승인 대기·반려·정지) 입점 신청 화면으로 보냅니다.
 // 그 화면이 상태에 맞는 안내(로그인·신청서·접수됨·정지 사유)를 보여 줍니다.
+
+// 판매자 센터는 검색 결과에 나오지 않게 합니다.
+export const metadata = { robots: { index: false, follow: false } }
+
 export default async function SellerLayout({ children }) {
   const seller = await getSellerUser()
   if (!seller) redirect('/seller-apply')
