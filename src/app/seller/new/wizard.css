@@ -423,7 +423,7 @@
   }
 
   .sw-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sw-preview {
@@ -438,28 +438,83 @@
     display: none;
   }
 
+  /* 이전 · 미리보기 · 다음을 화면 아래에 붙여 둡니다. 단계마다 끝까지 내리지 않아도 됩니다. */
+  .sw-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    gap: 8px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--mk-line);
+    background: var(--white);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  .sw-nav button {
+    min-height: 48px;
+    padding: 0 14px;
+  }
+
+  /* 모바일에서는 '다음'과 같은 동작이라 버튼 하나만 둡니다. */
+  .sw-nav .sw-nav__skip {
+    display: none;
+  }
+
+  .sw-nav__right {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  /* 미리보기는 아래 바 바로 위에 떠 있는 버튼으로. 작성 중 언제든 누를 수 있습니다. */
   .sw-mobile-preview {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
     position: fixed;
     right: 16px;
-    bottom: 20px;
-    z-index: 40;
-    min-height: 52px;
-    padding: 0 22px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: 41;
+    min-height: 48px;
+    padding: 0 18px;
     border: 0;
     border-radius: 999px;
     background: var(--mk-ink);
     color: var(--white);
     font: inherit;
     font-weight: 700;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
     cursor: pointer;
   }
 
-  /* 고정 버튼에 마지막 버튼이 가리지 않게 */
+  .sw-nav .sw-nav__next {
+    padding-inline: 22px;
+  }
+
+  /* 고정 바에 마지막 입력칸이 가리지 않게 */
   .sw-page {
     padding-bottom: 100px;
+  }
+}
+
+/* 사진 칸: 좁은 화면에서는 폭을 3칸으로 나눠 한 화면에 들어오게 합니다. */
+@media (max-width: 560px) {
+  .sw-card .mk-photos--grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+
+  .sw-card .mk-photos--grid img,
+  .sw-card .mk-photos--grid .mk-photo-add {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .sw-card .mk-photos--grid .mk-photo-add {
+    font-size: 0.85rem;
   }
 }
 
@@ -523,4 +578,16 @@
 
 .sw-recipe__pick {
   align-self: flex-start;
+}
+
+/* 미리보기에서 눌러 온 작성칸을 잠깐 강조합니다. */
+.sw-jump {
+  scroll-margin-top: 24px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.55);
+  transition: box-shadow 0.3s;
+}
+
+.sw-ask {
+  scroll-margin-top: 16px;
 }
