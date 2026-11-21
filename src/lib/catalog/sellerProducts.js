@@ -329,8 +329,21 @@ async function reviewCopy(rows) {
 
 // products 행에 options·facts·images·copy를 붙여 읽습니다.
 // copy는 손님에게 보일 문구(product_copy)로, 게시본이 있으면 게시본을 붙입니다. 없으면 null.
+// 생산자 센터·관리용. 숨긴 이유(hidden_reason)·문구 생성 기록까지 모두 읽습니다.
 const SELECT =
   '*, options:product_options(*), facts:product_facts(*), images:product_images(*), copies:product_copy(*)'
+
+// 손님용(상품 화면·목록·장바구니·찜·문의·상추봇, 공개 GET /api/products). 그대로 응답에 나가는 곳도 있어
+// 화면이 쓰는 칸만 고릅니다. 숨긴 이유·승인한 사람·AI 생성 기록 같은 내부 값은 읽지 않습니다.
+// 화면(productView.js·storefront.js·cartProducts.js·recommend.js·상추봇 documents.js/knowledge.js)에서
+// 새 칸을 쓰려면 여기에도 더해 주세요.
+const PUBLIC_SELECT = [
+  'id, slug, seller_id, farmer_id, category, name, price, unit, price_updated_at, stock, status, produce_item, max_per_order',
+  'options:product_options(id, label, price, stock, sort_order, amount, amount_unit, note, is_active)',
+  `facts:product_facts(${FACT_COLUMNS.join(', ')})`,
+  'images:product_images(url, slot, sort_order)',
+  'copies:product_copy(status, summary, description, taste, storage_tip, dishes, tags, seo_description)',
+].join(', ')
 
 function shape({ copies, ...row }) {
   return {
@@ -365,7 +378,10 @@ async function activeSellerSet(sellerIds) {
  * @param {{publicOnly?: boolean}} [options] true면 손님에게 보이는 상품(active·soldout, 운영 중인 판매자)만
  */
 export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
-  let query = db().from('products').select(SELECT).eq(UUID.test(idOrSlug) ? 'id' : 'slug', idOrSlug)
+  let query = db()
+    .from('products')
+    .select(publicOnly ? PUBLIC_SELECT : SELECT)
+    .eq(UUID.test(idOrSlug) ? 'id' : 'slug', idOrSlug)
   if (publicOnly) query = query.in('status', PUBLIC_STATUS)
   const row = must(await query.maybeSingle())
   if (row && publicOnly && !(await activeSellerSet([row.seller_id])).has(row.seller_id)) return null
@@ -386,7 +402,12 @@ export async function findSellerProduct(idOrSlug, { publicOnly = false } = {}) {
  */
 export async function listSellerProducts({ status, farmerId, sellerId, ids, slugs, limit } = {}) {
   const wanted = status === 'public' ? PUBLIC_STATUS : status ? [status].flat() : null
-  let query = db().from('products').select(SELECT).order('created_at', { ascending: false })
+  // 판매자를 지정하지 않고 공개 상태만 보면 손님용 목록입니다.
+  const forCustomers = !sellerId && Boolean(wanted?.every((s) => PUBLIC_STATUS.includes(s)))
+  let query = db()
+    .from('products')
+    .select(forCustomers ? PUBLIC_SELECT : SELECT)
+    .order('created_at', { ascending: false })
   if (wanted) query = query.in('status', wanted)
   if (farmerId !== undefined) query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
   if (sellerId) query = query.eq('seller_id', sellerId)
@@ -394,8 +415,8 @@ export async function listSellerProducts({ status, farmerId, sellerId, ids, slug
   if (slugs) query = query.in('slug', slugs)
   if (limit) query = query.limit(limit)
   const rows = must(await query)
-  // 손님용 목록(판매자를 지정하지 않고 공개 상태만)이면 정지·반려된 판매자의 상품을 뺍니다.
-  if (!sellerId && wanted?.every((s) => PUBLIC_STATUS.includes(s))) {
+  // 손님용 목록이면 정지·반려된 판매자의 상품을 뺍니다.
+  if (forCustomers) {
     const ok = await activeSellerSet(rows.map((r) => r.seller_id))
     return rows.filter((r) => ok.has(r.seller_id)).map(shape)
   }
