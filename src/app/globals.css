@@ -656,6 +656,12 @@ img {
     height: 42px;
   }
 
+  /* 판매자 센터: 손님용 검색창·카테고리 줄을 빼서 작업 화면이 바로 보이게 합니다. */
+  .header--seller .search--header,
+  .header--seller .header__nav {
+    display: none;
+  }
+
   .header__nav .header__wrap {
     gap: 8px;
   }
@@ -4080,18 +4086,19 @@ label.agree__row {
   }
 }
 
+/* 빠른 버튼은 옆으로 넘기지 않고 줄을 바꿔 한눈에 모두 보여 줍니다. (가로 스크롤은 숨은 버튼을 찾기 어렵다는 의견) */
 .chat__quick {
   display: flex;
-  gap: 8px;
-  padding: 12px 16px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 16px;
   border-top: 1px solid var(--line);
-  scrollbar-width: none;
 }
 
 .chat__quick .chip {
   white-space: nowrap;
-  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 0.85rem;
 }
 
 /* 맞춤 상품 추천: 질문 말풍선 바로 아래에 보이는 답 버튼 */

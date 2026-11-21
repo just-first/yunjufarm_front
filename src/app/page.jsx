@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import { currentMonth, isInSeason, todayIndex } from '@/data/season.js'
 import { formatPrice } from '@/data/products.js'
+import { PRODUCE_KINDS, inCategory } from '@/data/marketItems.js'
 import HeroSlider from '@/components/HeroSlider.jsx'
 import HomePopup from '@/components/HomePopup.jsx'
 import HomeProductTabs from '@/components/HomeProductTabs.jsx'
@@ -58,28 +59,18 @@ const PROMISES = [
   { icon: SproutIcon, title: '지역 농가와 함께', desc: '생산자가 직접 입점해 팔아요' },
 ]
 
-// 둥근 품목 바로가기: 판매 중인 원물을 제철 먼저·상품 많은 순으로 고르고, 선물세트·가공식품을 뒤에 붙입니다.
-// 사진은 그 품목 상품의 대표 사진(DB)입니다. 사진이 있는 품목만 씁니다.
+// 둥근 종류 바로가기: 과일 · 채소 · 곡류 · 선물세트 · 가공식품.
+// 사진은 그 종류의 판매 중 상품 대표 사진(DB)이고, 이번 달 제철 상품을 먼저 씁니다.
+// 판매 중인 상품이 없는 종류(예: 곡류 상품이 아직 없을 때)는 빈 칸 대신 뺍니다.
 function shortcutTiles(products, month) {
-  const items = new Map()
-  for (const p of products) {
-    if (p.category !== 'produce' || !p.produceItem || !p.image || p.soldOut) continue
-    const item = items.get(p.produceItem) ?? { label: p.produceItem, image: p.image, count: 0, season: false }
-    item.count += 1
-    item.season ||= inSeason(p, month)
-    items.set(p.produceItem, item)
-  }
-  const produce = [...items.values()]
-    .sort((a, b) => b.season - a.season || b.count - a.count)
-    .slice(0, 6)
-    .map((t) => ({ key: `item-${t.label}`, label: t.label, image: t.image, href: `/products?q=${encodeURIComponent(t.label)}` }))
-  const groups = CATEGORY_TILES.filter((c) => c.id !== 'produce')
-    .map((c) => {
-      const image = products.find((p) => p.category === c.id && p.image)?.image
-      return image ? { key: c.id, label: c.label, image, href: `/products?category=${c.id}` } : null
+  const kinds = [...PRODUCE_KINDS, ...CATEGORY_TILES.filter((c) => c.id !== 'produce')]
+  return kinds
+    .map((k) => {
+      const list = products.filter((p) => inCategory(p, k.id) && p.image && !p.soldOut)
+      const cover = list.find((p) => inSeason(p, month)) ?? list[0]
+      return cover ? { key: k.id, label: k.label, image: cover.image, href: `/products?category=${k.id}` } : null
     })
     .filter(Boolean)
-  return [...produce, ...groups]
 }
 
 // 큰 화면: 관리자 메인 배너 / 오늘의 추천 상품 / 오늘의 추천 레시피. 모두 DB 값이고, 코드에 박아 둔 기본 장은 없습니다.
@@ -120,13 +111,16 @@ export default async function HomePage() {
     listHomeSections(),
     listHomePopups(),
   ])
-  // 상품이 있는 농가만 소개합니다. 회사(윤주) 직영 상점은 '농부' 소개에서 뺍니다.
-  const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !f.name.includes('윤주'))
+  // 회사(윤주) 직영 상점인지. 직영 상점은 '농부' 소개에서 빼고, '윤주가 직접 만든' 섹션에만 씁니다.
+  const isYunju = (name) => String(name ?? '').includes('윤주')
+  // 상품이 있는 농가만 소개합니다.
+  const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !isYunju(f.name))
 
   const byCategory = (id) => products.filter((p) => p.category === id)
   const fresh = products.filter((p) => p.category !== 'base')
   const seasonal = fresh.filter((p) => inSeason(p, month))
-  const processed = byCategory('base')
+  // 윤주가 직접 만든 가공식품만. 다른 농가가 올린 가공식품은 섞지 않습니다.
+  const processed = byCategory('base').filter((p) => isYunju(p.farmer?.name))
   const sets = byCategory('set')
 
   // 판매 중인 상품 탭: 추천 / 제철(없으면 새로 들어온 상품) / 분류별. 상품이 없는 탭은 뺍니다.
@@ -158,9 +152,9 @@ export default async function HomePage() {
       <section id="processed" className="mk-section mk-wrap">
         <div className="mk-title">
           <h2>
-            <Link href="/products?category=base">가공식품</Link>
+            <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
           </h2>
-          <p>천안 과일로 만든 농축액·과일즙</p>
+          <p>천안 과일로 담근 농축액·과일즙</p>
         </div>
         <div className="mk-grid mk-grid--home">
           {processed.slice(0, MAX_CARDS).map((p) => (
@@ -267,7 +261,7 @@ export default async function HomePage() {
       {tiles.length > 0 && (
         <section className="mk-section mk-wrap">
           <div className="mk-title">
-            <h2>품목별로 둘러보기</h2>
+            <h2>종류별로 둘러보기</h2>
           </div>
           <ul className="mk-shortcuts">
             {tiles.map((t) => (

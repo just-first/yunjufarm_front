@@ -72,6 +72,20 @@ const FOCUS = {
   check: '#notice',
 }
 
+// 모바일 미리보기에서 누른 영역 → 고칠 단계와 작성칸. 안쪽 영역(요약·태그·사양·상세 이미지)을 먼저 적습니다.
+// field가 없으면 그 단계 맨 위로 갑니다.
+const EDIT_TARGETS = [
+  { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
+  { selector: '.tags', step: 'story', field: '#sw-tags' },
+  { selector: '.detail__specs', step: 'keep' },
+  { selector: '.detail-long', step: 'photo' },
+  { selector: '.gallery', step: 'photo' },
+  { selector: '.detail__info', step: 'basic', field: '#sw-name' },
+  { selector: '#desc', step: 'story', field: '#sw-description' },
+  { selector: '#shipping', step: 'keep' },
+  { selector: '#notice', step: 'check' },
+]
+
 // 미리보기는 데스크톱 상세페이지 폭으로 그린 뒤 패널 폭에 맞춰 줄입니다.
 const PAGE_WIDTH = 1120
 const MAX_TAGS = 5
@@ -164,6 +178,13 @@ function LegalField({ field: f, value, onChange }) {
   )
 }
 
+const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
 function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
   return (
     <div className={`mk-photo${detail ? ' mk-photo--detail' : ''}`}>
@@ -219,6 +240,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [saved, setSaved] = useState(null) // 데모: 누른 버튼만 기억합니다 ('draft' | 'publish')
   const [previewing, setPreviewing] = useState(false)
   const closePreview = useCallback(() => setPreviewing(false), [])
+  const [jump, setJump] = useState(null) // 미리보기에서 고르고 온 작성칸 { step, field }
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const panel = useRef(null)
@@ -275,6 +297,24 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     setSaveError('')
     setStep(Math.min(Math.max(i, 0), STEPS.length - 1))
   }
+
+  // 미리보기에서 영역을 누르면: 미리보기를 닫고 그 단계로 가서 작성칸을 보여 줍니다.
+  const editFromPreview = (target) => {
+    setPreviewing(false)
+    go(STEP_OF[target.step])
+    setJump({ ...target, at: Date.now() })
+  }
+
+  useEffect(() => {
+    if (!jump) return
+    const field = jump.field && document.querySelector(jump.field)
+    const el = field?.closest('.mk-field') ?? field ?? document.querySelector('.sw-ask')
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: field ? 'center' : 'start' })
+    el.classList.add('sw-jump')
+    const timer = setTimeout(() => el.classList.remove('sw-jump'), 1800)
+    return () => clearTimeout(timer)
+  }, [jump])
 
   const payload = (extra = {}) => ({
     ...form,
@@ -698,7 +738,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       <span className="mk-field__label">
                         상품 사진 <span className="mk-req">*</span>
                       </span>
-                      <div className="mk-photos">
+                      <div className="mk-photos mk-photos--grid">
                         {PHOTO_SLOTS.map((p) => (
                           <PhotoSlot
                             key={p.slot}
@@ -1168,11 +1208,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         </div>
       </div>
 
+      {/* 모바일에서만 보이는 플로팅 버튼. 작성 중 언제든 눌러 손님 화면을 봅니다. (넓은 화면은 오른쪽에 미리보기가 늘 떠 있음) */}
       <button type="button" className="sw-mobile-preview" onClick={() => setPreviewing(true)} disabled={!page}>
+        <EyeIcon />
         미리보기
       </button>
 
-      {previewing && <ProductPreview page={page} onClose={closePreview} />}
+      {previewing && <ProductPreview page={page} onClose={closePreview} editTargets={EDIT_TARGETS} onEdit={editFromPreview} />}
     </div>
   )
 }
