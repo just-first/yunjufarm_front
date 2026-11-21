@@ -20,6 +20,8 @@ export const QUOTAS = {
   label: { perMinute: 10, perDay: 30, allDay: 200 },
   // 레시피 새로 쓰기 (Sonnet, 약 3원) — 하루 최대 약 600원. 저장된 레시피를 보는 건 세지 않음
   recipe: { perMinute: 10, perDay: 30, allDay: 200 },
+  // 상품 등록 '말로 한 번에 채우기' (Haiku, 1원 미만)
+  voice: { perMinute: 10, perDay: 60, allDay: 600 },
   // 상추봇 상담 (Haiku, 1원 미만)
   chat: { perMinute: 20, perDay: 300, allDay: 5000 },
   // 상품 사진 올리기 (Storage 용량)
