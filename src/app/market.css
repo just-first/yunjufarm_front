@@ -3929,3 +3929,57 @@
   border-color: #c0392b;
   color: #fff;
 }
+
+/* 입점 신청: 사업자 정보 불러오기 결과 (SellerApplyForm.jsx BizCheck) */
+.mk-bizcheck {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #cfe0c3;
+  border-radius: 8px;
+  background: #f3f8ee;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--mk-ink);
+}
+
+.mk-bizcheck.is-bad {
+  border-color: #f1c4bf;
+  background: #fdf3f2;
+}
+
+.mk-bizcheck dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.mk-bizcheck dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.mk-bizcheck dt {
+  min-width: 7.5em;
+  color: var(--mk-muted);
+}
+
+.mk-bizcheck dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mk-bizcheck__filled {
+  color: var(--mk-green);
+  font-weight: 600;
+}
+
+.mk-bizcheck__warn {
+  color: #8a4b00;
+}
+
+.mk-bizcheck.is-bad .mk-bizcheck__warn,
+.mk-bizcheck.is-bad > p {
+  color: var(--mk-red);
+}
