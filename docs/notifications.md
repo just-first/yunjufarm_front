@@ -2,11 +2,13 @@
 
 ## 예약 작업
 
-| 주소 | Cloudflare | Vercel(Hobby) | 하는 일 |
-|---|---|---|---|
-| `/api/cron/orders` | 매시 정각 | 매일 00:30 UTC | 아래 4가지 |
-| `/api/cron/alerts` | 매일 00:00 UTC (09:00 KST) | 같음 | 관리자 '처리할 일' 메일 |
-| `/api/cron/market-prices` | 매일 07:00 UTC | 같음 | 시세 갱신 (기존) |
+`vercel.json`의 crons가 부릅니다. Vercel 무료(Hobby)는 하루 한 번만 돕니다.
+
+| 주소 | 시각 | 하는 일 |
+|---|---|---|
+| `/api/cron/orders` | 매일 00:30 UTC (09:30 KST) | 아래 4가지 |
+| `/api/cron/alerts` | 매일 00:00 UTC (09:00 KST) | 관리자 '처리할 일' 메일 |
+| `/api/cron/market-prices` | 매일 07:00 UTC (16:00 KST) | 시세 갱신 |
 
 `/api/cron/orders` ([src/lib/shop/orderJobs.js](../src/lib/shop/orderJobs.js)) — 기준 값은 관리자 → 설정에서 바꿉니다.
 

@@ -24,5 +24,5 @@ Vercel 무료(Hobby)는 조직의 비공개 저장소를 직접 연결할 수 �
 
 - 서버 함수는 `vercel.json`의 `regions: ["icn1"]`(서울)에서 돕니다. Supabase DB가 서울에 있어서, 기본값(미국 동부 iad1)으로 두면 DB를 읽을 때마다 태평양을 오가 페이지가 1초 넘게 느려집니다.
 - 크론은 `vercel.json`대로 돌지만, 무료 요금제는 **하루 한 번**만 됩니다(주문 자동 처리도 하루 한 번).
-- Vercel 무료는 **비상업용**입니다. 실제 판매를 시작하면 Pro로 바꾸거나 Cloudflare 유료로 옮깁니다. (docs/deploy-cloudflare.md)
+- Vercel 무료는 **비상업용**입니다. 실제 판매를 시작하면 Pro로 바꿉니다.
 - 환경변수를 바꾼 뒤에는 Actions에서 Run workflow로 다시 배포해야 반영됩니다.

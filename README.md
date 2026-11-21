@@ -27,7 +27,7 @@ npm run api:check            # 사업자 확인·시세 API 키 확인
 - **외부 API**: `DATA_GO_KR_SERVICE_KEY`, `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`
 - **기타**: `ADMIN_API_TOKEN`, `CRON_SECRET`
 
-배포는 Cloudflare Workers(OpenNext)이고, 같은 이름으로 환경 변수를 넣습니다. 설정·크론·되돌리는 법은 [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md)에 있습니다. Vercel로 옮길 때를 위해 `vercel.json`(시세 크론, 매일 07:00 UTC)도 남겨 두었습니다.
+배포는 Vercel이고(`main`에 머지되면 GitHub Actions가 자동 배포), 같은 이름으로 환경 변수를 넣습니다. 설정·크론은 [docs/deploy-vercel.md](docs/deploy-vercel.md)와 `vercel.json`에 있습니다.
 
 ## 페이지
 
@@ -129,7 +129,7 @@ AI 에이전트(Claude Code 등)용 지침은 [AGENTS.md](AGENTS.md)에 있습�
 - [db-schema.md](docs/db-schema.md) DB 설계 · [toss-payment.md](docs/toss-payment.md) 결제·정산
 - [ai-module.md](docs/ai-module.md) AI 모듈 · [ai-product-copy.md](docs/ai-product-copy.md) AI 상품 문구 · [recommend.md](docs/recommend.md) 추천
 - [external-apis.md](docs/external-apis.md) 사업자 확인·원물 시세 API · [handoff.md](docs/handoff.md) 인수인계
-- [deploy-cloudflare.md](docs/deploy-cloudflare.md) Cloudflare 배포
+- [deploy-vercel.md](docs/deploy-vercel.md) Vercel 배포
 
 ## 참고
 

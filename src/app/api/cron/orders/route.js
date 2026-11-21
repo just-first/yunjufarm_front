@@ -3,7 +3,7 @@ import { cronAuthorized } from '@/lib/api/cron.js'
 import { runOrderJobs } from '@/lib/shop/orderJobs.js'
 
 // 주문 자동 처리: 배송 완료 정리 · 결제 대기 만료 · 자동 구매 확정 · 구매 후기 요청 (src/lib/shop/orderJobs.js)
-// Cloudflare는 wrangler.jsonc triggers(매시 정각) → cloudflare-worker.js, Vercel은 vercel.json crons(하루 한 번)가 부릅니다.
+// vercel.json crons가 하루 한 번 부릅니다.
 //
 // GET /api/cron/orders   Authorization: Bearer <CRON_SECRET>
 // 손으로 돌려 보기(개발 서버): curl http://localhost:3000/api/cron/orders

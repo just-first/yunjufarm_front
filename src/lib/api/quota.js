@@ -22,6 +22,8 @@ export const QUOTAS = {
   recipe: { perMinute: 10, perDay: 30, allDay: 200 },
   // 상품 등록 '말로 한 번에 채우기' (Haiku, 1원 미만)
   voice: { perMinute: 10, perDay: 60, allDay: 600 },
+  // 사진 정리는 썸네일 최대 12장을 한 번에 비교하며, 실제 비용은 사진·응답 길이와 대체 모델에 따라 달라집니다.
+  photoLayout: { perMinute: 5, perDay: 30, allDay: 300 },
   // 상추봇 상담 (Haiku, 1원 미만)
   chat: { perMinute: 20, perDay: 300, allDay: 5000 },
   // 상품 사진 올리기 (Storage 용량)

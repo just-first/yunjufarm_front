@@ -3,6 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { DETAIL_IMAGE_SLOT } from '@/app/seller/productForm.js'
 import { maskName, profileNames } from './names.js'
 import { cleanReviewImages } from '@/lib/storage/userImages.js'
+import { averageRating } from '@/lib/catalog/rating.js'
 
 // 구매 후기(reviews). 받은 주문(배송 완료·구매 확정)의 상품 한 줄(order_items)마다 구매 후기 하나를 씁니다.
 // 서버 키로 읽고 쓰므로 RLS("구매자 후기 작성")와 같은 조건을 여기서 확인합니다.
@@ -35,6 +36,33 @@ export async function listProductReviews(productId, { limit = 50 } = {}) {
     seller_reply: r.seller_reply,
     seller_replied_at: r.seller_replied_at,
   }))
+}
+
+/**
+ * 상품의 공개 후기 전체 수와 평균 별점. 상세 화면은 최근 후기만 보여 주므로 숫자는 따로 셉니다.
+ * 평균은 상품 카드(storefront.productStats)와 같은 반올림을 씁니다.
+ * @returns {Promise<{count: number, rating: number}>}
+ */
+export async function productReviewStats(productId) {
+  const PAGE = 1000
+  let count = 0
+  let sum = 0
+  for (let from = 0; ; from += PAGE) {
+    const rows = must(
+      await db()
+        .from('reviews')
+        .select('rating')
+        .eq('product_id', productId)
+        .eq('status', 'visible')
+        .order('id')
+        .range(from, from + PAGE - 1),
+    )
+    for (const r of rows) {
+      count += 1
+      sum += r.rating
+    }
+    if (rows.length < PAGE) return { count, rating: averageRating(sum, count) }
+  }
 }
 
 /** 내가 받은 주문 상품 줄 (구매자 본인, 배송 완료·구매 확정) */

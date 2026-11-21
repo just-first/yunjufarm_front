@@ -13,7 +13,7 @@ import { db, must } from '@/lib/db/supabase.js'
 //
 //   비용   OpenRouter 키 사용 금액(실제 청구, 달러) → 원으로 환산. 월·일은 OpenRouter 기준(UTC)입니다.
 //   호출   상추봇 상담은 chat_messages(source: ai = AI가 답함, cache·knowledge = 저장된 답으로 무료),
-//          상품 소개 문구·표시사항 읽기·레시피는 하루 호출 통계(ai_usage_daily, 0026)에서 셉니다.
+//          상품 소개 문구·표시사항 읽기·레시피·말로 채우기·사진 정리는 하루 호출 통계(ai_usage_daily, 0026)에서 셉니다.
 //          (호출 한도 칸 api_quota는 2일 뒤 지워져 달 단위로 셀 수 없습니다)
 //
 // 예산·환율은 .env.local에서 바꿀 수 있습니다.
@@ -31,8 +31,9 @@ export const FEATURES = [
   { key: 'label', label: '표시사항 사진 읽기' },
   { key: 'recipe', label: '레시피 쓰기' },
   { key: 'voice', label: '말로 상품 채우기' },
+  { key: 'photoLayout', label: '사진 정리·배치' },
 ]
-const QUOTA_FEATURES = ['copy', 'label', 'recipe', 'voice']
+const QUOTA_FEATURES = ['copy', 'label', 'recipe', 'voice', 'photoLayout']
 
 // 기능별 모델·요금표. 가격은 OpenRouter 실시간 값, 못 받으면 models.js에 적어 둔 값을 씁니다.
 const PRICED_FEATURES = [
@@ -42,6 +43,7 @@ const PRICED_FEATURES = [
   { key: 'label', label: '표시사항 사진 읽기', alias: FEATURE_MODELS.label },
   { key: 'recipe', label: '레시피 쓰기', alias: FEATURE_MODELS.recipe },
   { key: 'voice', label: '말로 상품 채우기', alias: FEATURE_MODELS.voice },
+  { key: 'photoLayout', label: '사진 정리·배치', alias: FEATURE_MODELS.photoLayout },
 ]
 
 // models.js의 price 글자('$2.00 / $10.00 per M', '$0.15 per M', '무료')를 숫자로 바꿉니다.
