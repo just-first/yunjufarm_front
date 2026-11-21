@@ -5133,7 +5133,7 @@ html:has(.main--shop) {
   }
 }
 
-/* ---------- 글자 크기 (오른쪽 아래 '글자' 버튼, src/components/FontSizeFab.jsx) ----------
+/* ---------- 글자 크기 (오른쪽 아래 '가가' 버튼, src/components/FontSizeFab.jsx) ----------
    사이트 글씨는 거의 rem이라 html 글씨 크기만 바꾸면 함께 커집니다.
    손님 화면·판매자 센터·관리자 화면 모두 같은 값을 씁니다.
    보통은 브라우저 기본(16px), 크게 20px(125%), 아주 크게 24px(150%)입니다. */
@@ -5163,25 +5163,23 @@ html[data-font-size='xlarge'] {
   color: var(--forest-ink);
   cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  justify-content: center;
   font-family: inherit;
 }
 
+/* 작은 '가'와 큰 '가'만 나란히 보여 줍니다. (아래쪽 줄을 맞춤) */
 .fab--font__mark {
-  font-size: 15px;
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1;
 }
 
 .fab--font__mark span {
-  font-size: 22px;
-}
-
-.fab--font__text {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
+  font-size: 28px;
 }
 
 .font-fab__panel {
