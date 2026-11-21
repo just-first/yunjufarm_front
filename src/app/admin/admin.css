@@ -139,6 +139,28 @@
   padding: 40px clamp(16px, 4vw, 48px);
 }
 
+/* 화면 맨 위 '뒤로' 버튼 */
+.admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.admin-back:hover {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+
 .admin-head {
   margin-bottom: 28px;
 }
