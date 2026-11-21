@@ -22,7 +22,7 @@ export default function ProductCard({ product }) {
           {product.name} <span className="product-card__unit">{product.unit}</span>
         </h3>
         <p className="product-card__price">{formatPrice(product.price)}</p>
-        {/* 상품 목록에서만 stats가 옵니다(정렬용 판매·후기 수). 후기가 있을 때만 별점을 보입니다. */}
+        {/* 상품 목록에서만 stats가 옵니다(정렬용 후기 수·별점, 판매 순위). 후기가 있을 때만 별점을 보입니다. */}
         {product.stats?.reviews > 0 && (
           <p className="product-card__rating" aria-label={`별점 ${product.stats.rating}점, 후기 ${product.stats.reviews}개`}>
             <span aria-hidden="true">★</span> {product.stats.rating.toFixed(1)} <span className="product-card__reviews">({product.stats.reviews})</span>

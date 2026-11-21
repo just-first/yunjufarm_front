@@ -2,6 +2,7 @@ import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { isTestBizNumber } from '@/lib/biz/businessNumber.js'
 import { getDefaultCommissionRate } from '@/lib/settings/site.js'
+import { SOLD_STATUSES } from '@/lib/shop/soldStatus.js'
 
 // 관리자 → 판매자 관리. 입점 신청(seller_profiles.status = 'pending')을 승인·반려하고, 운영 중인 판매자를 정지·해제합니다.
 //
@@ -13,8 +14,6 @@ import { getDefaultCommissionRate } from '@/lib/settings/site.js'
 // 0012의 seller_profiles_guard 트리거가 비웁니다.
 
 export const REASON_MAX = 300
-// 이 상태의 주문은 매출·주문 수에 넣지 않습니다. (결제 전·취소)
-const NOT_SOLD = ['pending', 'cancelled']
 
 const COLUMNS =
   'user_id, shop_name, ceo, biz_number, biz_open_date, biz_status, biz_verified_at, mail_order_number, address, contact_phone, contact_email, status, rejected_reason, created_at, approved_at, commission_rate'
@@ -71,7 +70,7 @@ async function sellerStats(ids) {
 
   const [products, orders, reviews, farmers, inquiries] = await Promise.all([
     db().from('products').select('seller_id').in('seller_id', ids),
-    db().from('orders').select('seller_id, amount, created_at').in('seller_id', ids).not('status', 'in', `(${NOT_SOLD.join(',')})`),
+    db().from('orders').select('seller_id, amount, created_at').in('seller_id', ids).in('status', SOLD_STATUSES),
     db().from('reviews').select('rating, products!inner(seller_id)').in('products.seller_id', ids).eq('status', 'visible'),
     db().from('farmers').select('seller_id, region').in('seller_id', ids).order('created_at'),
     db().from('inquiries').select('seller_id, status').eq('scope', 'seller').in('seller_id', ids),

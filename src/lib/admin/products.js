@@ -3,6 +3,7 @@ import { CATEGORIES, parseLabel } from '@/app/seller/productForm.js'
 import { updateSellerProduct } from '@/lib/catalog/sellerProducts.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { getLatestMarketPrices } from '@/lib/prices/market.js'
+import { SOLD_STATUSES } from '@/lib/shop/soldStatus.js'
 
 // 관리자 → 상품 관리. 전체 상품을 보고 숨기거나 가격·재고를 강제로 고치고, 신고를 처리합니다.
 //
@@ -11,8 +12,6 @@ import { getLatestMarketPrices } from '@/lib/prices/market.js'
 
 export const REASON_MAX = 300
 const DAY = 864e5
-// 이 상태의 주문은 30일 판매 수량에 넣지 않습니다. (결제 전·취소)
-const NOT_SOLD = ['pending', 'cancelled']
 
 const categoryLabel = (value) => CATEGORIES.find((c) => c.value === value)?.label ?? value
 
@@ -46,7 +45,8 @@ async function soldLast30Days() {
       .from('order_items')
       .select('product_id, qty, orders!inner(created_at, status)')
       .gte('orders.created_at', since)
-      .not('orders.status', 'in', `(${NOT_SOLD.join(',')})`),
+      // 손님 화면 판매 순과 같은 기준 (soldStatus.js)
+      .in('orders.status', SOLD_STATUSES),
   )
   const sold = new Map()
   for (const r of rows) sold.set(r.product_id, (sold.get(r.product_id) ?? 0) + r.qty)
