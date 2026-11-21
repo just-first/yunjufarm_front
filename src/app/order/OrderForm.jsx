@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { ANONYMOUS } from '@tosspayments/tosspayments-sdk'
 import { useAuth } from '@/components/auth.js'
 import { useCart } from '@/components/cart.js'
 import { ORDERING_OPEN, orderApi } from '@/components/orders.js'
@@ -38,16 +39,33 @@ const loadPostcode = () => {
   return postcodeLoading
 }
 
+const PHONE = /^0\d{1,2}-?\d{3,4}-?\d{4}$/
+
 const validate = (form) => ({
   name: !form.name.trim() && '받는 분 이름을 적어 주세요.',
-  phone: !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(form.phone.trim()) && '연락처를 010-1234-5678 형식으로 적어 주세요.',
+  phone: !PHONE.test(form.phone.trim()) && '연락처를 010-1234-5678 형식으로 적어 주세요.',
   address: !form.address.trim() && '받으실 주소를 적어 주세요.',
+})
+
+// 비회원 주문: 주문하시는 분 + 주문 조회 비밀번호 + 개인정보 수집·이용 동의 (서버 확인은 src/lib/shop/guestOrders.js)
+const GUEST_FIELDS = [
+  { key: 'name', label: '주문하시는 분', placeholder: '홍길동', autoComplete: 'name' },
+  { key: 'phone', label: '연락처', placeholder: '010-1234-5678', autoComplete: 'tel', inputMode: 'tel' },
+  { key: 'password', label: '주문 조회 비밀번호', placeholder: '4~20자', autoComplete: 'new-password', type: 'password' },
+]
+
+const validateGuest = (g) => ({
+  'guest-name': !g.name.trim() && '주문하시는 분 이름을 적어 주세요.',
+  'guest-phone': !PHONE.test(g.phone.trim()) && '연락처를 010-1234-5678 형식으로 적어 주세요.',
+  'guest-password': (g.password.length < 4 || g.password.length > 20) && '주문 조회 비밀번호를 4~20자로 정해 주세요.',
+  'guest-agreed': !g.agreed && '개인정보 수집·이용에 동의해야 비회원으로 주문할 수 있어요.',
 })
 
 // 결제 흐름: [결제하기] → 서버에 주문 생성(/api/orders, 가격·재고 재확인) → 토스 결제창
 // → 성공하면 /order/success(승인) → /order/complete, 실패·취소하면 /order/fail
 // 결제수단 선택과 약관 동의는 토스 결제위젯(PaymentWidget)이 받습니다.
-export default function OrderForm({ direct, customerKey, email }) {
+// guest: 로그인하지 않은 손님. 주문자 정보와 조회 비밀번호를 받고, 토스에는 비회원(ANONYMOUS)으로 결제합니다.
+export default function OrderForm({ direct, customerKey, email, guest = false, loginHref = '/?login=1' }) {
   const { user } = useAuth()
   const cart = useCart()
   const [form, setForm] = useState({ name: '', phone: '', postcode: '', address: '', detail: '', memo: '' })
@@ -58,9 +76,11 @@ export default function OrderForm({ direct, customerKey, email }) {
   const [widgets, setWidgets] = useState(null)
   const [busy, setBusy] = useState(false)
   const [payError, setPayError] = useState('')
+  const [buyer, setBuyer] = useState({ name: '', phone: '', password: '', agreed: false })
 
   const { summary, ready: infoReady, failed } = useCartSummary(direct ? [direct] : cart.items)
-  const errors = validate(form)
+  // 비회원 칸이 위에 있으니 비회원 확인을 먼저 둡니다. (틀린 첫 칸으로 옮길 때 순서)
+  const errors = { ...(guest && validateGuest(buyer)), ...validate(form) }
   const shown = tried ? errors : {}
   // 주소를 손으로 고치면 찾은 우편번호와 어긋날 수 있어 우편번호를 비웁니다.
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value, ...(key === 'address' && { postcode: '' }) })
@@ -96,7 +116,11 @@ export default function OrderForm({ direct, customerKey, email }) {
     if (!ORDERING_OPEN || !widgets || busy) return
     setTried(true)
     setPayError('')
-    if (Object.values(errors).some(Boolean)) return
+    const wrong = Object.keys(errors).find((k) => errors[k])
+    if (wrong) {
+      setTimeout(() => document.getElementById(`order-${wrong}`)?.focus(), 0)
+      return
+    }
 
     setBusy(true)
     try {
@@ -106,6 +130,7 @@ export default function OrderForm({ direct, customerKey, email }) {
           items: summary.buyable.map((l) => ({ productId: l.product.id, option: l.option, qty: l.qty })),
           receiver: form,
           expectedTotal: summary.total,
+          ...(guest && { guest: { ...buyer, name: buyer.name.trim(), phone: buyer.phone.trim() } }),
         }),
       })
       await widgets.setAmount({ currency: 'KRW', value: order.amount })
@@ -198,12 +223,82 @@ export default function OrderForm({ direct, customerKey, email }) {
               </ul>
             </section>
 
+            {guest && (
+              <section className="mk-panel mk-form">
+                <div className="mk-shop__row">
+                  <h2 className="mk-panel__title">비회원 주문</h2>
+                  <Link href={loginHref} className="mk-link-btn">
+                    회원이면 로그인하고 주문하기
+                  </Link>
+                </div>
+                <p className="mk-form__hint">주문번호와 아래 비밀번호로 [주문조회]에서 주문을 보고 취소할 수 있어요.</p>
+                {GUEST_FIELDS.map((f) => {
+                  const key = `guest-${f.key}`
+                  return (
+                    <div key={key} className="mk-field">
+                      <label htmlFor={`order-${key}`}>
+                        {f.label} <span className="mk-req">*</span>
+                      </label>
+                      <input
+                        id={`order-${key}`}
+                        type={f.type ?? 'text'}
+                        value={buyer[f.key]}
+                        onChange={(e) => setBuyer({ ...buyer, [f.key]: e.target.value })}
+                        placeholder={f.placeholder}
+                        autoComplete={f.autoComplete}
+                        inputMode={f.inputMode}
+                        maxLength={f.type === 'password' ? 20 : undefined}
+                        aria-invalid={Boolean(shown[key])}
+                        aria-describedby={shown[key] ? `order-${key}-error` : undefined}
+                      />
+                      {shown[key] && (
+                        <span id={`order-${key}-error`} className="mk-field__error">
+                          {shown[key]}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+                <details className="mk-agree">
+                  <summary>개인정보 수집·이용 안내 (비회원 주문)</summary>
+                  <ul>
+                    <li>수집 항목: 주문하시는 분 이름·연락처, 주문 조회 비밀번호(암호화해 저장), 받는 분 이름·연락처·주소</li>
+                    <li>목적: 주문·결제 확인, 상품 배송, 주문 조회·취소, 문의 응대</li>
+                    <li>보관 기간: 전자상거래법에 따라 주문·결제 기록 5년, 불만·분쟁 기록 3년 보관 후 파기</li>
+                    <li>동의하지 않으면 비회원 주문을 할 수 없어요. 회원으로 주문할 수는 있어요.</li>
+                  </ul>
+                </details>
+                <label className="mk-agree__check" htmlFor="order-guest-agreed">
+                  <input
+                    id="order-guest-agreed"
+                    type="checkbox"
+                    checked={buyer.agreed}
+                    onChange={(e) => setBuyer({ ...buyer, agreed: e.target.checked })}
+                    aria-invalid={Boolean(shown['guest-agreed'])}
+                  />
+                  <span>
+                    비회원 주문을 위한 개인정보 수집·이용에 동의해요 <span className="mk-req">*</span>
+                  </span>
+                </label>
+                {shown['guest-agreed'] && <span className="mk-field__error">{shown['guest-agreed']}</span>}
+              </section>
+            )}
+
             <section className="mk-panel mk-form">
               <div className="mk-shop__row">
                 <h2 className="mk-panel__title">받는 분 정보</h2>
                 {user && !form.name && (
                   <button type="button" className="mk-link-btn" onClick={() => setForm({ ...form, name: user.name })}>
                     내 이름 넣기
+                  </button>
+                )}
+                {guest && buyer.name.trim() && !form.name && (
+                  <button
+                    type="button"
+                    className="mk-link-btn"
+                    onClick={() => setForm({ ...form, name: buyer.name.trim(), phone: form.phone || buyer.phone.trim() })}
+                  >
+                    주문하시는 분과 같아요
                   </button>
                 )}
               </div>
@@ -254,7 +349,7 @@ export default function OrderForm({ direct, customerKey, email }) {
               </div>
             )}
 
-            {ORDERING_OPEN && <PaymentWidget customerKey={customerKey} amount={summary.total} onReady={setWidgets} />}
+            {ORDERING_OPEN && <PaymentWidget customerKey={guest ? ANONYMOUS : customerKey} amount={summary.total} onReady={setWidgets} />}
           </div>
 
           <OrderSummary summary={summary}>

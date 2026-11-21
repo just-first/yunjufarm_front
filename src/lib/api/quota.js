@@ -28,6 +28,10 @@ export const QUOTAS = {
   chat: { perMinute: 20, perDay: 300, allDay: 5000 },
   // 상품 사진 올리기 (Storage 용량)
   upload: { perMinute: 30, perDay: 300, allDay: 3000 },
+  // 비회원 주문 만들기 (비회원 계정이 하나씩 생기므로 막 만들지 못하게)
+  guestOrder: { perMinute: 5, perDay: 30, allDay: 5000 },
+  // 비회원 주문 조회 (주문번호+비밀번호 맞히기 방지)
+  guestLookup: { perMinute: 5, perDay: 30, allDay: 20000 },
   // 엑셀로 올리기 — 상품 하나(사진 최대 6장 내려받기 포함)마다 한 번 셉니다
   import: { perMinute: 40, perDay: 300, allDay: 3000 },
 }

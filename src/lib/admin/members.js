@@ -51,7 +51,8 @@ export async function listAdminMembers() {
   for (const o of orders) ordersByGroup.set(o.group_id, [...(ordersByGroup.get(o.group_id) ?? []), o])
 
   return profiles
-    .filter((p) => !(roleMap.get(p.id) ?? []).includes('admin'))
+    // 관리자와 비회원 주문용 계정(src/lib/shop/guestOrders.js)은 회원이 아니라 뺍니다.
+    .filter((p) => !(roleMap.get(p.id) ?? []).includes('admin') && !authMap.get(p.id)?.app_metadata?.guest)
     .map((p) => {
       const auth = authMap.get(p.id)
       const myGroups = groups.filter((g) => g.buyer_id === p.id)

@@ -5,7 +5,8 @@ import { describeCartProducts } from './cartProducts.js'
 import { summarize } from './cartSummary.js'
 import { currentPayment, toBuyerOrder } from './orderView.js'
 
-// 주문·결제 (토스페이먼츠, 회원 주문만). 흐름과 테스트 방법: docs/toss-payment.md
+// 주문·결제 (토스페이먼츠). 흐름과 테스트 방법: docs/toss-payment.md
+// 비회원 주문은 비회원 구매자 계정을 만들어 같은 함수로 처리합니다. (src/lib/shop/guestOrders.js)
 //
 // 1) 주문서 제출 → createOrder: 가격·재고·배송비를 서버가 다시 계산해 주문을 '결제 대기(pending)'로 만듭니다.
 //    order_groups.id가 토스 orderId입니다. 판매자마다 orders 한 줄, 상품마다 order_items 한 줄.
