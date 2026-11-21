@@ -386,10 +386,18 @@
 }
 
 /* 가운데 작은 분류 칩 */
+/* justify-content: center는 가로 스크롤과 같이 쓰면 넘친 왼쪽 탭이 잘려서, 양끝 auto 여백으로 가운데 맞춥니다. */
 .mk-tabs--center {
-  justify-content: center;
   gap: 8px;
   margin: -12px 0 32px;
+}
+
+.mk-tabs--center > :first-child {
+  margin-left: auto;
+}
+
+.mk-tabs--center > :last-child {
+  margin-right: auto;
 }
 
 .mk-tabs--center .mk-tab {
@@ -3008,22 +3016,33 @@
   color: var(--mk-forest);
 }
 
-/* 쪽수 · 이전/다음 · 멈춤 */
+/* 쪽수 · 이전/다음 · 멈춤: 하나의 캡슐로 묶습니다. (따로 두면 모바일에서 원끼리 겹쳐 보임) */
 .mk-home .mk-slider__controls {
   left: auto;
   right: var(--mk-edge);
   bottom: 28px;
-  gap: 8px;
-  padding: 0;
-  background: none;
+  gap: 0;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .mk-home .mk-slider__controls button {
+  width: 28px;
+  height: 28px;
   color: var(--white);
 }
 
-.mk-home .mk-slider__controls button:hover {
-  background: rgba(0, 0, 0, 0.5);
+/* 터치 기기에서는 누른 뒤 hover 배경이 남아 얼룩처럼 보여서, 마우스가 있을 때만 씁니다. */
+.mk-slider__controls button:hover {
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .mk-slider__controls button:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
 }
 
 .mk-slider__count {
@@ -3048,7 +3067,7 @@
 }
 
 .mk-home .mk-slider__pause {
-  background: rgba(0, 0, 0, 0.3);
+  background: none;
 }
 
 .mk-home .mk-slider__pause svg {
@@ -3059,15 +3078,9 @@
 .mk-slider__pill {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 4px;
-  border-radius: 18px;
-  background: rgba(0, 0, 0, 0.3);
-}
-
-.mk-home .mk-slider__pill button {
-  width: 28px;
-  height: 28px;
+  margin-left: 4px;
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .mk-slider__count span {

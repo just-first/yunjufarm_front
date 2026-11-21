@@ -4943,3 +4943,29 @@ label.agree__row {
 .popup__foot button:hover {
   background: var(--leaf-faint);
 }
+
+/* ---------- 터치 기기 보완 ---------- */
+/* 아이폰 사파리는 글자가 16px보다 작은 입력칸을 누르면 화면을 확대합니다. 터치 기기에서는 입력 글자를 16px 이상으로 둡니다. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+
+  /* 터치 뒤 hover가 남아 버튼이 떠 있는 채로 보이지 않게 합니다. */
+  .fab:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .header .nav__pc-only {
+    display: none;
+  }
+
+  /* 상추봇 창이 열리면 뒤에 걸쳐 보이는 고객센터 버튼을 숨깁니다. */
+  .floating.is-chat-open .fab--support {
+    display: none;
+  }
+}

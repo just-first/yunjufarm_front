@@ -40,7 +40,7 @@ export default function FloatingButtons() {
     <>
       {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
 
-      <div className="floating">
+      <div className={`floating ${chatOpen ? 'is-chat-open' : ''}`}>
         <Link
           href="/support"
           className={`fab fab--support ${pathname === '/support' ? 'is-current' : ''}`}
