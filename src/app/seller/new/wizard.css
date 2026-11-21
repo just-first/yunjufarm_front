@@ -593,15 +593,9 @@
   scroll-margin-top: 16px;
 }
 
-/* 사진·글 블록 (3단계) */
-.sw-blocks {
-  display: flex;
-  flex-direction: column;
+/* 사진+글 카드 (1단계) */
+.sw-cards {
   gap: 12px;
-  padding: 18px;
-  border-radius: 14px;
-  border: 1px solid var(--mk-line);
-  background: #fbfcf8;
 }
 
 .sw-block {
@@ -632,6 +626,11 @@
 @media (max-width: 560px) {
   .sw-block {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sw-block > .mk-photo {
+    align-self: flex-start;
   }
 }
 
@@ -642,8 +641,8 @@
   gap: 18px;
 }
 
-/* ── 말로 한 번에 채우기 ── */
-.sw-voicefill textarea {
+/* ── AI로 한 번에: 이야기 칸 ── */
+.sw-draft textarea {
   width: 100%;
   font: inherit;
   font-size: 1rem;
@@ -773,165 +772,227 @@
   }
 }
 
-/* 여러 사진 → AI 선별 → 복구·수정 → 실제 미리보기 */
-.sw-photo-batch {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  border: 2px solid #d0dfc1;
-  border-radius: 18px;
-  background: #f8fbf5;
-}
-
-.sw-photo-batch__eyebrow {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--mk-green-dark);
-}
-
-.sw-photo-batch h3 {
-  margin: 0 0 8px;
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.sw-photo-batch__head p,
-.sw-photo-batch__hint,
-.sw-photo-batch__reason,
-.sw-photo-batch__notes > p,
-.sw-photo-batch__result > p {
-  color: var(--mk-muted);
-  line-height: 1.6;
-  font-size: 0.9rem;
-}
-
-.sw-photo-batch__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.sw-photo-batch__actions > span {
-  color: var(--mk-muted);
-  font-size: 0.85rem;
-}
-
-.sw-photo-batch__pool {
+/* ── 상품 만드는 방식 고르기 (1단계 맨 위) ── */
+.sw-mode {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
 }
 
-.sw-photo-batch__pool li {
+.sw-mode__btn {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 0.85rem;
-}
-
-.sw-photo-batch__pool li > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sw-photo-batch img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  background: #fff;
-  border: 1px solid var(--mk-line);
-  border-radius: 10px;
-}
-
-.sw-photo-batch__notes,
-.sw-photo-batch__result,
-.sw-photo-batch__chosen > div {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.sw-photo-batch label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.mk .sw-photo-batch input,
-.mk .sw-photo-batch textarea,
-.mk .sw-photo-batch select {
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid #bdcbb3;
-  border-radius: 8px;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 84px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--mk-line);
+  border-radius: 14px;
   background: #fff;
   font: inherit;
+  text-align: left;
   color: var(--mk-ink);
-}
-
-.mk .sw-photo-batch textarea {
-  resize: vertical;
-}
-
-.sw-photo-batch__chosen {
-  display: grid;
-  grid-template-columns: minmax(0, 110px) minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--mk-line);
-  border-radius: 12px;
-  background: #fff;
-}
-
-.sw-photo-batch__excluded summary {
-  padding: 10px 0;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.sw-photo-batch__notice {
-  padding: 12px;
-  border-radius: 8px;
-  background: #edf4e5;
-  color: var(--mk-green-dark);
-  overflow-wrap: anywhere;
+.sw-mode__btn strong {
+  font-size: 1.08rem;
 }
 
-.sw-photo-batch [disabled] {
+.sw-mode__btn span {
+  font-size: 0.9rem;
+  color: var(--mk-muted);
+  line-height: 1.5;
+}
+
+.sw-mode__btn[aria-pressed='true'] {
+  border: 2px solid var(--mk-green);
+  background: #f1f8e6;
+}
+
+.sw-mode__btn:focus-visible {
+  outline: 3px solid var(--mk-lime);
+  outline-offset: 1px;
+}
+
+/* ── 사진+글 카드 ── */
+.sw-pcard > .mk-photo {
+  flex: 0 0 auto;
+}
+
+.sw-pcard > .mk-photo img {
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sw-pcard.is-hero {
+  border: 2px solid var(--mk-lime);
+  background: #fbfdf6;
+}
+
+.sw-pcard__hero {
+  align-self: flex-start;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid #cfe5b0;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--mk-green);
+  cursor: pointer;
+}
+
+.sw-pcard__hero[aria-pressed='true'] {
+  border-color: var(--mk-green);
+  background: var(--mk-green);
+  color: #fff;
+  cursor: default;
+}
+
+.sw-pcard__hero:disabled:not([aria-pressed='true']) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sw-pcard__hidden {
+  color: #9a5b00;
+}
+
+.sw-cards__add {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px dashed #c6d3bc;
+  border-radius: 12px;
+}
+
+/* ── AI로 한 번에: 재료 칸과 진행 상황 ── */
+.sw-draft__part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-draft__thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sw-draft__thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 88px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--mk-green);
+}
+
+.sw-draft__thumb img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--mk-line);
+  background: #fff;
+}
+
+button.sw-draft__thumb {
+  cursor: pointer;
+}
+
+button.sw-draft__thumb:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
+.sw-draft__thumb--add {
+  height: 88px;
+  border: 2px dashed #a9b8a0;
+  border-radius: 8px;
+  background: #f6f8f2;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.sw-draft__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  list-style: none;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.sw-draft__stages li {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+  gap: 6px;
+  color: var(--mk-muted);
+}
+
+.sw-draft__stages li > span:first-child {
+  font-weight: 700;
+  text-align: center;
+}
+
+.sw-draft__stages small {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.sw-draft__stages li.is-run {
+  color: var(--mk-ink);
+  font-weight: 700;
+}
+
+.sw-draft__stages li.is-ok > span:first-child {
+  color: var(--mk-green);
+}
+
+.sw-draft__stages li.is-fail {
+  color: var(--mk-red);
+}
+
+.sw-draft__excluded {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-draft--done {
+  border-style: solid;
+}
+
 @media (max-width: 560px) {
-  .sw-photo-batch {
-    padding: 14px;
-  }
-
-  .sw-photo-batch__pool {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .sw-photo-batch__chosen {
+  .sw-mode {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sw-photo-batch__chosen > img {
-    max-width: 180px;
+  .sw-draft__thumb,
+  .sw-draft__thumb img {
+    width: 76px;
+  }
+
+  .sw-draft__thumb img,
+  .sw-draft__thumb--add {
+    height: 76px;
   }
 }

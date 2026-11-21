@@ -11,9 +11,11 @@ import LabelScanner from '../LabelScanner.jsx'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
-import VoiceFill from './VoiceFill.jsx'
-import PhotoBatch from './PhotoBatch.jsx'
-import usePhotoBatch from './usePhotoBatch.js'
+import AiDraft from './AiDraft.jsx'
+import PhotoCards, { PhotoSlot } from './PhotoCards.jsx'
+import useDraftPhotos from './useDraftPhotos.js'
+import { readVoice } from './readVoice.js'
+import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero } from './cards.js'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -36,13 +38,10 @@ import {
   BRIX_MAX,
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
-  MAX_BLOCKS,
   MILLED_ON_ORDER,
-  PHOTO_SLOTS,
   PRODUCE_KINDS,
   baseOfUnit,
   detailFields,
-  emptyBlock,
   emptyOption,
   emptyValues,
   isRice,
@@ -52,7 +51,6 @@ import {
   optionLabel,
   optionsValid,
   parseLabel,
-  photoSlotsFor,
   tagsFor,
   unitBases,
   yearChoices,
@@ -61,10 +59,13 @@ import {
 // 단계별 상품 등록·고치기(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
 // 저장 전 값으로 그려 스크롤을 따라오게 둡니다. 지금 단계에 해당하는 영역은 wizard.css가 강조합니다.
 //
+// 만드는 방식은 둘입니다. 결과는 둘 다 같은 '사진+글 카드'(cards.js)이고, 카드는 1단계에서 고칩니다.
+//   - AI로 한 번에(mode 'ai'): 사진 여러 장 + 말 한마디 → 버튼 하나로 칸·카드·소개 문구·레시피 초안 (AiDraft, runDraft)
+//   - 직접 하나씩(mode 'manual'): 카드마다 사진 1장 + 글을 직접 채웁니다. AI를 부르지 않습니다.
+//     (마이크 받아쓰기는 브라우저 기능이라 남깁니다. 레시피는 직접 쓰거나 저장된 레시피에서 고릅니다.)
+//
 // 사진·AI 문구·레시피·저장은 상품 관리(SellerStudio)와 같은 API
 // (/api/products/images · /api/products/copy · /api/products/recipes · /api/products)를 씁니다.
-// 레시피는 '이렇게 드세요'의 요리마다 알아서 채웁니다(AI 문구를 받았을 때, 요리 칸을 고치고 나왔을 때).
-// 채운 레시피는 3단계에서 펼쳐 고치거나, 직접 쓰거나, 저장된 레시피에서 고를 수 있습니다.
 //
 // product: 고치기(/seller/edit/[id]). 저장된 상품을 불러와 아무 단계로나 가서 고치고 PUT으로 저장합니다.
 //
@@ -72,9 +73,9 @@ import {
 // AI 문구는 예시로 만들고, 저장은 하지 않습니다.
 
 const STEPS = [
-  { key: 'photo', label: '종류·사진', title: '무엇을 파시나요?', desc: '상품 종류를 고르고 사진을 넣어 주세요.' },
+  { key: 'photo', label: '사진·글', title: '사진과 글로 상품을 보여 주세요', desc: 'AI에게 한 번에 맡기거나, 사진 한 장에 글 한 칸씩 직접 채워요.' },
   { key: 'basic', label: '이름·가격', title: '이름과 가격을 알려주세요', desc: '판매 단위(무게·개수)마다 가격과 수량을 적어 주세요.' },
-  { key: 'story', label: '상품 특징', title: '상품 특징을 알려주세요', desc: '어떤 맛이고 어떤 점이 특별한가요?', optional: true },
+  { key: 'story', label: '소개·레시피', title: '한두 줄 소개와 레시피를 정해요', desc: '긴 이야기는 1단계 카드에 적고, 여기는 짧게 적어 주세요.', optional: true },
   { key: 'keep', label: '보관·배송', title: '보관과 배송을 알려주세요', desc: '보관법은 꼭 알려야 해요. 나머지는 선택이에요.', optional: true },
   { key: 'check', label: '최종 확인', title: '마지막으로 확인해 주세요', desc: '법으로 꼭 알려야 하는 항목과 빠진 곳을 확인해요.' },
 ]
@@ -112,13 +113,13 @@ const FOCUS = {
 // 모바일 미리보기에서 누른 영역 → 고칠 단계와 작성칸. 안쪽 영역(요약·태그·사양·상세 이미지)을 먼저 적습니다.
 // field가 없으면 그 단계 맨 위로 갑니다.
 const EDIT_TARGETS = [
-  { selector: '.detail-blocks', step: 'story', field: '#sw-blocks' },
+  { selector: '.detail-blocks', step: 'photo', field: '#sw-cards' },
   { selector: '.detail__badges', step: 'keep', field: '#sw-kind-fields' },
   { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
   { selector: '.tags', step: 'story', field: '#sw-tags' },
   { selector: '.detail__specs', step: 'keep' },
   { selector: '.detail-long', step: 'photo' },
-  { selector: '.gallery', step: 'photo' },
+  { selector: '.gallery', step: 'photo', field: '#sw-cards' },
   { selector: '.detail__info', step: 'basic', field: '#sw-name' },
   { selector: '#desc', step: 'story', field: '#sw-description' },
   { selector: '#shipping', step: 'keep' },
@@ -224,29 +225,11 @@ const EyeIcon = () => (
   </svg>
 )
 
-function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
-  return (
-    <div className={`mk-photo${detail ? ' mk-photo--detail' : ''}`}>
-      {url ? (
-        <>
-          <img src={url} alt={label} />
-          <button type="button" className="mk-photo__remove" onClick={() => onRemove(slot)} aria-label={`${label} 빼기`}>
-            ×
-          </button>
-        </>
-      ) : (
-        <button type="button" className="mk-photo-add" onClick={() => onPick(slot)} disabled={uploading}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
-          {uploading ? '올리는 중…' : '사진 넣기'}
-        </button>
-      )}
-      {!detail && <span className="mk-photo__label">{label}</span>}
-    </div>
-  )
-}
+// 데모의 AI 초안 카드 글. 실제로는 /api/products/photo-layout이 사진을 보고 씁니다.
+const nowIso = () => new Date().toISOString()
+
+const demoCardText = (i) =>
+  i === 0 ? { title: '', text: '' } : { title: BLOCK_TOPICS[(i - 1) % BLOCK_TOPICS.length], text: '(시안) 실제로는 AI가 사진과 말씀을 보고 이 자리에 짧은 글을 써요.' }
 
 export default function SellerWizard({ farmer, profile, product = null, demo = false }) {
   const editing = product?.id ?? null
@@ -255,7 +238,12 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [form, setForm] = useState(() => initial?.form ?? emptyValues())
   const [legal, setLegal] = useState(initial?.legal ?? {})
   const [details, setDetails] = useState(initial?.details ?? {})
-  const [photos, setPhotos] = useState(initial?.photos ?? {})
+  // 만드는 방식: 'ai' | 'manual'. 새 상품은 처음에 고릅니다. 고칠 때는 AI 문구가 있던 상품이면 'ai'입니다.
+  const [mode, setMode] = useState(() => (initial ? (initial.copyMeta?.generatedAt ? 'ai' : 'manual') : null))
+  // 사진+글 카드. 갤러리 사진과 사진·글 블록은 카드에서 만듭니다(cardsToPage).
+  const [cards, setCardsRaw] = useState(() => (initial ? cardsFrom(initial.photos, initial.form.blocks) : []))
+  // 카드 밖의 사진은 긴 상세 이미지 하나뿐입니다.
+  const [photos, setPhotos] = useState(() => (initial?.photos?.[DETAIL_IMAGE_SLOT] ? { [DETAIL_IMAGE_SLOT]: initial.photos[DETAIL_IMAGE_SLOT] } : {}))
   const [uploading, setUploading] = useState({})
   const [photoError, setPhotoError] = useState(null) // { slot, message }
   // 말로 채운 결과 { values: 채운 칸의 값, options: 채운 무게·가격(optionKey) | null, checked: 무게·가격 확인, suggest: 법정 항목 제안 }
@@ -280,29 +268,18 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [done, setDone] = useState(null)
   const [saved, setSaved] = useState(null) // 데모: 누른 버튼만 기억합니다 ('draft' | 'publish')
   const [previewing, setPreviewing] = useState(false)
-  const closePreview = useCallback(() => setPreviewing(false), [])
+  const closePreview = useCallback(() => setPreviewing(false), [setPreviewing])
   const [jump, setJump] = useState(null) // 미리보기에서 고르고 온 작성칸 { step, field }
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const panel = useRef(null)
-  // '말로 한 번에 채우기'에 적어 둔 글. 단계를 오가며 칸이 다시 그려져도 남깁니다.
-  const voiceDraft = useRef('')
+  // 'AI로 한 번에'에 적어 둔 이야기. 단계를 오가며 칸이 다시 그려져도 남깁니다.
+  const draftText = useRef('')
   const [zoom, setZoom] = useState(0.5)
-  const photoBatch = usePhotoBatch({
-    demo,
-    farmerId: farmer.id,
-    onApply: (entries) => {
-      // 고른 사진만 갤러리에 넣고, 긴 상세 이미지는 그대로 둡니다.
-      setPhotos((prev) => ({
-        ...Object.fromEntries(Object.entries(prev).filter(([slot]) => !PHOTO_SLOTS.some((p) => p.slot === slot))),
-        ...Object.fromEntries(entries.map((p) => [p.slot, p.url])),
-      }))
-      setForm((prev) => ({
-        ...prev,
-        blocks: entries.map((p) => ({ image: p.url, title: p.title.slice(0, BLOCK_TITLE_MAX), text: p.text.slice(0, BLOCK_TEXT_MAX) })).slice(0, MAX_BLOCKS),
-      }))
-    },
-  })
+  const draft = useDraftPhotos({ demo, farmerId: farmer.id })
+  // 마지막 AI 초안 { running, stages: { read|photos|copy: {state, msg} }, excluded: [후보 사진 id] }
+  const [draftRun, setDraftRun] = useState(null)
+  const [draftOpen, setDraftOpen] = useState(!initial)
 
   const current = STEPS[step]
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
@@ -316,21 +293,35 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   // 말로 적은 문장을 칸 끝에 붙입니다.
   const appendText = (key, max) => (text) =>
     setForm((prev) => ({ ...prev, [key]: [prev[key].trim(), text].filter(Boolean).join(' ').slice(0, max) }))
-  // ── 사진·글 블록 ──
-  const setBlock = (i, patch) => setForm((prev) => ({ ...prev, blocks: prev.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) }))
-  const addBlock = (title = '') => setForm((prev) => ({ ...prev, blocks: [...prev.blocks, emptyBlock(title)].slice(0, MAX_BLOCKS) }))
-  const removeBlock = (i) => {
-    if (demo && form.blocks[i]?.image && !photoBatch.ownsUrl(form.blocks[i].image)) URL.revokeObjectURL(form.blocks[i].image)
-    setForm((prev) => ({ ...prev, blocks: prev.blocks.filter((_, j) => j !== i) }))
+  // ── 사진+글 카드 ── (★대표는 늘 사진이 있는 카드 하나)
+  const setCards = (fn) => setCardsRaw((prev) => normalizeHero(fn(prev)))
+  // patch: 값 또는 (카드) => 값. 마이크처럼 늦게 오는 글은 함수로 받아 최신 카드에 붙입니다.
+  const setCard = (id, patch) => setCards((list) => list.map((c) => (c.id === id ? { ...c, ...(typeof patch === 'function' ? patch(c) : patch) } : c)))
+  const addCard = (patch) => setCards((list) => (list.length < MAX_CARDS ? [...list, newCard(patch)] : list))
+  // 데모 사진은 브라우저 주소(blob:)라 빼면 놓아 줍니다. (AI 후보 사진 주소는 후보 칸이 놓아 줍니다)
+  const dropUrl = (url) => {
+    if (demo && url?.startsWith('blob:') && !draft.ownsUrl(url)) URL.revokeObjectURL(url)
   }
-  const moveBlock = (i, d) =>
-    setForm((prev) => {
-      const blocks = [...prev.blocks]
+  const removeCard = (card) => {
+    dropUrl(card.image)
+    setCards((list) => list.filter((c) => c.id !== card.id))
+  }
+  const removeCardImage = (card) => {
+    dropUrl(card.image)
+    setCard(card.id, { image: '', hero: false })
+  }
+  const setHero = (id) => setCards((list) => list.map((c) => ({ ...c, hero: c.id === id })))
+  const moveCard = (id, d) =>
+    setCards((list) => {
+      const next = [...list]
+      const i = next.findIndex((c) => c.id === id)
       const j = i + d
-      if (j < 0 || j >= blocks.length) return prev
-      ;[blocks[i], blocks[j]] = [blocks[j], blocks[i]]
-      return { ...prev, blocks }
+      if (i < 0 || j < 0 || j >= next.length) return list
+      ;[next[i], next[j]] = [next[j], next[i]]
+      return next
     })
+  const pageData = cardsToPage(cards)
+  const hidden = hiddenCards(cards)
   const setLegalValue = (key) => (value) => setLegal({ ...legal, [key]: value })
   // 가공식품 표시사항 사진에서 읽은 값을 넣습니다. 이름·무게는 2단계 칸, 나머지는 법정 항목 칸입니다.
   const applyScan = (fields) => {
@@ -407,10 +398,9 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const extraFields = detailFields(form.category)
   const inherited = inheritedValues(profile, farmer)
   const optionsOk = optionsValid(form.options)
-  const hasPhoto = PHOTO_SLOTS.some((p) => photos[p.slot])
+  const hasPhoto = Object.keys(pageData.photos).length > 0
   const produce = form.category === 'produce'
   const grain = produce && form.kind === 'grain'
-  const slots = photoSlotsFor(produce ? form.kind : '')
 
   // 빠진 필수 항목은 다음 단계로 넘어가는 걸 막지 않고, 최종 확인에서 모아 보여 줍니다.
   const missing = [
@@ -457,32 +447,30 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     return () => marked.forEach((el) => el.classList.remove('sw-voiced'))
   }, [voice, form, step])
 
-  const payload = (extra = {}) => ({
-    ...form,
-    options: form.options.map((o) => ({ ...o, price: toPrice(o.price), stock: toPrice(o.stock) })),
+  // 저장·AI 요청에 보낼 값. 갤러리 사진·블록은 카드에서 만듭니다.
+  // base: AI 초안처럼 setForm이 아직 반영되기 전의 값으로 보낼 때 넘깁니다.
+  const payload = (extra = {}, base = form) => ({
+    ...base,
+    blocks: pageData.blocks,
+    options: base.options.map((o) => ({ ...o, price: toPrice(o.price), stock: toPrice(o.stock) })),
     legal,
     details,
-    images: Object.entries(photos).map(([slot, url]) => ({ slot, url })),
+    images: Object.entries({ ...pageData.photos, ...photos }).map(([slot, url]) => ({ slot, url })),
     farmerId: farmer.id,
     ...extra,
   })
 
   // ── 사진 (데모: 올리지 않고 이 브라우저 안에서만 보여 줍니다) ──
+  // slot: 'card:<카드 id>' 또는 상세 이미지('detail')
   const pickPhoto = (slot) => {
     photoSlot.current = slot
     photoInput.current?.click()
   }
-  const addPhoto = async (e) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    const slot = photoSlot.current
-    if (!file || !slot) return
-    // 블록 사진은 'block:0'처럼 오고, 상품 사진과 같은 곳에 올린 뒤 블록에 주소만 둡니다.
-    const block = slot.startsWith('block:') ? Number(slot.slice(6)) : null
-    const put = (url) => (block === null ? setPhotos((p) => ({ ...p, [slot]: url })) : setBlock(block, { image: url }))
+  const putPhoto = async (slot, file) => {
+    const cardId = slot.startsWith('card:') ? slot.slice(5) : null
+    const put = (url) => (cardId ? setCard(cardId, { image: url }) : setPhotos((p) => ({ ...p, [slot]: url })))
     if (demo) {
-      const old = block === null ? photos[slot] : form.blocks[block]?.image
-      if (old && !photoBatch.ownsUrl(old)) URL.revokeObjectURL(old)
+      dropUrl(cardId ? cards.find((c) => c.id === cardId)?.image : photos[slot])
       put(URL.createObjectURL(file))
       return
     }
@@ -503,58 +491,149 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
       setUploading((u) => ({ ...u, [slot]: false }))
     }
   }
+  const addPhoto = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (file && photoSlot.current) putPhoto(photoSlot.current, file)
+  }
+  // '사진 여러 장 넣기': 한 장마다 카드를 만들고 각각 올립니다. (AI 없음)
+  const addCardFiles = (files) => {
+    const list = files.filter((f) => f.type.startsWith('image/')).slice(0, Math.max(MAX_CARDS - cards.length, 0))
+    const made = list.map(() => newCard())
+    setCards((prev) => [...prev, ...made].slice(0, MAX_CARDS))
+    list.forEach((file, i) => putPhoto(`card:${made[i].id}`, file))
+  }
   const removePhoto = (slot) => {
-    if (demo && !photoBatch.ownsUrl(photos[slot])) URL.revokeObjectURL(photos[slot])
+    dropUrl(photos[slot])
     const rest = { ...photos }
     delete rest[slot]
     setPhotos(rest)
   }
 
-  // ── AI 문구 다듬기: 판매자가 적은 특징으로 소개 문구·태그를 씁니다 (데모: 예시 결과) ──
-  const polish = async () => {
-    if (copyMeta?.edited && !window.confirm('직접 고친 소개 문구가 새로 쓰여요. 계속할까요?')) return
-    if (demo) {
-      setCopyLoading(true)
-      setTimeout(() => {
-        const next = demoCopy(form)
-        setCopy(next)
-        setCopyMeta({ warnings: [], edited: false })
-        setCopyLoading(false)
-        setRecipes([])
-        writeRecipes(dishesOf(next), next)
-      }, 900)
-      return
-    }
+  // ── AI 문구: 판매자가 적은 특징·이름으로 소개 문구·태그를 씁니다 (데모: 예시 결과). 받았으면 true ──
+  // base: 아직 화면에 반영되기 전의 값(AI 초안에서 말로 채운 이름·가격)으로 쓸 때 넘깁니다.
+  const polish = async ({ base = form, ask = true } = {}) => {
+    if (ask && copyMeta?.edited && !window.confirm('직접 고친 소개 문구가 새로 쓰여요. 계속할까요?')) return false
     copyRequest.current?.abort()
     const controller = new AbortController()
     copyRequest.current = controller
     setCopyLoading(true)
     setCopyError('')
-
-    const res = await fetch('/api/products/copy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload()),
-      signal: controller.signal,
-    }).catch(() => null)
-    const data = await res?.json().catch(() => null)
-    if (controller.signal.aborted) return
+    let data
+    let ok
+    if (demo) {
+      await new Promise((r) => setTimeout(r, 900))
+      data = { copy: null, demo: demoCopy(base) }
+      ok = true
+    } else {
+      const res = await fetch('/api/products/copy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload({}, base)),
+        signal: controller.signal,
+      }).catch(() => null)
+      data = await res?.json().catch(() => null)
+      ok = Boolean(res?.ok && data?.copy)
+    }
+    if (controller.signal.aborted) return false
     setCopyLoading(false)
-    if (!res?.ok || !data?.copy) {
+    if (!ok) {
       setCopyError(data?.error ?? 'AI가 문구를 쓰지 못했어요. 잠시 후 다시 눌러 주세요.')
-      return
+      return false
     }
     // 4단계에서 직접 적은 보관 팁은 AI 결과로 덮지 않습니다.
-    const next = toEditable(data.copy)
-    setCopy(copy?.storage_tip.trim() ? { ...next, storage_tip: copy.storage_tip } : next)
-    setCopyMeta({ sourceHash: data.sourceHash, generatedAt: data.generatedAt, warnings: data.warnings ?? [], edited: false })
+    const next = data.demo ?? toEditable(data.copy)
+    setCopy((prev) => (prev?.storage_tip.trim() ? { ...next, storage_tip: prev.storage_tip } : next))
+    setCopyMeta(
+      data.demo
+        ? { warnings: [], edited: false, generatedAt: nowIso() }
+        : { sourceHash: data.sourceHash, generatedAt: data.generatedAt, warnings: data.warnings ?? [], edited: false },
+    )
     // 문구의 요리가 바뀌었으니 레시피도 새로 채웁니다. (같은 원물·요리로 저장된 레시피가 있으면 서버가 AI 없이 그것을 줍니다)
     setRecipes([])
-    writeRecipes(dishesOf(next), next)
+    writeRecipes(dishesOf(next), next, { base })
+    return true
+  }
+
+  // ── AI로 한 번에: 말 읽기·사진 고르기를 함께 하고, 이어서 사진 올리기·소개 문구를 함께 합니다 ──
+  const runDraft = async (text) => {
+    const filled = cards.some((c) => c.image || c.title.trim() || c.text.trim()) || copy
+    if (filled && !window.confirm('지금 카드와 소개 문구를 새 초안으로 바꿔요. 직접 고친 내용도 바뀝니다. 계속할까요?')) return
+    const photosGiven = draft.items.length > 0
+    const stage = (key, state, msg = '') => setDraftRun((r) => ({ ...r, stages: { ...r.stages, [key]: { state, msg } } }))
+    setDraftRun({
+      running: true,
+      excluded: [],
+      stages: {
+        read: text ? { state: 'run' } : { state: 'skip', msg: '이야기를 넣지 않았어요. 2단계에서 이름·가격을 적어 주세요.' },
+        photos: photosGiven ? { state: 'run' } : { state: 'skip', msg: '사진을 넣지 않았어요. 아래 카드에 직접 넣어 주세요.' },
+        copy: { state: 'wait' },
+      },
+    })
+    const context = JSON.stringify({ story: text, name: form.name, category: form.category, kind: form.kind, variety: form.variety }).slice(0, 2000)
+    const [said, laid] = await Promise.allSettled([text ? readVoice(text, demo) : null, photosGiven ? draft.layout(context) : null])
+
+    // 1) 말 → 칸. 화면에는 applyVoice가 넣고, 바로 이어 쓰는 소개 문구는 같은 값(base)으로 씁니다.
+    let base = form
+    if (text) {
+      if (said.status === 'fulfilled') {
+        applyVoice(said.value)
+        base = voiceForm(form, said.value).next
+        stage('read', 'ok', '아래 확인 목록에서 맞는지 봐 주세요.')
+      } else stage('read', 'fail', said.reason?.message)
+    }
+
+    // 2) 사진 올리기 → 카드, 3) 소개 문구·레시피 — 둘은 서로 기다리지 않습니다.
+    const makeCards = async () => {
+      if (!photosGiven) return
+      if (laid.status !== 'fulfilled') {
+        stage('photos', 'fail', `${laid.reason?.message ?? ''} 아래 카드에 직접 넣어 주세요.`.trim())
+        return
+      }
+      const picked = laid.value.selected.slice(0, MAX_CARDS)
+      const left = [...laid.value.selected.slice(MAX_CARDS).map((s) => s.id), ...laid.value.excluded]
+      try {
+        const urls = await draft.upload(picked.map((s) => s.id))
+        const made = urls.map(({ id, url }, i) => {
+          const s = picked.find((p) => p.id === id)
+          const words = demo && !s.title && !s.text ? demoCardText(i) : s
+          return newCard({ image: url, hero: i === 0, title: words.title.slice(0, BLOCK_TITLE_MAX), text: words.text.slice(0, BLOCK_TEXT_MAX) })
+        })
+        cards.forEach((c) => dropUrl(c.image))
+        setCards(() => made)
+        setDraftRun((r) => ({ ...r, excluded: left }))
+        stage('photos', 'ok', made.length ? `${made.length}장을 카드로 만들었어요.${left.length ? ` ${left.length}장은 뺐어요.` : ''}` : 'AI가 쓸 만한 사진을 못 골랐어요. 아래 카드에 직접 넣어 주세요.')
+      } catch (err) {
+        stage('photos', 'fail', err.message)
+      }
+    }
+    const writeCopy = async () => {
+      if (!base.name.trim() || !optionsValid(base.options)) {
+        stage('copy', 'skip', '상품 이름과 무게·가격이 있어야 써요. 2단계에서 채운 뒤 3단계에서 ‘소개 문구 쓰기’를 눌러 주세요.')
+        return
+      }
+      stage('copy', 'run')
+      const ok = await polish({ base, ask: false })
+      stage('copy', ok ? 'ok' : 'fail', ok ? '3단계에서 읽어 보고 고쳐 주세요.' : '3단계에서 다시 눌러 주세요.')
+    }
+    await Promise.all([makeCards(), writeCopy()])
+    setDraftRun((r) => ({ ...r, running: false }))
+    setDraftOpen(false)
+  }
+  // AI가 뺀 사진을 카드로 넣습니다.
+  const pickExcluded = async (id) => {
+    if (cards.length >= MAX_CARDS) return
+    try {
+      const [{ url }] = await draft.upload([id])
+      addCard({ image: url })
+      setDraftRun((r) => ({ ...r, excluded: r.excluded.filter((x) => x !== id) }))
+    } catch (err) {
+      setPhotoError({ slot: 'draft', message: err.message })
+    }
   }
 
   // ── 레시피: 요리(titles)마다 서버에 부탁합니다. fresh면 저장된 것 말고 AI가 새로 씁니다('다시 쓰기') ──
-  const writeRecipes = async (titles, c = copy, { fresh = false } = {}) => {
+  const writeRecipes = async (titles, c = copy, { fresh = false, base = form } = {}) => {
     recipeRequest.current?.abort()
     setRecipeError('')
     if (!titles.length) {
@@ -567,12 +646,12 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     let data
     if (demo) {
       await new Promise((r) => setTimeout(r, 700))
-      data = { recipes: titles.map((t) => demoRecipe(t, form)) }
+      data = { recipes: titles.map((t) => demoRecipe(t, base)) }
     } else {
       const res = await fetch('/api/products/recipes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload({ copy: toSaved(c), dishes: titles, fresh })),
+        body: JSON.stringify(payload({ copy: toSaved(c), dishes: titles, fresh }, base)),
         signal: controller.signal,
       }).catch(() => null)
       data = await res?.json().catch(() => null)
@@ -656,6 +735,11 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const setCopyValue = (key) => (e) => editCopy({ [key]: e.target.value })
   const appendCopy = (key, max, sep = ' ') => (text) =>
     editCopy({ [key]: [String(copy?.[key] ?? '').trim(), text].filter(Boolean).join(sep).slice(0, max) })
+  // 직접 방식은 소개 문구를 처음부터 직접 적습니다. (AI 문구가 없으면 빈 칸)
+  const shownCopy = copy ?? EMPTY_COPY
+  const aiMode = mode === 'ai'
+  // AI 문구는 서버가 이름·판매 단위를 확인한 뒤 씁니다.
+  const copyReady = Boolean(form.name.trim()) && optionsOk
   const tagOptions = tagsFor(form.category, { produce: copy?.produce_item, name: form.name, kind: form.kind })
   const shownTags = (copy?.tags ?? []).filter((t) => tagOptions.includes(t))
   const toggleTag = (tag) =>
@@ -672,8 +756,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   const save = async (publish) => {
     setSaveError('')
-    if (photoBatch.busy || Object.values(uploading).some(Boolean)) {
-      setSaveError('사진을 처리하고 있어요. 다 끝나면 저장해 주세요.')
+    if (draftRun?.running || copyLoading || Object.values(uploading).some(Boolean)) {
+      setSaveError(draftRun?.running || copyLoading ? 'AI가 초안을 만들고 있어요. 다 끝나면 저장해 주세요.' : '사진을 올리고 있어요. 다 끝나면 저장해 주세요.')
       return
     }
     if (!form.name.trim() || !optionsOk) {
@@ -734,10 +818,10 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   // 판매 단위를 다 지우면 상세페이지를 그릴 수 없어 미리보기를 비웁니다.
   const page = form.options.length
     ? previewPage({
-        form,
+        form: { ...form, blocks: pageData.blocks },
         legal,
         details,
-        photos,
+        photos: { ...pageData.photos, ...photos },
         copy,
         dishes,
         // 상품 페이지 레시피 창과 같은 모양. 저장된 레시피를 그대로 쓴 것은 원래 출처(관리자·공공)대로 보입니다.
@@ -941,7 +1025,39 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
                 {current.key === 'photo' && (
                   <>
-                    {!editing && <VoiceFill demo={demo} onFill={applyVoice} getDraft={() => voiceDraft.current} onDraft={(text) => { voiceDraft.current = text }} />}
+                    <div className="sw-mode" role="group" aria-label="만드는 방식">
+                      <button type="button" className="sw-mode__btn" aria-pressed={mode === 'ai'} onClick={() => setMode('ai')} disabled={draftRun?.running}>
+                        <strong>AI로 한 번에</strong>
+                        <span>사진 여러 장과 말 한마디면 AI가 카드·이름·가격·소개 문구 초안을 만들어요.</span>
+                      </button>
+                      <button type="button" className="sw-mode__btn" aria-pressed={mode === 'manual'} onClick={() => setMode('manual')} disabled={draftRun?.running}>
+                        <strong>직접 하나씩</strong>
+                        <span>사진 한 장에 글 한 칸씩 직접 채워요. AI를 쓰지 않아요.</span>
+                      </button>
+                    </div>
+                    {!mode && <p className="mk-field__hint">어느 쪽으로 만들어도 결과는 같은 사진+글 카드예요. 나중에 바꿔도 돼요.</p>}
+                  </>
+                )}
+
+                {current.key === 'photo' && mode && (
+                  <>
+                    {mode === 'ai' && (
+                      <AiDraft
+                        draft={draft}
+                        demo={demo}
+                        run={draftRun}
+                        open={draftOpen}
+                        onOpen={() => setDraftOpen(true)}
+                        onRun={runDraft}
+                        getText={() => draftText.current}
+                        onText={(text) => {
+                          draftText.current = text
+                        }}
+                        onUseExcluded={pickExcluded}
+                        canAddCard={cards.length < MAX_CARDS}
+                      />
+                    )}
+                    {photoError?.slot === 'draft' && <span className="mk-field__error">{photoError.message}</span>}
                     {voiceReview()}
                     <div className="mk-field">
                       <span className="mk-field__label" id="sw-category">
@@ -978,36 +1094,24 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     {form.category === 'base' && !demo && (
                       <LabelScanner onRead={applyScan} desc="포장 뒷면의 표시사항 표를 찍으면 상품 이름·내용량과 법정 표시 항목을 채워 드려요. 채운 값은 다음 단계에서 확인해 주세요." />
                     )}
-                    <PhotoBatch
-                      batch={photoBatch}
-                      slots={slots}
-                      context={JSON.stringify({ name: form.name, category: form.category, kind: form.kind, variety: form.variety, harvest_note: form.harvest_note, seller_note: form.seller_note })}
-                      demo={demo}
-                      mayReplace={() => (!hasPhoto && !form.blocks.length) || window.confirm('현재 상품 사진과 사진·글 블록을 새 배치로 바꿔요. 직접 고친 내용도 바뀝니다. 계속할까요?')}
-                      onPreview={() => setPreviewing(true)}
-                      onEditBlocks={() => editFromPreview({ step: 'story', field: '#sw-blocks' })}
-                    />
                     <input ref={photoInput} type="file" accept="image/*" onChange={addPhoto} hidden />
-                    <div className="mk-field">
-                      <span className="mk-field__label">
-                        상품 사진 <span className="mk-req">*</span>
-                      </span>
-                      <div className="mk-photos mk-photos--grid">
-                        {slots.map((p) => (
-                          <PhotoSlot
-                            key={p.slot}
-                            slot={p.slot}
-                            label={p.label}
-                            url={photos[p.slot]}
-                            uploading={uploading[p.slot]}
-                            onPick={pickPhoto}
-                            onRemove={removePhoto}
-                          />
-                        ))}
-                      </div>
-                      {photoError && photoError.slot !== DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
-                      <span className="mk-field__hint">1장은 꼭 넣어 주세요. 대표 사진이 손님에게 가장 먼저 보여요.</span>
-                    </div>
+                    {/* AI 방식은 초안을 만든 뒤(또는 고칠 때·카드가 있을 때) 카드를 보여 줍니다. */}
+                    {(mode === 'manual' || !draftOpen || cards.length > 0) && (
+                      <PhotoCards
+                        cards={cards}
+                        hidden={hidden}
+                        uploading={uploading}
+                        photoError={photoError}
+                        onPick={pickPhoto}
+                        onAddFiles={addCardFiles}
+                        onChange={setCard}
+                        onAdd={addCard}
+                        onMove={moveCard}
+                        onRemove={removeCard}
+                        onRemoveImage={removeCardImage}
+                        onHero={setHero}
+                      />
+                    )}
                     <div className="mk-field">
                       <span className="mk-field__label">상세 이미지 (선택)</span>
                       <div className="mk-photos">
@@ -1066,13 +1170,17 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       <label htmlFor="sw-harvest">수확·선별 방식</label>
                       <input id="sw-harvest" value={form.harvest_note} onChange={set('harvest_note')} placeholder="예) 발송 당일 아침 수확" />
                     </div>
-                    <button type="button" className="sw-ai" onClick={polish} disabled={copyLoading || recipeWriting.length > 0 || !form.seller_note.trim()}>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 3v4M16 5h4" />
-                      </svg>
-                      {copyLoading ? 'AI가 다듬고 있어요…' : copy ? 'AI로 다시 다듬기' : 'AI로 문구 다듬기'}
-                    </button>
-                    {!form.seller_note.trim() && <span className="mk-field__hint">특징을 적으면 AI가 손님에게 보일 소개 문구로 다듬어 드려요.</span>}
+                    {aiMode && (
+                      <>
+                        <button type="button" className="sw-ai" onClick={() => polish()} disabled={copyLoading || recipeBusy || !copyReady}>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 3v4M16 5h4" />
+                          </svg>
+                          {copyLoading ? 'AI가 쓰고 있어요…' : copy ? '소개 문구만 다시 쓰기' : '소개 문구 쓰기'}
+                        </button>
+                        {!copyReady && <span className="mk-field__hint">2단계에서 상품 이름과 무게·가격을 채우면 AI가 소개 문구를 써요.</span>}
+                      </>
+                    )}
                     {copyLoading && !demo && (
                       <p className="mk-ai__status" role="status">
                         AI가 소개 문구를 쓰고 있어요. 10초쯤 걸리고, 이어서 레시피도 채워요…
@@ -1091,29 +1199,38 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       </ul>
                     )}
 
-                    {copy && (
-                      <div className="sw-copy">
-                        <p className="sw-copy__note">오른쪽 미리보기에 바로 반영돼요. 읽어 보고 고쳐 주세요.</p>
+                    <div className="sw-copy">
+                        <p className="sw-copy__note">
+                          {copy ? '오른쪽 미리보기에 바로 반영돼요. 읽어 보고 고쳐 주세요.' : '손님이 상품 이름 아래에서 먼저 읽는 글이에요. 짧게 적어 주세요.'}
+                        </p>
                         <div className="mk-field">
                           <label htmlFor="sw-summary">한 줄 소개</label>
                           <VoiceButton onText={appendCopy('summary', 40)} label="말로 적기 (마이크)" />
-                          <input id="sw-summary" maxLength={40} value={copy.summary} onChange={setCopyValue('summary')} />
+                          <input id="sw-summary" maxLength={40} value={shownCopy.summary} onChange={setCopyValue('summary')} placeholder="예) 아침에 따서 보내는 아삭한 신고배" />
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-description">상품 설명</label>
                           <VoiceButton onText={appendCopy('description', 900)} label="말로 적기 (마이크)" />
-                          <textarea id="sw-description" rows={5} value={copy.description} onChange={setCopyValue('description')} />
-                          <span className="mk-field__hint">줄을 바꾸면 문단이 나뉘어요.</span>
+                          <textarea id="sw-description" rows={3} value={shownCopy.description} onChange={setCopyValue('description')} />
+                          <span className="mk-field__hint">한두 줄이면 충분해요. 긴 이야기는 1단계 카드에 사진과 함께 적어 주세요.</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-taste">맛·특징</label>
                           <VoiceButton onText={appendCopy('taste', 80)} label="말로 적기 (마이크)" />
-                          <input id="sw-taste" maxLength={80} value={copy.taste} onChange={setCopyValue('taste')} />
+                          <input id="sw-taste" maxLength={80} value={shownCopy.taste} onChange={setCopyValue('taste')} />
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-dishes">이렇게 드세요</label>
-                          <input id="sw-dishes" value={copy.dishes} onChange={setCopyValue('dishes')} onBlur={fillMissingRecipes} />
-                          <span className="mk-field__hint">쉼표(,)로 나눠 3개까지. 요리마다 레시피를 AI가 알아서 채워요.</span>
+                          <input
+                            id="sw-dishes"
+                            value={shownCopy.dishes}
+                            onChange={setCopyValue('dishes')}
+                            onBlur={aiMode ? fillMissingRecipes : undefined}
+                            placeholder="예) 그대로, 배숙"
+                          />
+                          <span className="mk-field__hint">
+                            {aiMode ? '쉼표(,)로 나눠 3개까지. 요리마다 레시피를 AI가 알아서 채워요.' : '쉼표(,)로 나눠 3개까지. 요리마다 레시피를 직접 쓰거나 저장된 레시피에서 골라요.'}
+                          </span>
                         </div>
                         <div className="sw-recipes" aria-live="polite" aria-busy={recipeBusy}>
                           <span className="mk-field__label">레시피 (상품 페이지에 보여요)</span>
@@ -1176,9 +1293,11 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                                 <span className="mk-field__hint">한 줄에 한 단계씩 적어 주세요.</span>
                               </div>
                               <div className="sw-recipe__actions">
-                                <button type="button" className="mk-link-btn" disabled={recipeBusy} onClick={() => rewriteRecipe(r)}>
-                                  {r.own && !r.steps.trim() ? 'AI에게 맡기기' : 'AI로 다시 쓰기'}
-                                </button>
+                                {aiMode && (
+                                  <button type="button" className="mk-link-btn" disabled={recipeBusy} onClick={() => rewriteRecipe(r)}>
+                                    {r.own && !r.steps.trim() ? 'AI에게 맡기기' : 'AI로 다시 쓰기'}
+                                  </button>
+                                )}
                                 <button type="button" className="mk-link-btn sw-recipe__remove" onClick={() => removeRecipe(r)}>
                                   이 레시피 빼기
                                 </button>
@@ -1188,9 +1307,11 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           {missingDishes.map((d) => (
                             <div className="mk-recipe-missing" key={d}>
                               <span>‘{d}’ 레시피가 없어요</span>
-                              <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" disabled={recipeBusy} onClick={() => writeRecipes([d])}>
-                                AI로 쓰기
-                              </button>
+                              {aiMode && (
+                                <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" disabled={recipeBusy} onClick={() => writeRecipes([d])}>
+                                  AI로 쓰기
+                                </button>
+                              )}
                               <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" onClick={() => writeMyself(d)}>
                                 직접 쓰기
                               </button>
@@ -1284,13 +1405,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           <>
                             <div className="mk-field">
                               <label htmlFor="sw-season">제철</label>
-                              <input id="sw-season" maxLength={20} value={copy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
+                              <input id="sw-season" maxLength={20} value={shownCopy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
                               <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
                             </div>
                             <div className="mk-field">
                               <label htmlFor="sw-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
                               {/* 원물이 50개가 넘어 버튼 대신 종류별로 묶은 목록에서 고릅니다. AI가 먼저 골라 둡니다. */}
-                              <select id="sw-produce" value={copy.produce_item ?? ''} onChange={(e) => editCopy({ produce_item: e.target.value || null })}>
+                              <select id="sw-produce" value={shownCopy.produce_item ?? ''} onChange={(e) => editCopy({ produce_item: e.target.value || null })}>
                                 <option value="">해당 없음</option>
                                 {MARKET_GROUPS.map((g) => (
                                   <optgroup key={g} label={g}>
@@ -1309,71 +1430,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           </>
                         )}
                       </div>
-                    )}
                   </>
-                )}
-
-                {current.key === 'story' && (
-                  <div className="sw-blocks" id="sw-blocks">
-                    <span className="mk-field__label">사진과 글로 더 보여 주기 (선택)</span>
-                    <span className="mk-field__hint">
-                      사진 한 장에 짧은 글을 붙여요. 상품 설명 아래에 사진과 글이 번갈아 보여요. {MAX_BLOCKS}개까지 넣을 수 있어요.
-                    </span>
-                    {form.blocks.map((b, i) => (
-                      <div className="sw-block" key={i}>
-                        <PhotoSlot
-                          slot={`block:${i}`}
-                          label={`${i + 1}번 사진`}
-                          url={b.image}
-                          uploading={uploading[`block:${i}`]}
-                          onPick={pickPhoto}
-                          onRemove={() => setBlock(i, { image: '' })}
-                        />
-                        <div className="sw-block__text">
-                          <input
-                            aria-label={`${i + 1}번 제목`}
-                            maxLength={BLOCK_TITLE_MAX}
-                            value={b.title}
-                            onChange={(e) => setBlock(i, { title: e.target.value })}
-                            placeholder="제목 (선택) 예) 이렇게 키웠어요"
-                          />
-                          <textarea
-                            aria-label={`${i + 1}번 글`}
-                            rows={3}
-                            maxLength={BLOCK_TEXT_MAX}
-                            value={b.text}
-                            onChange={(e) => setBlock(i, { text: e.target.value })}
-                            placeholder="예) 해마다 볏짚을 논에 돌려 흙을 살려요."
-                          />
-                          <div className="sw-block__actions">
-                            <VoiceButton onText={(t) => setBlock(i, { text: [b.text.trim(), t].filter(Boolean).join(' ').slice(0, BLOCK_TEXT_MAX) })} />
-                            <button type="button" className="mk-link-btn" disabled={i === 0} onClick={() => moveBlock(i, -1)}>
-                              위로
-                            </button>
-                            <button type="button" className="mk-link-btn" disabled={i === form.blocks.length - 1} onClick={() => moveBlock(i, 1)}>
-                              아래로
-                            </button>
-                            <button type="button" className="mk-link-btn sw-recipe__remove" onClick={() => removeBlock(i)}>
-                              빼기
-                            </button>
-                          </div>
-                          {photoError?.slot === `block:${i}` && <span className="mk-field__error">{photoError.message}</span>}
-                        </div>
-                      </div>
-                    ))}
-                    {form.blocks.length < MAX_BLOCKS && (
-                      <div className="mk-choices">
-                        {BLOCK_TOPICS.filter((t) => !form.blocks.some((b) => b.title === t)).map((t) => (
-                          <button key={t} type="button" className="mk-chip-btn" onClick={() => addBlock(t)}>
-                            + {t}
-                          </button>
-                        ))}
-                        <button type="button" className="mk-chip-btn" onClick={() => addBlock()}>
-                          + 빈 칸
-                        </button>
-                      </div>
-                    )}
-                  </div>
                 )}
 
                 {current.key === 'keep' && (
