@@ -7,7 +7,7 @@ import { db } from '@/lib/db/supabase.js'
 // 기본 목록에 관리자 '금지어 사전'(public.banned_words)을 더해서 씁니다.
 
 // 기본 목록은 bannedWordList.js에 있습니다. (AI 사진 설명 정리도 같은 목록을 씀)
-import { CERT_WORDS, DEFAULT_WORDS, splitSentences, squash } from './bannedWordList.js'
+import { CERT_WORDS, DEFAULT_WORDS, banCheckText, splitSentences, squash } from './bannedWordList.js'
 
 export { CERT_WORDS, DEFAULT_WORDS }
 
@@ -54,7 +54,7 @@ export async function findBannedWords(texts, { certification } = {}) {
   const { dictionary, words } = await bannedList({ certification })
   const found = []
   for (const [field, value] of Object.entries(texts)) {
-    const text = squash([value].flat().join(' '))
+    const text = banCheckText([value].flat().join(' '))
     for (const word of words) {
       if (text.includes(squash(word))) found.push({ field, type: 'banned', text: word })
     }
@@ -79,7 +79,7 @@ export async function dropBannedSentences(texts, { certification, cert = true } 
   for (const [field, value] of Object.entries(texts)) {
     const keep = []
     for (const sentence of splitSentences(value)) {
-      const s = squash(sentence)
+      const s = banCheckText(sentence)
       const hit = words.filter((w) => s.includes(squash(w)))
       if (hit.length) dropped.push({ field, text: sentence.trim(), words: hit })
       else keep.push(sentence)

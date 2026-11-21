@@ -1,5 +1,5 @@
 import { BLOCK_TITLE_MAX, PHOTO_SLOTS } from '@/app/seller/productForm.js'
-import { CERT_WORDS, DEFAULT_WORDS, splitSentences, squash } from '@/lib/catalog/bannedWordList.js'
+import { CERT_WORDS, DEFAULT_WORDS, banCheckText, splitSentences, squash } from '@/lib/catalog/bannedWordList.js'
 
 // POST /api/products/photo-layout 의 요청·응답 계약과 검사·정리 함수입니다.
 // 네트워크·키를 쓰지 않는 순수 함수만 둡니다. (서버 라우트와 테스트가 함께 씀)
@@ -147,7 +147,7 @@ export function dropUnsupportedClaims(text, context = '') {
   // 띄어쓰기를 무시하고 비교합니다. ('유 기 농', '면역 력'도 잡힘)
   const known = squash(context)
   const bad = (sentence) => {
-    const s = squash(sentence)
+    const s = banCheckText(sentence)
     if (HEALTH_WORDS.some((w) => s.includes(w))) return true
     return CLAIM_WORDS.some((w) => s.includes(w) && !known.includes(w))
   }
