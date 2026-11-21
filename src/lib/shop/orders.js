@@ -21,6 +21,7 @@ export const PROVIDER = 'toss'
 const MAX_QTY = 999
 
 const fail = (error, status = 400) => ({ error, status })
+const TOSS_FAILED = '결제 승인을 받지 못했어요. 잠시 뒤 다시 시도하거나 다른 결제 수단을 이용해 주세요.'
 
 const GROUP_SELECT =
   '*, orders(*, order_items(*, products(slug)), shipments(*), refunds(*)), payments(*)'
@@ -302,7 +303,7 @@ export async function confirmOrderPayment(userId, { paymentKey, orderId, amount 
   const same = group.payments.find((p) => p.provider_tx_id === paymentKey)
   if (same) {
     // 같은 결제로 다시 온 경우(새로고침·재시도). 지난번 반영이 중간에 끊겼으면 여기서 이어서 맞춥니다.
-    if (same.status === 'failed') return fail(same.raw?.message ?? '결제를 승인하지 못했어요.', 400)
+    if (same.status === 'failed') return fail(TOSS_FAILED, 400)
     if (same.status === 'ready' && !same.raw?.status) {
       // 승인 결과를 저장하기 전에 끊겼거나 아직 처리 중: 토스에서 승인됐을 때만 이어서 반영합니다.
       const toss = await getPayment(paymentKey).catch(() => null)
@@ -350,9 +351,12 @@ export async function confirmOrderPayment(userId, { paymentKey, orderId, amount 
     }
     if (!toss || !['DONE', 'WAITING_FOR_DEPOSIT'].includes(toss.status)) {
       await restoreItems(items)
-      const message = err instanceof TossError ? err.message : '결제 서버에 연결하지 못했어요.'
-      await markFailed(err.code ?? 'UNKNOWN', message)
-      return { ...fail(message, 400), code: err.code }
+      // 토스 오류 문장에는 서버 IP 같은 내부 정보가 들어 있을 수 있어(예: '요청 IP: …') 손님에게는 일반 문구만 보냅니다.
+      // 자세한 내용은 서버 로그와 payments.raw에만 남깁니다.
+      const detail = err instanceof TossError ? err.message : '결제 서버에 연결하지 못했어요.'
+      console.error('[orders] 토스 결제 승인 실패', group.id, err.code ?? 'UNKNOWN', detail)
+      await markFailed(err.code ?? 'UNKNOWN', detail)
+      return { ...fail(TOSS_FAILED, 400), code: err.code }
     }
   }
 
@@ -465,7 +469,10 @@ export async function cancelMyOrder(userId, groupId, reason) {
   try {
     await cancelTossPayment(group, payment, { reason: why, key: `cancel-${group.id}` })
   } catch (err) {
-    if (err instanceof TossError) return fail(err.message, 400)
+    if (err instanceof TossError) {
+      console.error('[orders] 토스 결제 취소 실패', group.id, err.code, err.message)
+      return fail('결제를 취소하지 못했어요. 잠시 뒤 다시 시도하거나 고객센터로 문의해 주세요.', 400)
+    }
     throw err
   }
   await releaseOrders(group, live.map((o) => o.id))
