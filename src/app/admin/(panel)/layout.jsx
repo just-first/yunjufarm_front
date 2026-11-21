@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { LeafMark } from '@/components/Icons.jsx'
 import { ADMIN_ACCESS_COOKIE, getAdminUser } from '@/lib/admin/session.js'
 import AdminNav from './AdminNav.jsx'
+import AdminBackButton from './AdminBackButton.jsx'
 import AdminLogoutButton from './AdminLogoutButton.jsx'
 
 // /api/auth/admin/login이 심어준 쿠키를 서버에서 검증합니다 — 버튼을 숨기는 게 아니라
@@ -31,7 +32,10 @@ export default async function AdminPanelLayout({ children }) {
           </div>
         </div>
       </aside>
-      <main className="admin-main">{children}</main>
+      <main className="admin-main">
+        <AdminBackButton />
+        {children}
+      </main>
     </div>
   )
 }
