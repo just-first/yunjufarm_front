@@ -3786,3 +3786,27 @@
   display: flex;
   gap: 8px;
 }
+
+/* 모바일 단계별 등록의 미리보기: 누를 수 있는 영역을 점선으로 보여 주고, 누르면 그 작성칸으로 갑니다. (ProductPreview editTargets) */
+.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #notice) {
+  position: relative;
+  cursor: pointer;
+  outline: 2px dashed rgba(140, 198, 63, 0.85);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #notice)::after {
+  content: '✎ 고치기';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1c2b1a;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
+}

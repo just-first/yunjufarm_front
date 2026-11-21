@@ -72,6 +72,20 @@ const FOCUS = {
   check: '#notice',
 }
 
+// 모바일 미리보기에서 누른 영역 → 고칠 단계와 작성칸. 안쪽 영역(요약·태그·사양·상세 이미지)을 먼저 적습니다.
+// field가 없으면 그 단계 맨 위로 갑니다.
+const EDIT_TARGETS = [
+  { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
+  { selector: '.tags', step: 'story', field: '#sw-tags' },
+  { selector: '.detail__specs', step: 'keep' },
+  { selector: '.detail-long', step: 'photo' },
+  { selector: '.gallery', step: 'photo' },
+  { selector: '.detail__info', step: 'basic', field: '#sw-name' },
+  { selector: '#desc', step: 'story', field: '#sw-description' },
+  { selector: '#shipping', step: 'keep' },
+  { selector: '#notice', step: 'check' },
+]
+
 // 미리보기는 데스크톱 상세페이지 폭으로 그린 뒤 패널 폭에 맞춰 줄입니다.
 const PAGE_WIDTH = 1120
 const MAX_TAGS = 5
@@ -226,6 +240,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [saved, setSaved] = useState(null) // 데모: 누른 버튼만 기억합니다 ('draft' | 'publish')
   const [previewing, setPreviewing] = useState(false)
   const closePreview = useCallback(() => setPreviewing(false), [])
+  const [jump, setJump] = useState(null) // 미리보기에서 고르고 온 작성칸 { step, field }
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const panel = useRef(null)
@@ -282,6 +297,24 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     setSaveError('')
     setStep(Math.min(Math.max(i, 0), STEPS.length - 1))
   }
+
+  // 미리보기에서 영역을 누르면: 미리보기를 닫고 그 단계로 가서 작성칸을 보여 줍니다.
+  const editFromPreview = (target) => {
+    setPreviewing(false)
+    go(STEP_OF[target.step])
+    setJump({ ...target, at: Date.now() })
+  }
+
+  useEffect(() => {
+    if (!jump) return
+    const field = jump.field && document.querySelector(jump.field)
+    const el = field?.closest('.mk-field') ?? field ?? document.querySelector('.sw-ask')
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: field ? 'center' : 'start' })
+    el.classList.add('sw-jump')
+    const timer = setTimeout(() => el.classList.remove('sw-jump'), 1800)
+    return () => clearTimeout(timer)
+  }, [jump])
 
   const payload = (extra = {}) => ({
     ...form,
@@ -1181,7 +1214,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         미리보기
       </button>
 
-      {previewing && <ProductPreview page={page} onClose={closePreview} />}
+      {previewing && <ProductPreview page={page} onClose={closePreview} editTargets={EDIT_TARGETS} onEdit={editFromPreview} />}
     </div>
   )
 }

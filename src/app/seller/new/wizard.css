@@ -579,3 +579,15 @@
 .sw-recipe__pick {
   align-self: flex-start;
 }
+
+/* 미리보기에서 눌러 온 작성칸을 잠깐 강조합니다. */
+.sw-jump {
+  scroll-margin-top: 24px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(140, 198, 63, 0.55);
+  transition: box-shadow 0.3s;
+}
+
+.sw-ask {
+  scroll-margin-top: 16px;
+}
