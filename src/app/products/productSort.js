@@ -2,6 +2,9 @@
 // 값이 같으면 원래 순서(최근에 올린 것이 앞)를 지킵니다. 품절 상품은 어느 정렬이든 맨 뒤로 보냅니다.
 
 const stat = (p, key) => p.stats?.[key] ?? 0
+// 가격을 모르는 상품은 가격순에서 0원으로 앞에 오지 않게 뒤로 보냅니다.
+const noPrice = (p) => typeof p.price !== 'number' || !Number.isFinite(p.price)
+const byPrice = (dir) => (a, b) => noPrice(a) - noPrice(b) || (noPrice(a) ? 0 : dir * (a.price - b.price))
 
 export const SORTS = [
   { id: 'new', label: '최신순', by: null },
@@ -14,8 +17,8 @@ export const SORTS = [
     by: (a, b) => (stat(b, 'reviews') > 0) - (stat(a, 'reviews') > 0) || stat(b, 'rating') - stat(a, 'rating') || stat(b, 'reviews') - stat(a, 'reviews'),
   },
   { id: 'repurchase', label: '재구매 많은 순', by: (a, b) => stat(b, 'repurchase') - stat(a, 'repurchase') },
-  { id: 'price-low', label: '낮은 가격 순', by: (a, b) => (a.price ?? 0) - (b.price ?? 0) },
-  { id: 'price-high', label: '높은 가격 순', by: (a, b) => (b.price ?? 0) - (a.price ?? 0) },
+  { id: 'price-low', label: '낮은 가격 순', by: byPrice(1) },
+  { id: 'price-high', label: '높은 가격 순', by: byPrice(-1) },
 ]
 
 export const DEFAULT_SORT = 'new'

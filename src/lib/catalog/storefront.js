@@ -2,6 +2,7 @@ import 'server-only'
 import { farmerNo, farmerUuid } from '@/lib/db/ids.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { toProduct } from './productPage.js'
+import { averageRating } from './rating.js'
 import { listSellerProducts } from './sellerProducts.js'
 
 // 손님 화면(메인·상품 목록·검색·농가 상점)이 쓰는 상품·농가 목록입니다. 모두 DB 값만 씁니다.
@@ -119,7 +120,7 @@ async function productStats(productIds) {
     out.set(id, {
       sold: s.sold,
       reviews: s.reviews,
-      rating: s.reviews ? Math.round((s.ratingSum / s.reviews) * 10) / 10 : 0,
+      rating: averageRating(s.ratingSum, s.reviews),
       repurchase: [...s.buyers.values()].filter((orders) => orders.size >= 2).length,
     })
   }

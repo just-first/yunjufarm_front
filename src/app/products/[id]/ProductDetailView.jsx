@@ -10,6 +10,7 @@ import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
 import ProductCard from '@/components/ProductCard.jsx'
 import { openChat } from '@/components/chat.js'
+import { averageRating } from '@/lib/catalog/rating.js'
 import FarmerStory from './FarmerStory.jsx'
 import ShippingSchedule from './ShippingSchedule.jsx'
 import ProductNotice from './ProductNotice.jsx'
@@ -47,6 +48,7 @@ export default function ProductDetailView({
   seller,
   market,
   reviews = [],
+  reviewStats = null,
   related = [],
   shipping,
   preview = false,
@@ -195,7 +197,9 @@ export default function ProductDetailView({
         )
       : null
 
-  const average = reviews.length ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1) : null
+  // 후기 수·평균은 전체 공개 후기 기준(reviewStats, 상품 카드와 같은 값). 미리보기처럼 없으면 받은 후기로 셉니다.
+  const reviewCount = reviewStats?.count ?? reviews.length
+  const average = (reviewStats?.rating ?? averageRating(reviews.reduce((sum, r) => sum + r.rating, 0), reviews.length)).toFixed(1)
 
   const page = (
     <>
@@ -533,7 +537,7 @@ export default function ProductDetailView({
         {/* ---------- 구매 후기 (reviews 테이블) ---------- */}
         <section id="review" className="detail-sec">
           <h2 className="detail-sec__title">
-            구매 후기 <small>{reviews.length}</small>
+            구매 후기 <small>{reviewCount}</small>
           </h2>
           {reviews.length === 0 ? (
             <p className="detail-sec__muted">아직 구매 후기가 없어요. 구매하신 분이 구매 후기를 남기면 여기에 보여요.</p>
