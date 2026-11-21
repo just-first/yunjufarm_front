@@ -6,11 +6,13 @@ import { usePathname } from 'next/navigation'
 import ChatPanel from './ChatPanel.jsx'
 import { FontSizeFab } from './FontSizeFab.jsx'
 import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
-import { OPEN_CHAT_EVENT } from './chat.js'
+import { OPEN_CHAT_EVENT, isSellerPath } from './chat.js'
 
 export default function FloatingButtons() {
   const pathname = usePathname()
   const [chatOpen, setChatOpen] = useState(false)
+  // 열면서 시작할 일 { type: 'recommend', at }. at이 바뀌면 열려 있던 창에서도 다시 시작합니다.
+  const [chatStart, setChatStart] = useState(null)
   const [lastPath, setLastPath] = useState(pathname)
 
   // 페이지를 옮기면 창을 닫습니다. 열어둔 채로 따라다니면 화면을 가립니다.
@@ -32,14 +34,20 @@ export default function FloatingButtons() {
   }, [chatOpen])
 
   useEffect(() => {
-    const onOpen = () => setChatOpen(true)
+    const onOpen = (e) => {
+      if (e.detail?.start) setChatStart({ type: e.detail.start, at: Date.now() })
+      setChatOpen(true)
+    }
     window.addEventListener(OPEN_CHAT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
   }, [])
 
+  // 판매자 센터에는 손님용 상담 버튼을 띄우지 않습니다. 모바일에서 입력칸·고정 바를 가립니다.
+  if (isSellerPath(pathname)) return null
+
   return (
     <>
-      {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
+      {chatOpen && <ChatPanel start={chatStart} onClose={() => setChatOpen(false)} />}
 
       <div className={`floating ${chatOpen ? 'is-chat-open' : ''}`}>
         {/* 페이지를 옮기면 펼친 글자 크기 창도 닫히도록 key로 새로 그립니다. */}

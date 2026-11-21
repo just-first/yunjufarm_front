@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { searchProducts } from '@/data/search.js'
+import { PRODUCE_KINDS, inCategory } from '@/data/marketItems.js'
 import ProductCard from '@/components/ProductCard.jsx'
 
 // 상품 목록의 종류 필터와 검색. 상품은 page.jsx가 DB에서 읽어 넘깁니다(storefront.listStoreProducts).
 const FILTERS = [
   { id: 'all', label: '전체' },
   { id: 'produce', label: '농산물' },
+  ...PRODUCE_KINDS.map(({ id, label }) => ({ id, label })),
   { id: 'set', label: '선물세트' },
   { id: 'base', label: '가공식품' },
 ]
@@ -19,7 +21,7 @@ const SUGGESTIONS = ['성환 배', '고구마', '깻잎', '농축액']
 export default function ProductFilter({ query = '', products, initialFilter = 'all' }) {
   const [filter, setFilter] = useState(FILTERS.some((f) => f.id === initialFilter) ? initialFilter : 'all')
   const found = searchProducts(query, products)
-  const list = filter === 'all' ? found : found.filter((p) => p.category === filter)
+  const list = filter === 'all' ? found : found.filter((p) => inCategory(p, filter))
 
   return (
     <>

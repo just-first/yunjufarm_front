@@ -30,6 +30,12 @@ const known = (value) => has(value) && value !== '확인 중'
 const TALL_RATIO = 2
 
 // 농가 이야기는 이름·지역 말고 보여 줄 값이 있을 때만 엽니다.
+// 도정일 'YYYY-MM-DD' → '11/15 도정'. '주문받고 도정'처럼 날짜가 아니면 그대로 둡니다.
+const milledLabel = (value) => {
+  if (!value) return null
+  const m = String(value).match(/^\d{4}-(\d{2})-(\d{2})$/)
+  return m ? `${Number(m[1])}/${Number(m[2])} 도정` : value
+}
 const hasStory = (farmer) => Boolean(farmer && (farmer.image || farmer.quote || farmer.story?.length || farmer.years))
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -95,7 +101,8 @@ export default function ProductDetailView({
         has(detail.dishes) ||
         has(product.storage) ||
         has(product.sellerNote) ||
-        has(product.detailImage),
+        has(product.detailImage) ||
+        has(detail.blocks),
     },
     { id: 'farm', label: '농가 이야기', show: hasStory(farmer) },
     { id: 'shipping', label: '배송·소비기한', show: true },
@@ -152,10 +159,24 @@ export default function ProductDetailView({
     { label: '보관법', value: storage },
     { label: '재배 방식', value: detail.cultivation },
     { label: '등급', value: detail.grade },
+    { label: '품종', value: detail.variety },
+    { label: '생산연도', value: detail.productionYear && !base ? `${detail.productionYear}년산` : null },
+    { label: '도정일', value: detail.milledOn },
+    { label: '당도', value: detail.brix ? `${detail.brix}°Bx (생산자 측정)` : null },
     { label: '인증', value: detail.certification },
     // 가공식품은 제조원(고시의 생산자), 농산물은 농가 이름. 농가 한마디는 '농가 이야기'에 있습니다.
     base ? { label: '제조원', value: detail.producer } : { label: '생산자', value: farmer?.name ?? product.maker },
   ].filter((s) => known(s.value))
+
+  // 가격 위 한 줄 배지: 곡류는 '2026년산 · 11/15 도정 · 삼광', 과일은 '신고 · 당도 13브릭스'
+  const badges = base
+    ? []
+    : [
+        detail.productionYear && `${detail.productionYear}년산`,
+        milledLabel(detail.milledOn),
+        detail.variety,
+        detail.brix && `당도 ${detail.brix}브릭스`,
+      ].filter(Boolean)
 
   // 가공식품은 산지 대신 식품 유형(음료베이스 등)을 제목 위에 둡니다. 원산지는 아래 요약 표에 있습니다.
   const eyebrow = base ? detail.foodType : product.origin
@@ -230,6 +251,14 @@ export default function ProductDetailView({
                 <ul className="tags">
                   {product.tags.map((t) => (
                     <li key={t}>#{t}</li>
+                  ))}
+                </ul>
+              )}
+
+              {badges.length > 0 && (
+                <ul className="detail__badges">
+                  {badges.map((b) => (
+                    <li key={b}>{b}</li>
                   ))}
                 </ul>
               )}
@@ -394,6 +423,21 @@ export default function ProductDetailView({
                   <p key={p} className="detail-sec__lead">
                     {p}
                   </p>
+                ))}
+              </div>
+            )}
+
+            {/* 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓이고, 좁은 화면에서는 위아래로 쌓입니다. */}
+            {has(detail.blocks) && (
+              <div className="detail-blocks">
+                {detail.blocks.map((b, i) => (
+                  <figure key={i} className={`detail-block${b.image ? '' : ' detail-block--text'}`}>
+                    {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
+                    <figcaption>
+                      {b.title && <h3>{b.title}</h3>}
+                      {b.text && <p>{b.text}</p>}
+                    </figcaption>
+                  </figure>
                 ))}
               </div>
             )}

@@ -10,6 +10,7 @@ import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import LabelScanner from '../LabelScanner.jsx'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
+import VoiceButton from '../VoiceButton.jsx'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -26,19 +27,31 @@ import {
   withDish,
 } from '../recipeForm.js'
 import {
+  BLOCK_TEXT_MAX,
+  BLOCK_TITLE_MAX,
+  BLOCK_TOPICS,
+  BRIX_MAX,
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
+  MAX_BLOCKS,
+  MILLED_ON_ORDER,
   PHOTO_SLOTS,
+  PRODUCE_KINDS,
   baseOfUnit,
   detailFields,
+  emptyBlock,
   emptyOption,
   emptyValues,
+  isRice,
   legalFields,
+  missingKindFields,
   missingLegal,
   optionsValid,
   parseLabel,
+  photoSlotsFor,
   tagsFor,
   unitBases,
+  yearChoices,
 } from '../productForm.js'
 
 // 단계별 상품 등록·고치기(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
@@ -71,6 +84,22 @@ const FOCUS = {
   keep: '#shipping',
   check: '#notice',
 }
+
+// 모바일 미리보기에서 누른 영역 → 고칠 단계와 작성칸. 안쪽 영역(요약·태그·사양·상세 이미지)을 먼저 적습니다.
+// field가 없으면 그 단계 맨 위로 갑니다.
+const EDIT_TARGETS = [
+  { selector: '.detail-blocks', step: 'story', field: '#sw-blocks' },
+  { selector: '.detail__badges', step: 'keep', field: '#sw-kind-fields' },
+  { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
+  { selector: '.tags', step: 'story', field: '#sw-tags' },
+  { selector: '.detail__specs', step: 'keep' },
+  { selector: '.detail-long', step: 'photo' },
+  { selector: '.gallery', step: 'photo' },
+  { selector: '.detail__info', step: 'basic', field: '#sw-name' },
+  { selector: '#desc', step: 'story', field: '#sw-description' },
+  { selector: '#shipping', step: 'keep' },
+  { selector: '#notice', step: 'check' },
+]
 
 // 미리보기는 데스크톱 상세페이지 폭으로 그린 뒤 패널 폭에 맞춰 줄입니다.
 const PAGE_WIDTH = 1120
@@ -164,6 +193,13 @@ function LegalField({ field: f, value, onChange }) {
   )
 }
 
+const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
 function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
   return (
     <div className={`mk-photo${detail ? ' mk-photo--detail' : ''}`}>
@@ -219,6 +255,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [saved, setSaved] = useState(null) // 데모: 누른 버튼만 기억합니다 ('draft' | 'publish')
   const [previewing, setPreviewing] = useState(false)
   const closePreview = useCallback(() => setPreviewing(false), [])
+  const [jump, setJump] = useState(null) // 미리보기에서 고르고 온 작성칸 { step, field }
   const photoInput = useRef(null)
   const photoSlot = useRef(null)
   const panel = useRef(null)
@@ -231,8 +268,26 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     const options = allowed.includes(baseOfUnit(form.options[0]?.unit))
       ? form.options
       : form.options.map((o) => ({ ...o, unit: emptyOption('weight').unit }))
-    setForm({ ...form, category, options })
+    setForm({ ...form, category, options, kind: category === 'produce' ? form.kind : '' })
   }
+  // 말로 적은 문장을 칸 끝에 붙입니다.
+  const appendText = (key, max) => (text) =>
+    setForm((prev) => ({ ...prev, [key]: [prev[key].trim(), text].filter(Boolean).join(' ').slice(0, max) }))
+  // ── 사진·글 블록 ──
+  const setBlock = (i, patch) => setForm((prev) => ({ ...prev, blocks: prev.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) }))
+  const addBlock = (title = '') => setForm((prev) => ({ ...prev, blocks: [...prev.blocks, emptyBlock(title)].slice(0, MAX_BLOCKS) }))
+  const removeBlock = (i) => {
+    if (demo && form.blocks[i]?.image) URL.revokeObjectURL(form.blocks[i].image)
+    setForm((prev) => ({ ...prev, blocks: prev.blocks.filter((_, j) => j !== i) }))
+  }
+  const moveBlock = (i, d) =>
+    setForm((prev) => {
+      const blocks = [...prev.blocks]
+      const j = i + d
+      if (j < 0 || j >= blocks.length) return prev
+      ;[blocks[i], blocks[j]] = [blocks[j], blocks[i]]
+      return { ...prev, blocks }
+    })
   const setLegalValue = (key) => (value) => setLegal({ ...legal, [key]: value })
   // 가공식품 표시사항 사진에서 읽은 값을 넣습니다. 이름·무게는 2단계 칸, 나머지는 법정 항목 칸입니다.
   const applyScan = (fields) => {
@@ -261,13 +316,18 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const inherited = inheritedValues(profile, farmer)
   const optionsOk = optionsValid(form.options)
   const hasPhoto = PHOTO_SLOTS.some((p) => photos[p.slot])
+  const produce = form.category === 'produce'
+  const grain = produce && form.kind === 'grain'
+  const slots = photoSlotsFor(produce ? form.kind : '')
 
   // 빠진 필수 항목은 다음 단계로 넘어가는 걸 막지 않고, 최종 확인에서 모아 보여 줍니다.
   const missing = [
     !hasPhoto && { label: '상품 사진 1장', step: 'photo' },
     !form.name.trim() && { label: '상품 이름', step: 'basic' },
     !optionsOk && { label: '판매 단위의 양·가격', step: 'basic' },
+    produce && !form.kind && { label: '농산물 종류 (과일·채소·곡류)', step: 'photo' },
     ...missingLegal(form.category, legal).map((label) => ({ label, step: label === keepField?.label ? 'keep' : 'check' })),
+    ...missingKindFields(form).map((label) => ({ label, step: 'keep' })),
   ].filter(Boolean)
 
   const go = (i) => {
@@ -275,6 +335,24 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     setSaveError('')
     setStep(Math.min(Math.max(i, 0), STEPS.length - 1))
   }
+
+  // 미리보기에서 영역을 누르면: 미리보기를 닫고 그 단계로 가서 작성칸을 보여 줍니다.
+  const editFromPreview = (target) => {
+    setPreviewing(false)
+    go(STEP_OF[target.step])
+    setJump({ ...target, at: Date.now() })
+  }
+
+  useEffect(() => {
+    if (!jump) return
+    const field = jump.field && document.querySelector(jump.field)
+    const el = field?.closest('.mk-field') ?? field ?? document.querySelector('.sw-ask')
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: field ? 'center' : 'start' })
+    el.classList.add('sw-jump')
+    const timer = setTimeout(() => el.classList.remove('sw-jump'), 1800)
+    return () => clearTimeout(timer)
+  }, [jump])
 
   const payload = (extra = {}) => ({
     ...form,
@@ -296,11 +374,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     e.target.value = ''
     const slot = photoSlot.current
     if (!file || !slot) return
+    // 블록 사진은 'block:0'처럼 오고, 상품 사진과 같은 곳에 올린 뒤 블록에 주소만 둡니다.
+    const block = slot.startsWith('block:') ? Number(slot.slice(6)) : null
+    const put = (url) => (block === null ? setPhotos((p) => ({ ...p, [slot]: url })) : setBlock(block, { image: url }))
     if (demo) {
-      setPhotos((p) => {
-        if (p[slot]) URL.revokeObjectURL(p[slot])
-        return { ...p, [slot]: URL.createObjectURL(file) }
-      })
+      const old = block === null ? photos[slot] : form.blocks[block]?.image
+      if (old) URL.revokeObjectURL(old)
+      put(URL.createObjectURL(file))
       return
     }
     setPhotoError(null)
@@ -313,7 +393,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
       const res = await fetch('/api/products/images', { method: 'POST', body })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setPhotos((p) => ({ ...p, [slot]: data.url }))
+      put(data.url)
     } catch (err) {
       setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
     } finally {
@@ -471,7 +551,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     setCopyMeta({ ...(copyMeta ?? { warnings: [] }), edited: true })
   }
   const setCopyValue = (key) => (e) => editCopy({ [key]: e.target.value })
-  const tagOptions = tagsFor(form.category, { produce: copy?.produce_item, name: form.name })
+  const tagOptions = tagsFor(form.category, { produce: copy?.produce_item, name: form.name, kind: form.kind })
   const shownTags = (copy?.tags ?? []).filter((t) => tagOptions.includes(t))
   const toggleTag = (tag) =>
     editCopy({ tags: shownTags.includes(tag) ? shownTags.filter((t) => t !== tag) : [...shownTags, tag].slice(0, MAX_TAGS) })
@@ -689,6 +769,24 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       </div>
                       <span className="mk-field__hint">{CATEGORIES.find((c) => c.value === form.category)?.hint}</span>
                     </div>
+                    {produce && (
+                      <div className="mk-field">
+                        <span className="mk-field__label" id="sw-kind">
+                          어떤 농산물인가요? <span className="mk-req">*</span>
+                        </span>
+                        <div className="mk-choices" role="group" aria-labelledby="sw-kind">
+                          {PRODUCE_KINDS.map((k) => (
+                            <button key={k.value} type="button" className="mk-choice" aria-pressed={form.kind === k.value} onClick={() => setForm({ ...form, kind: k.value })}>
+                              {k.label}
+                            </button>
+                          ))}
+                        </div>
+                        <span className="mk-field__hint">
+                          {PRODUCE_KINDS.find((k) => k.value === form.kind)?.hint ?? '손님이 과일·채소·곡류로 골라 볼 때 써요.'}
+                          {grain && ' 곡류는 생산연도와 도정일(쌀)을 4단계에서 물어요.'}
+                        </span>
+                      </div>
+                    )}
                     {/* 가공식품만 포장에 표시사항 표가 있습니다. */}
                     {form.category === 'base' && !demo && (
                       <LabelScanner onRead={applyScan} desc="포장 뒷면의 표시사항 표를 찍으면 상품 이름·내용량과 법정 표시 항목을 채워 드려요. 채운 값은 다음 단계에서 확인해 주세요." />
@@ -698,8 +796,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       <span className="mk-field__label">
                         상품 사진 <span className="mk-req">*</span>
                       </span>
-                      <div className="mk-photos">
-                        {PHOTO_SLOTS.map((p) => (
+                      <div className="mk-photos mk-photos--grid">
+                        {slots.map((p) => (
                           <PhotoSlot
                             key={p.slot}
                             slot={p.slot}
@@ -743,6 +841,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     </div>
                     <OptionsEditor
                       category={form.category}
+                      kind={produce ? form.kind : ''}
                       options={form.options}
                       onChange={(options) => setForm({ ...form, options })}
                       tried={false}
@@ -756,6 +855,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                   <>
                     <div className="mk-field">
                       <label htmlFor="sw-note">상품 특징 · 손님께 알려줄 점</label>
+                      <VoiceButton onText={appendText('seller_note', 800)} label="말로 적기 (마이크)" />
                       <textarea
                         id="sw-note"
                         rows={4}
@@ -1013,8 +1113,136 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                   </>
                 )}
 
+                {current.key === 'story' && (
+                  <div className="sw-blocks" id="sw-blocks">
+                    <span className="mk-field__label">사진과 글로 더 보여 주기 (선택)</span>
+                    <span className="mk-field__hint">
+                      사진 한 장에 짧은 글을 붙여요. 상품 설명 아래에 사진과 글이 번갈아 보여요. {MAX_BLOCKS}개까지 넣을 수 있어요.
+                    </span>
+                    {form.blocks.map((b, i) => (
+                      <div className="sw-block" key={i}>
+                        <PhotoSlot
+                          slot={`block:${i}`}
+                          label={`${i + 1}번 사진`}
+                          url={b.image}
+                          uploading={uploading[`block:${i}`]}
+                          onPick={pickPhoto}
+                          onRemove={() => setBlock(i, { image: '' })}
+                        />
+                        <div className="sw-block__text">
+                          <input
+                            aria-label={`${i + 1}번 제목`}
+                            maxLength={BLOCK_TITLE_MAX}
+                            value={b.title}
+                            onChange={(e) => setBlock(i, { title: e.target.value })}
+                            placeholder="제목 (선택) 예) 이렇게 키웠어요"
+                          />
+                          <textarea
+                            aria-label={`${i + 1}번 글`}
+                            rows={3}
+                            maxLength={BLOCK_TEXT_MAX}
+                            value={b.text}
+                            onChange={(e) => setBlock(i, { text: e.target.value })}
+                            placeholder="예) 해마다 볏짚을 논에 돌려 흙을 살려요."
+                          />
+                          <div className="sw-block__actions">
+                            <VoiceButton onText={(t) => setBlock(i, { text: [b.text.trim(), t].filter(Boolean).join(' ').slice(0, BLOCK_TEXT_MAX) })} />
+                            <button type="button" className="mk-link-btn" disabled={i === 0} onClick={() => moveBlock(i, -1)}>
+                              위로
+                            </button>
+                            <button type="button" className="mk-link-btn" disabled={i === form.blocks.length - 1} onClick={() => moveBlock(i, 1)}>
+                              아래로
+                            </button>
+                            <button type="button" className="mk-link-btn sw-recipe__remove" onClick={() => removeBlock(i)}>
+                              빼기
+                            </button>
+                          </div>
+                          {photoError?.slot === `block:${i}` && <span className="mk-field__error">{photoError.message}</span>}
+                        </div>
+                      </div>
+                    ))}
+                    {form.blocks.length < MAX_BLOCKS && (
+                      <div className="mk-choices">
+                        {BLOCK_TOPICS.filter((t) => !form.blocks.some((b) => b.title === t)).map((t) => (
+                          <button key={t} type="button" className="mk-chip-btn" onClick={() => addBlock(t)}>
+                            + {t}
+                          </button>
+                        ))}
+                        <button type="button" className="mk-chip-btn" onClick={() => addBlock()}>
+                          + 빈 칸
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {current.key === 'keep' && (
                   <>
+                    {produce && form.kind && (
+                      <div className="sw-kind-fields" id="sw-kind-fields">
+                        {grain && (
+                          <>
+                            <ChoiceInput
+                              id="sw-year"
+                              label="생산연도 *"
+                              choices={yearChoices()}
+                              suffix="년"
+                              numeric
+                              value={form.production_year}
+                              onChange={(v) => setForm({ ...form, production_year: v.slice(0, 4) })}
+                              placeholder="직접 적기 예) 2025"
+                              hint="곡류는 언제 거둔 것인지 꼭 알려야 해요."
+                            />
+                            <div className="mk-field">
+                              <label htmlFor="sw-milled">
+                                도정일 {isRice(form.name) && <span className="mk-req">*</span>}
+                              </label>
+                              <div className="mk-choices">
+                                <button
+                                  type="button"
+                                  className="mk-choice"
+                                  aria-pressed={form.milled_on === MILLED_ON_ORDER}
+                                  onClick={() => setForm({ ...form, milled_on: form.milled_on === MILLED_ON_ORDER ? '' : MILLED_ON_ORDER })}
+                                >
+                                  {MILLED_ON_ORDER}해요
+                                </button>
+                              </div>
+                              <input
+                                id="sw-milled"
+                                type="date"
+                                value={/^\d{4}-\d{2}-\d{2}$/.test(form.milled_on) ? form.milled_on : ''}
+                                onChange={(e) => setForm({ ...form, milled_on: e.target.value })}
+                              />
+                              <span className="mk-field__hint">쌀·현미는 도정한 날을 알려야 해요. 주문마다 도정하면 위 버튼을 눌러 주세요.</span>
+                            </div>
+                          </>
+                        )}
+                        <div className="mk-field">
+                          <label htmlFor="sw-variety">품종 (선택)</label>
+                          <input
+                            id="sw-variety"
+                            maxLength={30}
+                            value={form.variety}
+                            onChange={set('variety')}
+                            placeholder={grain ? '예) 삼광, 추청' : form.kind === 'fruit' ? '예) 신고, 부사' : '예) 청양'}
+                          />
+                        </div>
+                        {form.kind === 'fruit' && (
+                          <div className="mk-field">
+                            <label htmlFor="sw-brix">당도 (선택)</label>
+                            <input
+                              id="sw-brix"
+                              inputMode="decimal"
+                              maxLength={4}
+                              value={form.brix}
+                              onChange={(e) => setForm({ ...form, brix: e.target.value.replace(/[^0-9.]/g, '') })}
+                              placeholder="예) 13"
+                            />
+                            <span className="mk-field__hint">당도계로 잰 브릭스(°Bx) 숫자예요. {BRIX_MAX} 이하로 적어 주세요. 재지 않았으면 비워 두세요.</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {keepField && <LegalField field={keepField} value={legal[keepField.key]} onChange={setLegalValue(keepField.key)} />}
                     <div className="mk-field">
                       <label htmlFor="sw-storage-tip">보관 팁 (선택)</label>
@@ -1168,11 +1396,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         </div>
       </div>
 
+      {/* 모바일에서만 보이는 플로팅 버튼. 작성 중 언제든 눌러 손님 화면을 봅니다. (넓은 화면은 오른쪽에 미리보기가 늘 떠 있음) */}
       <button type="button" className="sw-mobile-preview" onClick={() => setPreviewing(true)} disabled={!page}>
+        <EyeIcon />
         미리보기
       </button>
 
-      {previewing && <ProductPreview page={page} onClose={closePreview} />}
+      {previewing && <ProductPreview page={page} onClose={closePreview} editTargets={EDIT_TARGETS} onEdit={editFromPreview} />}
     </div>
   )
 }

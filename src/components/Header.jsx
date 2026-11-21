@@ -8,6 +8,7 @@ import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
 import SearchBox from './SearchBox.jsx'
 import { UserIcon } from './Icons.jsx'
+import { isSellerPath, openChat } from './chat.js'
 
 // 상단바: 안내 띠(로그인·고객센터) / 로고·검색·아이콘 / 분류 메뉴 세 줄.
 // 스크롤하면 위 두 줄은 올라가고 분류 메뉴 줄만 화면 위에 붙어 있습니다. (globals.css .header)
@@ -18,7 +19,12 @@ const PRODUCT_MENU = [
     title: '농산물',
     links: [
       { href: '/products?category=produce', label: '농산물 전체' },
+      { href: '/products?category=fruit', label: '과일' },
+      { href: '/products?category=veg', label: '채소' },
+      { href: '/products?category=grain', label: '곡류' },
       { href: '/#season', label: '이달의 제철상품' },
+      // 링크가 아니라 상추봇을 열고 맞춤 추천 질문을 바로 시작합니다.
+      { chat: 'recommend', label: '맞춤 추천 받기' },
     ],
   },
   {
@@ -144,7 +150,7 @@ export default function Header() {
   }
 
   return (
-    <header className="header">
+    <header className={`header ${isSellerPath(pathname) ? 'header--seller' : ''}`}>
       <div className="header__top">
         <div className="header__wrap">
           <p>천안 농가가 직접 보내는 로컬푸드</p>
@@ -262,11 +268,25 @@ export default function Header() {
           {PRODUCT_MENU.map((col, i) => (
             <li key={col.title} className="mega__col" style={{ '--i': i }}>
               <p className="mega__title">{col.title}</p>
-              {col.links.map((l) => (
-                <Link key={l.href} href={l.href} className="mega__link" onClick={productMenu.close}>
-                  {l.label}
-                </Link>
-              ))}
+              {col.links.map((l) =>
+                l.chat ? (
+                  <button
+                    key={l.chat}
+                    type="button"
+                    className="mega__link mega__link--chat"
+                    onClick={() => {
+                      productMenu.close()
+                      openChat(l.chat)
+                    }}
+                  >
+                    {l.label}
+                  </button>
+                ) : (
+                  <Link key={l.href} href={l.href} className="mega__link" onClick={productMenu.close}>
+                    {l.label}
+                  </Link>
+                ),
+              )}
             </li>
           ))}
         </ul>

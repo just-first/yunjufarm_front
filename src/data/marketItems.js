@@ -86,3 +86,24 @@ export const MARKET_ITEMS = [
 
 // 위 원물이 들어 있는 KAMIS 부류. 100 식량작물 · 200 채소류 · 300 특용작물 · 400 과일류
 export const KAMIS_CATEGORIES = ['100', '200', '300', '400']
+
+// 손님 화면의 큰 종류: 메인 '종류별로 둘러보기'와 상품 목록 필터가 씁니다.
+// 원물(produce_item)의 group으로 나눕니다. 버섯은 채소, 견과·깨는 곡류로 봅니다.
+export const PRODUCE_KINDS = [
+  { id: 'fruit', label: '과일', groups: ['과일'] },
+  { id: 'veg', label: '채소', groups: ['채소', '버섯'] },
+  { id: 'grain', label: '곡류', groups: ['쌀·잡곡', '견과·깨'] },
+]
+
+/** 원물 이름 → 'fruit' | 'veg' | 'grain'. 목록에 없는 원물이면 null (농산물 전체에만 보입니다). */
+export function produceKind(produceItem) {
+  const group = MARKET_ITEMS.find((i) => i.produce === produceItem)?.group
+  return PRODUCE_KINDS.find((k) => k.groups.includes(group))?.id ?? null
+}
+
+/** 상품이 ?category= 값에 들어가는지. produce·set·base는 상품 분류, fruit·veg·grain은 농산물의 원물 종류입니다. */
+export function inCategory(product, id) {
+  // 생산자가 등록할 때 고른 종류(product.kind)가 먼저, 없으면 원물로 짐작합니다.
+  if (PRODUCE_KINDS.some((k) => k.id === id)) return product.category === 'produce' && (product.kind || produceKind(product.produceItem)) === id
+  return product.category === id
+}

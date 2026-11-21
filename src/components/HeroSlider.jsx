@@ -163,7 +163,7 @@ function Slide({ slide, active, playing, onDuration }) {
     )
   }
 
-  // 오늘의 추천 상품·레시피 장: 왼쪽 글, 오른쪽 상품 사진(잘리지 않게 전체, 남는 칸은 같은 사진을 흐리게)
+  // 오늘의 추천 상품·레시피 장: 사진을 틀 전체에 깔고 왼쪽(휴대폰은 아래)에 글
   const { product } = slide
   const pick = slide.kind === 'pick'
   const photo = slide.photo ?? product.image
