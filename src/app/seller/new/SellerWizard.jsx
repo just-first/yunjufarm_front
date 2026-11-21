@@ -11,6 +11,7 @@ import LabelScanner from '../LabelScanner.jsx'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
+import VoiceFill from './VoiceFill.jsx'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -46,6 +47,7 @@ import {
   legalFields,
   missingKindFields,
   missingLegal,
+  optionLabel,
   optionsValid,
   parseLabel,
   photoSlotsFor,
@@ -75,6 +77,26 @@ const STEPS = [
   { key: 'check', label: '최종 확인', title: '마지막으로 확인해 주세요', desc: '법으로 꼭 알려야 하는 항목과 빠진 곳을 확인해요.' },
 ]
 const STEP_OF = Object.fromEntries(STEPS.map((s, i) => [s.key, i]))
+
+// '말로 한 번에 채우기'로 채운 칸 → 확인 목록에 보일 이름, 고치러 갈 단계·작성칸
+const VOICE_FIELDS = {
+  category: { label: '상품 종류', step: 'photo', field: '#sw-category', show: (v) => CATEGORIES.find((c) => c.value === v)?.label },
+  kind: { label: '농산물 종류', step: 'photo', field: '#sw-kind', show: (v) => PRODUCE_KINDS.find((k) => k.value === v)?.label },
+  name: { label: '상품 이름', step: 'basic', field: '#sw-name' },
+  variety: { label: '품종', step: 'keep', field: '#sw-variety' },
+  brix: { label: '당도', step: 'keep', field: '#sw-brix', show: (v) => `${v}브릭스` },
+  production_year: { label: '생산연도', step: 'keep', field: '#sw-year', show: (v) => `${v}년산` },
+  harvest_note: { label: '수확·선별 방식', step: 'story', field: '#sw-harvest' },
+  seller_note: { label: '상품 특징', step: 'story', field: '#sw-note', show: (v) => (v.length > 40 ? `${v.slice(0, 40)}…` : v) },
+}
+// 법으로 알려야 하는 항목은 들은 값을 바로 넣지 않고 생산자가 '맞아요'를 눌러야 넣습니다.
+const VOICE_LEGAL = {
+  storage_type: { label: '보관 방법', show: (v) => v },
+  milled_on: { label: '도정일', show: (v) => v },
+}
+// 무게·가격이 말로 채운 그대로인지 비교할 때 씁니다.
+const optionKey = (options) => JSON.stringify(options.map((o) => [String(o.amount), o.unit, String(o.price).replace(/[^0-9]/g, '')]))
+const wonText = (price) => `${Number(String(price).replace(/[^0-9]/g, '') || 0).toLocaleString('ko-KR')}원`
 
 // 미리보기에서 단계마다 보여 줄 곳. 처음 보이는 영역으로 스크롤합니다.
 const FOCUS = {
@@ -234,6 +256,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const [photos, setPhotos] = useState(initial?.photos ?? {})
   const [uploading, setUploading] = useState({})
   const [photoError, setPhotoError] = useState(null) // { slot, message }
+  // 말로 채운 결과 { values: 채운 칸의 값, options: 채운 무게·가격(optionKey) | null, checked: 무게·가격 확인, suggest: 법정 항목 제안 }
+  const [voice, setVoice] = useState(null)
   // AI가 채운 소개 문구. meta: { sourceHash, generatedAt, warnings, edited }
   const [copy, setCopy] = useState(initial?.copy ?? null)
   const [copyMeta, setCopyMeta] = useState(initial?.copyMeta ?? null)
@@ -308,6 +332,48 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   }
   const setDetail = (key) => (value) => setDetails({ ...details, [key]: value })
 
+  // ── 말로 한 번에 채우기 ──
+  // 들은 칸만 채웁니다. 이미 적어 둔 상품 특징에는 뒤에 붙입니다. 법정 항목(보관 방법·도정일)은 suggest로만 둡니다.
+  const applyVoice = (fields) => {
+    const { options: said = [], storage_type: storageType, milled_on: milledOn, category, ...rest } = fields
+    const cat = category || form.category
+    const next = { ...form, category: cat, kind: cat === 'produce' ? form.kind : '' }
+    if (!unitBases(cat).some((b) => b.value === baseOfUnit(next.options[0]?.unit))) {
+      next.options = next.options.map((o) => ({ ...o, unit: emptyOption('weight').unit }))
+    }
+    const values = category ? { category: cat } : {}
+    for (const key of Object.keys(VOICE_FIELDS)) {
+      if (key === 'category' || !rest[key]) continue
+      if (key === 'kind' && cat !== 'produce') continue
+      next[key] = key === 'seller_note' && form.seller_note.trim() ? `${form.seller_note.trim()} ${rest[key]}`.slice(0, 800) : rest[key]
+      values[key] = next[key]
+    }
+    if (said.length) {
+      next.options = said.map((o) => ({
+        ...emptyOption(baseOfUnit(o.unit) ?? 'weight'),
+        amount: o.amount,
+        unit: o.unit,
+        price: o.price ? String(o.price) : '',
+        note: o.note ?? '',
+      }))
+    }
+    setForm(next)
+    const suggest = Object.fromEntries(
+      Object.entries({ storage_type: storageType, milled_on: cat === 'produce' ? milledOn : '' }).filter(([, v]) => v),
+    )
+    setVoice({ values, options: said.length ? optionKey(next.options) : null, checked: false, suggest })
+  }
+  // 무게·가격: '맞아요'를 눌렀거나 생산자가 직접 고쳤으면 확인된 것으로 봅니다.
+  const voicePriceOpen = Boolean(voice?.options) && !voice.checked && optionKey(form.options) === voice.options
+  const acceptSuggest = (key) => {
+    const value = voice.suggest[key]
+    if (key === 'milled_on') setForm((prev) => ({ ...prev, milled_on: value }))
+    else setLegal((prev) => ({ ...prev, [key]: value }))
+    setVoice((prev) => ({ ...prev, suggest: Object.fromEntries(Object.entries(prev.suggest).filter(([k]) => k !== key)) }))
+  }
+  const dropSuggest = (key) =>
+    setVoice((prev) => ({ ...prev, suggest: Object.fromEntries(Object.entries(prev.suggest).filter(([k]) => k !== key)) }))
+
   // 보관법(storage_type)은 4단계, 나머지 법정 항목은 5단계에서 묻습니다.
   const fields = legalFields(form.category)
   const keepField = fields.find((f) => f.key === 'storage_type')
@@ -328,6 +394,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     produce && !form.kind && { label: '농산물 종류 (과일·채소·곡류)', step: 'photo' },
     ...missingLegal(form.category, legal).map((label) => ({ label, step: label === keepField?.label ? 'keep' : 'check' })),
     ...missingKindFields(form).map((label) => ({ label, step: 'keep' })),
+    voicePriceOpen && { label: '말로 채운 무게·가격 확인', step: 'basic' },
   ].filter(Boolean)
 
   const go = (i) => {
@@ -353,6 +420,16 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     const timer = setTimeout(() => el.classList.remove('sw-jump'), 1800)
     return () => clearTimeout(timer)
   }, [jump])
+
+  useEffect(() => {
+    if (!voice) return
+    const marked = Object.entries(VOICE_FIELDS)
+      .filter(([key]) => voice.values[key] !== undefined && String(form[key]) === String(voice.values[key]))
+      .map(([, f]) => document.querySelector(f.field)?.closest('.mk-field'))
+      .filter(Boolean)
+    marked.forEach((el) => el.classList.add('sw-voiced'))
+    return () => marked.forEach((el) => el.classList.remove('sw-voiced'))
+  }, [voice, form, step])
 
   const payload = (extra = {}) => ({
     ...form,
@@ -551,6 +628,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     setCopyMeta({ ...(copyMeta ?? { warnings: [] }), edited: true })
   }
   const setCopyValue = (key) => (e) => editCopy({ [key]: e.target.value })
+  const appendCopy = (key, max, sep = ' ') => (text) =>
+    editCopy({ [key]: [String(copy?.[key] ?? '').trim(), text].filter(Boolean).join(sep).slice(0, max) })
   const tagOptions = tagsFor(form.category, { produce: copy?.produce_item, name: form.name, kind: form.kind })
   const shownTags = (copy?.tags ?? []).filter((t) => tagOptions.includes(t))
   const toggleTag = (tag) =>
@@ -658,6 +737,82 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     el.scrollTo({ top: Math.max(top - 24, 0), behavior: 'smooth' })
   }, [current.key])
 
+  // 말로 채운 뒤 보여 주는 확인 목록. only='price'면 무게·가격만 (2단계 위)
+  const voiceReview = (only) => {
+    if (!voice) return null
+    const filled = only ? [] : Object.keys(voice.values).filter((k) => VOICE_FIELDS[k])
+    const suggest = only ? [] : Object.keys(voice.suggest)
+    const price = Boolean(voice.options)
+    if (only && !voicePriceOpen) return null
+    if (!filled.length && !suggest.length && !price) return null
+    return (
+      <div className="sw-voice-review" role="status">
+        {!only && <strong className="sw-voice-review__title">말씀하신 내용으로 채웠어요. 맞는지 봐 주세요.</strong>}
+        {filled.length > 0 && (
+          <ul className="sw-voice-list">
+            {filled.map((key) => {
+              const f = VOICE_FIELDS[key]
+              const value = form[key]
+              return (
+                <li key={key}>
+                  <span>{f.label}</span>
+                  <b>{(f.show ? f.show(String(value)) : value) || '(비움)'}</b>
+                  <button type="button" className="mk-link-btn" onClick={() => editFromPreview({ step: f.step, field: f.field })}>
+                    고치기
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {price && (
+          <div className={`sw-voice-price${voicePriceOpen ? '' : ' is-ok'}`}>
+            <span className="sw-voice-price__label">무게·가격</span>
+            {form.options.map((o, i) => (
+              <p key={i} className="sw-voice-price__row">
+                <b>{o.amount ? optionLabel(o) : '양 없음'}</b>
+                <b>{o.price ? wonText(o.price) : '가격 없음'}</b>
+              </p>
+            ))}
+            {voicePriceOpen ? (
+              <>
+                <p className="sw-voice-price__ask">들은 무게와 가격이 맞나요? 잘못 들으면 손해가 날 수 있어요.</p>
+                <div className="sw-voice-price__actions">
+                  <button type="button" className="mk-btn mk-btn--green" onClick={() => setVoice({ ...voice, checked: true })}>
+                    네, 맞아요
+                  </button>
+                  <button type="button" className="mk-btn mk-btn--outline" onClick={() => editFromPreview({ step: 'basic', field: '#sw-name' })}>
+                    고칠게요
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="sw-voice-price__ok">✓ 무게·가격을 확인했어요</p>
+            )}
+          </div>
+        )}
+        {suggest.length > 0 && (
+          <div className="sw-voice-legal">
+            <p>법으로 손님께 알려야 하는 항목이에요. 맞을 때만 넣어 주세요.</p>
+            {suggest.map((key) => (
+              <div key={key} className="sw-voice-legal__row">
+                <span>
+                  {VOICE_LEGAL[key].label}: <b>{VOICE_LEGAL[key].show(voice.suggest[key])}</b>
+                </span>
+                <button type="button" className="mk-btn mk-btn--green" onClick={() => acceptSuggest(key)}>
+                  맞아요, 넣기
+                </button>
+                <button type="button" className="mk-link-btn" onClick={() => dropSuggest(key)}>
+                  아니에요
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   if (done) {
     return (
       <div className="mk mk-studio sw-page">
@@ -756,6 +911,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
                 {current.key === 'photo' && (
                   <>
+                    {!editing && <VoiceFill demo={demo} onFill={applyVoice} />}
+                    {voiceReview()}
                     <div className="mk-field">
                       <span className="mk-field__label" id="sw-category">
                         상품 종류 <span className="mk-req">*</span>
@@ -833,6 +990,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
                 {current.key === 'basic' && (
                   <>
+                    {voiceReview('price')}
                     <div className="mk-field">
                       <label htmlFor="sw-name">
                         상품 이름 <span className="mk-req">*</span>
@@ -899,15 +1057,18 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                         <p className="sw-copy__note">오른쪽 미리보기에 바로 반영돼요. 읽어 보고 고쳐 주세요.</p>
                         <div className="mk-field">
                           <label htmlFor="sw-summary">한 줄 소개</label>
+                          <VoiceButton onText={appendCopy('summary', 40)} label="말로 적기 (마이크)" />
                           <input id="sw-summary" maxLength={40} value={copy.summary} onChange={setCopyValue('summary')} />
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-description">상품 설명</label>
+                          <VoiceButton onText={appendCopy('description', 900)} label="말로 적기 (마이크)" />
                           <textarea id="sw-description" rows={5} value={copy.description} onChange={setCopyValue('description')} />
                           <span className="mk-field__hint">줄을 바꾸면 문단이 나뉘어요.</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-taste">맛·특징</label>
+                          <VoiceButton onText={appendCopy('taste', 80)} label="말로 적기 (마이크)" />
                           <input id="sw-taste" maxLength={80} value={copy.taste} onChange={setCopyValue('taste')} />
                         </div>
                         <div className="mk-field">
@@ -1305,6 +1466,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       <LegalField key={f.key} field={f} value={legal[f.key]} onChange={setLegalValue(f.key)} />
                     ))}
                     {!checkFields.length && <p className="mk-field__hint">이 종류는 더 적을 법정 항목이 없어요.</p>}
+                    {(voicePriceOpen || Object.keys(voice?.suggest ?? {}).length > 0) && voiceReview()}
 
                     {missing.length > 0 ? (
                       <div className="sw-missing" role="alert">

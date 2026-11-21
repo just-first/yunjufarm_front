@@ -1,0 +1,89 @@
+'use client'
+
+import { useState } from 'react'
+import VoiceButton from '../VoiceButton.jsx'
+
+// 상품 등록 1단계 맨 위 '말로 한 번에 채우기'.
+// 마이크로 말한 문장(고쳐 적을 수도 있음)을 /api/products/voice로 보내 칸별 값을 받고 onFill로 넘깁니다.
+// 받은 값을 어디에 어떻게 넣고 무엇을 확인받을지는 SellerWizard가 정합니다.
+//
+// demo: API를 부르지 않고 예시 값으로 채웁니다. (로그인 없는 데모 화면)
+
+const MAX = 1000
+const EXAMPLE = '성환 신고배 7.5키로 한 박스에 4만 5천 원이에요. 당도는 13브릭스 나오고, 발송하는 날 아침에 따서 보내유.'
+
+const DEMO_FIELDS = {
+  category: 'produce',
+  kind: 'fruit',
+  name: '성환 신고배',
+  variety: '신고',
+  options: [{ amount: '7.5', unit: 'kg', price: 45000, note: '' }],
+  brix: '13',
+  harvest_note: '발송 당일 아침 수확',
+  seller_note: '성환에서 키운 신고배예요. 발송하는 날 아침에 따서 보내 드려요.',
+}
+
+export default function VoiceFill({ demo = false, onFill }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const append = (said) => setText((prev) => [prev.trim(), said].filter(Boolean).join(' ').slice(0, MAX))
+
+  const fill = async () => {
+    if (!text.trim() || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      if (demo) {
+        await new Promise((r) => setTimeout(r, 600))
+        onFill(DEMO_FIELDS)
+        return
+      }
+      const res = await fetch('/api/products/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text.trim() }),
+      }).catch(() => null)
+      const data = await res?.json().catch(() => null)
+      if (!res?.ok || !data?.fields) {
+        setError(data?.error ?? '말씀을 칸으로 나누지 못했어요. 다시 눌러 주거나 직접 적어 주세요.')
+        return
+      }
+      if (!Object.keys(data.fields).length) {
+        setError('채울 내용을 찾지 못했어요. 상품 이름과 무게·가격을 넣어 다시 말해 주세요.')
+        return
+      }
+      onFill(data.fields)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mk-scan sw-voicefill">
+      <div className="mk-scan__head">
+        <strong>말로 한 번에 채우기</strong>
+        <p>마이크를 누르고 상품 이름, 무게와 가격, 품종, 자랑할 점을 편하게 말해 주세요. 사투리도 괜찮아요. 채운 값은 아래에서 확인해요.</p>
+      </div>
+      <VoiceButton onText={append} label="말하기 시작" />
+      <textarea
+        aria-label="말한 내용 (고쳐 적을 수 있어요)"
+        rows={3}
+        maxLength={MAX}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={`예) ${EXAMPLE}`}
+      />
+      <button type="button" className="mk-btn mk-btn--dark" onClick={fill} disabled={busy || !text.trim()}>
+        {busy ? '칸을 채우는 중…' : '이 말로 칸 채우기'}
+      </button>
+      {demo && <p className="mk-scan__note">데모에서는 AI를 부르지 않고 예시 값으로 채워요.</p>}
+      {error && (
+        <p className="mk-scan__warn" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

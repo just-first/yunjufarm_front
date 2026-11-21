@@ -30,8 +30,9 @@ export const FEATURES = [
   { key: 'copy', label: '상품 소개 문구' },
   { key: 'label', label: '표시사항 사진 읽기' },
   { key: 'recipe', label: '레시피 쓰기' },
+  { key: 'voice', label: '말로 상품 채우기' },
 ]
-const QUOTA_FEATURES = ['copy', 'label', 'recipe']
+const QUOTA_FEATURES = ['copy', 'label', 'recipe', 'voice']
 
 // 기능별 모델·요금표. 가격은 OpenRouter 실시간 값, 못 받으면 models.js에 적어 둔 값을 씁니다.
 const PRICED_FEATURES = [
@@ -40,6 +41,7 @@ const PRICED_FEATURES = [
   { key: 'copy', label: '상품 소개 문구', alias: FEATURE_MODELS.copy },
   { key: 'label', label: '표시사항 사진 읽기', alias: FEATURE_MODELS.label },
   { key: 'recipe', label: '레시피 쓰기', alias: FEATURE_MODELS.recipe },
+  { key: 'voice', label: '말로 상품 채우기', alias: FEATURE_MODELS.voice },
 ]
 
 // models.js의 price 글자('$2.00 / $10.00 per M', '$0.15 per M', '무료')를 숫자로 바꿉니다.
