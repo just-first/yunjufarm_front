@@ -24,13 +24,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ko">
       <head>
-        {/* 제목: 마루부리(globals.css @font-face), 본문: IBM Plex Sans KR. 둘 다 SIL OFL 1.1이라 상업적으로 써도 됩니다. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* 제목: 마루부리(@font-face는 globals.css), 본문: Pretendard — 둘 다 SIL OFL 1.1, 상업적 사용 가능 */}
         <link rel="preconnect" href="https://hangeul.pstatic.net" crossOrigin="" />
+        {/* Pretendard: 화면에 나오는 글자만 나눠 받는 가변 글꼴 */}
         <link
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"
           rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
       <body>
