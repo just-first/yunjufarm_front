@@ -2,9 +2,11 @@
 
 윤주(주)농업회사법인 농산물 직거래 쇼핑몰 (Next.js 16 App Router · React 19 · Supabase · 토스페이먼츠)
 
-외부 농가(생산자)가 상품을 올리고, 회원이 사서 결제하고, 관리자가 주문·결제·정산을 관리합니다.
+외부 농가(생산자)가 상품을 올리고, 회원과 비회원이 주문·결제하며, 관리자가 주문·결제·정산을 관리합니다.
 
 현재 구현 기능·진행 상태·남은 작업은 [프로젝트 진행 현황 (2026-11-04)](docs/progress-2026-11-04.md)을 참고하세요. 아래 설명 중 초기 구현 상태와 달라진 내용도 이 문서에 정리했습니다.
+
+[윤주 로컬마켓 발표 자료](docs/ppt/윤주로컬마켓_발표/README.md)에는 최신 슬라이드와 브라우저에서 여는 방법이 있습니다.
 
 ## 실행
 
@@ -19,15 +21,53 @@ npm run ai:check             # OpenRouter 설정 확인 (-- --list: 모델 목�
 npm run api:check            # 사업자 확인·시세 API 키 확인
 ```
 
-`.env.local`에 필요한 값 (자세한 설명은 `.env.example`):
+## 배포 환경 변수와 허용 설정
 
-- **Supabase**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (팀 DB)
-- **AI**: `OPENROUTER_API_KEY` 외 예산 설정
-- **결제**: `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` (같은 종류의 키끼리)
-- **외부 API**: `DATA_GO_KR_SERVICE_KEY`, `KAMIS_CERT_KEY`, `KAMIS_CERT_ID`
-- **기타**: `ADMIN_API_TOKEN`, `CRON_SECRET`
+**배포 주소:** [윤주 로컬마켓](https://yunjufarmfront-production.up.railway.app/)
 
-배포는 2026-11-21부터 Railway이며, 같은 이름으로 환경 변수를 넣습니다. 예전 Vercel 설정은 [docs/deploy-vercel.md](docs/deploy-vercel.md)와 `vercel.json`에 남아 있습니다. 사이트를 공개하기 전에 할 일은 아래 [공개 전 체크리스트](#공개-전-체크리스트)에 있습니다.
+로컬은 [.env.example](.env.example)을 복사한 `.env.local`에, 배포는 **Railway → 프로젝트 → 웹 서비스 → Variables**에 넣습니다. `NEXT_PUBLIC_*`는 브라우저에 공개되고 빌드에 포함되므로 값을 바꾼 뒤 다시 빌드·배포하세요. 비밀값은 README, Git, 채팅에 붙여 넣지 않습니다.
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=https://yunjufarmfront-production.up.railway.app
+SITE_URL=https://yunjufarmfront-production.up.railway.app
+```
+
+`NEXT_PUBLIC_SITE_URL`은 네이버 로그인 주소·사이트맵·공유 미리보기에, `SITE_URL`은 메일 링크에 씁니다. 로컬에서 네이버 로그인을 테스트할 때는 두 주소를 `http://localhost:3000`으로 설정하세요.
+
+### Supabase — DB, 이메일 로그인, Google 로그인
+
+1. [Supabase Dashboard](https://supabase.com/dashboard)에서 **앱이 실제 쓰는 프로젝트**를 선택합니다. Connect 또는 Project Settings에서 Project URL을 찾아 `NEXT_PUBLIC_SUPABASE_URL`에, Settings → API Keys에서 Publishable key를 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`에, Secret key를 `SUPABASE_SECRET_KEY`에 넣습니다. 세 값은 같은 프로젝트 것이어야 합니다. Secret key는 접근 정책을 우회할 수 있으므로 서버에만 둡니다.
+2. **Authentication → URL Configuration**: Site URL에 `https://yunjufarmfront-production.up.railway.app`을 넣습니다. Redirect URLs에는 허용할 앱 주소를 등록합니다. `/auth/reset-password`는 비밀번호 재설정에, 로그인·가입을 시작한 페이지 주소는 로그인·확인 메일에 필요합니다. 여러 페이지에서 로그인 창을 열 수 있으므로 사이트 루트와 **이 도메인으로 제한한** `https://yunjufarmfront-production.up.railway.app/**`를 등록할 수 있습니다. 운영 프로젝트에는 필요하지 않은 로컬·이전 배포 주소를 남겨 두지 마세요.
+3. **이메일**: Authentication에서 Email 공급자와 이메일 확인을 설정합니다. 외부 사용자가 가입·비밀번호 재설정 메일을 받아야 하면 Authentication → SMTP Settings에 발송 업체의 SMTP 정보를 등록하고 인증된 발신 주소로 시험합니다. 아래 Resend 앱 알림 키만 넣는다고 인증 메일이 설정되지는 않습니다.
+4. **Google**: [Google Cloud Console](https://console.cloud.google.com/)의 Google Auth Platform에서 동의 화면을 구성하고 Clients → **Web application** OAuth 클라이언트를 만듭니다. 승인된 JavaScript 원본에 앱의 배포 주소(경로 없이)를 등록하고, **승인된 리디렉션 URI에는 앱 주소가 아니라 Supabase Google 공급자 화면에 표시된 `https://<프로젝트-ref>.supabase.co/auth/v1/callback`**을 넣습니다. 발급받은 Client ID와 Secret은 **Supabase → Authentication → Sign In / Providers → Google**에 저장합니다(Railway 변수가 아님). Testing 상태면 테스트 사용자를 추가하고, 일반 공개 전에는 Google에서 앱 공개 상태와 검수 요구 사항을 확인합니다.
+
+### 네이버 로그인
+
+[네이버 개발자센터](https://developers.naver.com/) → Application → 애플리케이션 등록에서 **네이버 로그인 / PC 웹**을 선택합니다. 제공 정보에 이메일(필수)·이름을 설정하고, 서비스 URL은 `https://yunjufarmfront-production.up.railway.app`, Callback URL은 `https://yunjufarmfront-production.up.railway.app/api/auth/naver/callback`을 등록합니다. 로컬 테스트용 앱을 쓰거나 로컬이 필요한 앱에만 `http://localhost:3000/api/auth/naver/callback`을 추가합니다. `NEXT_PUBLIC_NAVER_CLIENT_ID`와 `NAVER_CLIENT_SECRET`을 Railway에 넣고 다시 배포하세요. 검수 전에는 네이버에 등록한 테스트 계정으로 확인하고, 일반 사용자의 로그인은 공개 검수 후 확인합니다.
+
+### 토스페이먼츠 — 결제 키와 서버 IP 허용
+
+1. [토스페이먼츠 개발자센터](https://developers.tosspayments.com/) → **API 키**에서 같은 상점·같은 환경·같은 방식의 한 쌍을 골라 `NEXT_PUBLIC_TOSS_CLIENT_KEY`와 `TOSS_SECRET_KEY`에 넣습니다. 테스트 결제위젯 키는 `test_gck_`/`test_gsk_`, 테스트 개별 연동 키는 `test_ck_`/`test_sk_`입니다. 테스트와 라이브 키를 섞지 않습니다. 성공·실패 주소는 앱이 같은 도메인의 `/order/success`와 `/order/fail`로 넘깁니다.
+2. **`API_KEY_ACCESS_DENIED`가 나면:** 토스 상점 관리자에서 해당 키나 상점의 API 접근 제한을 확인합니다. 등록 기준은 손님 국가나 앱 도메인이 아니라 **결제 승인 요청을 보내는 Railway 서버의 외부 송신 IP**입니다. IP 등록이 가능하면 Railway 서비스의 실제 고정 송신 IP만 허용합니다. 국가만 선택할 수 있다면 Railway 서비스 설정에서 현재 지역과 실제 송신 국가를 확인한 뒤, **미국에서 나가는 게 확인되면 미국을 추가**합니다. 한국에서 승인 API를 호출하는 환경도 실제로 사용한다면 한국은 유지합니다. 지역이나 송신 IP가 바뀌면 허용 설정도 다시 확인하세요. 제한을 통째로 끄는 것은 권장하지 않습니다.
+3. 가상계좌를 운영한다면 개발자센터 **웹훅**에서 해당 환경의 입금 상태 변경 알림을 `https://yunjufarmfront-production.up.railway.app/api/payments/webhook`으로 등록하고 수신까지 확인합니다. 공개·실결제 전에는 [결제 문서](docs/toss-payment.md)를 확인하고, 테스트 키로 회원·비회원 결제 승인과 취소를 끝까지 확인합니다.
+
+### AI·사업자 조회·시세·알림
+
+| 서비스 | 발급·승인 방법 | 변수 |
+|---|---|---|
+| OpenRouter | [API Keys](https://openrouter.ai/keys) → Create Key. 사용하는 유료 모델에 필요한 잔액과 키 지출 한도를 확인합니다. `npm run ai:check`로 확인합니다. | `OPENROUTER_API_KEY` |
+| 공공데이터포털 | [국세청 진위확인·상태조회](https://www.data.go.kr/data/15081808/openapi.do)와 [공정위 통신판매사업자 조회](https://www.data.go.kr/data/15126315/openapi.do)를 **각각 활용신청**하고, 마이페이지에서 일반 인증키(Decoding)를 받습니다. | `DATA_GO_KR_SERVICE_KEY` |
+| KAMIS | [Open-API 이용신청](https://www.kamis.or.kr/customer/reference/openapi_write.do) 승인 후 인증키와 신청할 때 쓴 아이디를 함께 넣습니다. 공공데이터포털과 KAMIS는 `npm run api:check`로 확인합니다. | `KAMIS_CERT_KEY`, `KAMIS_CERT_ID` |
+| Resend (앱 알림 메일) | [Domains](https://resend.com/domains)에서 발신 도메인을 추가하고 안내된 DNS 레코드를 등록해 인증합니다. [API Keys](https://resend.com/api-keys)에서 발송용 키를 만들고 `MAIL_FROM`에 인증 도메인의 발신 주소를 넣습니다. 관리자 → 설정에서 이메일 수신자와 알림 항목을 선택합니다. | `RESEND_API_KEY`, `MAIL_FROM` |
+| 검색 등록 (선택) | [Google Search Console](https://search.google.com/search-console)·[네이버 서치어드바이저](https://searchadvisor.naver.com)에서 사이트 추가 → HTML 태그의 `content` 값 등록 → 재배포 → 소유 확인 → `/sitemap.xml` 제출. 로그인 키와는 별개입니다. | `GOOGLE_SITE_VERIFICATION`, `NAVER_SITE_VERIFICATION` |
+
+OpenRouter의 모델·예산·환율·경고 설정은 선택이며 [.env.example](.env.example)을 따릅니다. 사업자 확인과 시세 키의 자세한 신청 방법은 [외부 API 문서](docs/external-apis.md)에 있습니다.
+
+### 직접 만들어 쓰는 서버 비밀값과 예약 작업
+
+- `CRON_SECRET`: 암호학적으로 안전한 난수(예: 32바이트)를 생성해 웹 서비스와 예약 작업 실행기에만 같은 값으로 저장합니다. 예약 작업은 `Authorization: Bearer <CRON_SECRET>` 헤더로 아래 경로에 GET 요청을 보내야 합니다. 헤더나 비밀값을 URL·로그에 남기지 않습니다.
+- **Railway 예약 작업은 별도 구성**입니다. `vercel.json`은 Railway에서 실행되지 않습니다. Railway의 별도 예약 서비스 또는 신뢰할 수 있는 스케줄러에서 실행하고 **예전 Vercel 예약과 중복되지 않도록** 전환하세요. 기존 시간은 `/api/cron/alerts` 09:00, `/api/cron/orders` 09:30, `/api/cron/market-prices` 16:00(한국시간)입니다. 주문 경로는 결제 대기 만료·자동 구매 확정 등을 실제로 처리하므로 운영에서 임의 호출하지 않습니다.
+- `GUEST_ORDER_SECRET`, `VISIT_SALT`: 직접 만드는 선택 변수입니다. 비우면 `SUPABASE_SECRET_KEY`를 사용하므로 **이미 운영 중이라면** 새로 설정하거나 키를 교체하기 전에 기존 비회원 주문 쿠키와 방문 집계에 미치는 영향을 확인하세요. `ADMIN_API_TOKEN`은 현재 관리자 로그인 설정에 쓰지 않습니다. 관리자 권한은 Supabase 계정과 앱 관리자 권한 설정으로 관리합니다.
 
 ## 페이지
 
@@ -124,16 +164,13 @@ AI 에이전트(Claude Code 등)용 지침은 [AGENTS.md](AGENTS.md)에 있습�
 
 ## 공개 전 체크리스트
 
-지금은 공개하지 않은 상태라 미뤄 둔 일입니다. 안 해도 현재 기능은 돌아가고, 사이트를 공개할 때 처리합니다.
+아래 항목은 설정만으로 완료 처리하지 말고 Railway 배포 주소에서 직접 확인합니다.
 
-- [ ] **사이트 주소**: Railway 환경 변수에 `NEXT_PUBLIC_SITE_URL=https://실제도메인`을 넣고 다시 배포합니다. 비어 있으면 robots.txt·sitemap·공유 미리보기 주소가 Railway 기본 도메인(없으면 localhost)으로 나갑니다.
-- [ ] **검색 등록**: [Google Search Console](https://search.google.com/search-console)과 [네이버 서치어드바이저](https://searchadvisor.naver.com)에 사이트를 등록합니다. 받은 인증 코드를 `GOOGLE_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION`에 넣고, 사이트맵 `https://도메인/sitemap.xml`을 제출합니다.
-- [ ] **네이버 로그인**: [네이버 개발자센터](https://developers.naver.com)에 앱을 등록하고(이메일·이름 제공 동의), Callback URL에 `https://도메인/api/auth/naver/callback`을 넣습니다. 받은 값을 `NEXT_PUBLIC_NAVER_CLIENT_ID`·`NAVER_CLIENT_SECRET`에 넣으면 로그인 창에 버튼이 생깁니다. 공개 전에 네이버 쪽 "검수 요청"도 통과해야 다른 사람이 로그인할 수 있습니다.
-- [ ] **Supabase 주소**: Authentication → URL Configuration의 Site URL과 Redirect URLs에 실제 도메인을 넣습니다. (Google 로그인·메일 링크가 이 주소로 돌아옵니다)
-- [ ] **예약 작업**: Railway는 `vercel.json` 크론을 돌리지 않으므로 `/api/cron/market-prices`, `/api/cron/orders`(결제 대기 만료·자동 구매 확정·방문 기록 90일 삭제), `/api/cron/alerts`를 하루 한 번 부르도록 설정합니다. 헤더 `Authorization: Bearer <CRON_SECRET>`이 필요합니다.
-- [ ] **실제 결제**: 토스페이먼츠 실제(라이브) 키로 바꾸고, 바꾸기 전에 테스트 카드로 회원·비회원 결제 → 조회 → 취소를 한 번씩 직접 해 봅니다.
-- [ ] **정책 문서**: 관리자 → 콘텐츠에서 이용약관·개인정보처리방침·교환/환불 정책을 정식 문서로 올립니다. (지금 개인정보처리방침은 기본 문구가 보입니다)
-- [ ] **Supabase 보안**: Authentication의 유출 비밀번호 차단(Leaked Password Protection)을 켜고, 데이터베이스 백업을 켭니다.
+- [ ] **결제 우선**: 토스의 서버 IP/국가 허용 설정을 확인한 뒤 테스트 키로 회원·비회원 결제 승인 → 주문 조회 → 취소가 되는지 확인합니다. 실결제 전환은 테스트 통과와 상점 심사·계약 확인 후 따로 진행합니다.
+- [ ] **로그인·메일**: 외부 사용자 기준으로 이메일 가입·재설정과 Google·네이버 로그인 복귀를 확인합니다.
+- [ ] **예약 작업·알림**: 새 예약 작업 실행 이력, 시세 기준일, 관리자 알림 실제 수신을 확인합니다. 기존 Vercel과 중복 실행되지 않는지 확인합니다.
+- [ ] **정책 문서**: 관리자 → 콘텐츠에서 이용약관·개인정보처리방침·교환/환불 정책을 정식 문서로 올립니다.
+- [ ] **Supabase 보안**: Authentication에서 유출 비밀번호 차단(Leaked Password Protection)의 요금제 지원 여부와 설정을 확인하고, Database → Backups에서 백업·복구 범위를 확인합니다.
 
 ## 문서
 

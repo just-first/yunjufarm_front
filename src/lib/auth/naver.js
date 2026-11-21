@@ -30,8 +30,8 @@ export function originOf(request) {
 
 export const callbackUrl = (request) => `${originOf(request)}/api/auth/naver/callback`
 
-/** 로그인 뒤 돌아갈 경로. 이 사이트 안의 경로('/…')만 받습니다. */
-export const safeNext = (next) => (typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next.slice(0, 300) : '/')
+/** 로그인 뒤 돌아갈 경로. 이 사이트 안의 경로('/…')만 받습니다. (src/lib/auth/safeNext.js) */
+export { safeNext } from './safeNext.js'
 
 export function authorizeUrl(request, state) {
   const url = new URL('https://nid.naver.com/oauth2.0/authorize')

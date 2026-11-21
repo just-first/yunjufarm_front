@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { AuthContext } from './auth.js'
 import { setKeepLogin, supabase } from '@/lib/db/supabaseClient.js'
+import { isSafeNext } from '@/lib/auth/safeNext.js'
 
 // 회원은 이메일 + 비밀번호(또는 Google·네이버)로만 로그인합니다. 아이디 로그인은 관리자만 씁니다
 // (홈페이지 로그인 창에 아이디를 넣거나 /admin/login).
@@ -78,7 +79,7 @@ const consumeLoginRequestFromLocation = () => {
   url.searchParams.delete('next')
   const query = url.searchParams.toString()
   window.history.replaceState({}, '', `${url.pathname}${query ? `?${query}` : ''}${url.hash}`)
-  return { next: /^\/(?![/\\])/.test(next) ? next : null }
+  return { next: isSafeNext(next) ? next : null }
 }
 
 export function AuthProvider({ children }) {
