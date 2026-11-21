@@ -943,6 +943,41 @@
   color: #c2410c;
 }
 
+/* 비회원 주문: 개인정보 수집·이용 안내와 동의 */
+.mk-agree {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--mk-line, #e5e7eb);
+  border-radius: 10px;
+  color: var(--mk-muted);
+}
+
+.mk-agree summary {
+  cursor: pointer;
+  color: inherit;
+}
+
+.mk-agree ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.mk-agree__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mk-agree__check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--forest, #2f6b3a);
+}
+
 .mk-field {
   display: flex;
   flex-direction: column;

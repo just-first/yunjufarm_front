@@ -6,7 +6,8 @@ const dueLabel = (iso) =>
   new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 // 주문 상세 (서버가 읽은 DB 주문 — src/lib/shop/orderView.js 모양)
-export default function OrderComplete({ order }) {
+// guest: 비회원 주문. 주문번호와 비밀번호로 다시 조회하므로 주문번호를 적어 두라고 알려 줍니다.
+export default function OrderComplete({ order, guest = false }) {
   const title =
     order.statusCode === 'pending' ? '주문이 접수됐어요' : order.statusCode === 'cancelled' ? '취소된 주문이에요' : '결제가 완료됐어요'
   return (
@@ -25,6 +26,12 @@ export default function OrderComplete({ order }) {
             </p>
           </div>
         </div>
+
+        {guest && (
+          <p className="mk-form__hint" role="note">
+            비회원 주문이에요. 주문번호 <b>{order.id}</b>와 주문할 때 정한 비밀번호로 [주문조회]에서 다시 볼 수 있어요.
+          </p>
+        )}
 
         {order.vbank && (
           <section className="mk-panel">
@@ -147,7 +154,7 @@ export default function OrderComplete({ order }) {
         <SurveyCard />
 
         <div className="mk-complete__actions">
-          <Link href="/mypage#orders" className="mk-btn mk-btn--outline">
+          <Link href={guest ? '/orders' : '/mypage#orders'} className="mk-btn mk-btn--outline">
             주문 내역 보기
           </Link>
           <Link href="/" className="mk-btn mk-btn--green">
