@@ -33,9 +33,12 @@ export function validSeason(text) {
 
 /** 모델 답에서 제철을 꺼냅니다. 띄어쓰기('9월~11월')·'이듬해' 빠짐은 맞춰 주고, '없음'이면 null */
 export function parseSeason(answer) {
-  const text = answer.trim().replace(/^["'“]/, '')
+  const text = String(answer ?? '').trim().replace(/^["'“]/, '')
   if (text.startsWith('없음')) return null
-  const m = SEASON_IN_TEXT.exec(text)
+  // 설명을 먼저 쓰고 마지막 줄에 답을 쓰는 경우가 있어 마지막 줄을 먼저 봅니다.
+  const last = text.split('\n').map((l) => l.trim().replace(/^["'“]/, '')).filter(Boolean).at(-1) ?? ''
+  if (last.startsWith('없음')) return null
+  const m = SEASON_IN_TEXT.exec(last) ?? SEASON_IN_TEXT.exec(text)
   if (!m) return null
   const [start, end] = [Number(m[1]), Number(m[3])]
   const season = `${start}월 ~ ${end < start ? '이듬해 ' : ''}${end}월`
@@ -53,8 +56,9 @@ export async function guessSeason({ name, produceItem, origin }) {
       system: SYSTEM,
       model: FEATURE_MODELS.season,
       temperature: 0,
-      // 너무 짧으면 설명을 먼저 쓴 답이 잘려 빈 값이 됩니다.
-      maxTokens: 80,
+      // 너무 짧으면 설명을 먼저 쓴 답이 잘려 빈 값이 됩니다. (80일 때 68번 중 18번 빈 값)
+      // 답은 형식 검사(parseSeason → validSeason)를 거치므로 길게 받아도 이상한 값이 저장되지 않습니다.
+      maxTokens: 300,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
     return parseSeason(answer)
