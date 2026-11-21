@@ -10,6 +10,8 @@ import { OPEN_CHAT_EVENT, isSellerPath } from './chat.js'
 export default function FloatingButtons() {
   const pathname = usePathname()
   const [chatOpen, setChatOpen] = useState(false)
+  // 열면서 시작할 일 { type: 'recommend', at }. at이 바뀌면 열려 있던 창에서도 다시 시작합니다.
+  const [chatStart, setChatStart] = useState(null)
   const [lastPath, setLastPath] = useState(pathname)
 
   // 페이지를 옮기면 창을 닫습니다. 열어둔 채로 따라다니면 화면을 가립니다.
@@ -31,7 +33,10 @@ export default function FloatingButtons() {
   }, [chatOpen])
 
   useEffect(() => {
-    const onOpen = () => setChatOpen(true)
+    const onOpen = (e) => {
+      if (e.detail?.start) setChatStart({ type: e.detail.start, at: Date.now() })
+      setChatOpen(true)
+    }
     window.addEventListener(OPEN_CHAT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
   }, [])
@@ -41,7 +46,7 @@ export default function FloatingButtons() {
 
   return (
     <>
-      {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
+      {chatOpen && <ChatPanel start={chatStart} onClose={() => setChatOpen(false)} />}
 
       <div className={`floating ${chatOpen ? 'is-chat-open' : ''}`}>
         <Link
