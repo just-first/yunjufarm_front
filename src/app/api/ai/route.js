@@ -86,38 +86,53 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // ── 답변 못 함 표시 떼기 ────────────────────────────────────
 // 모델은 근거가 없으면 답변 맨 앞에 UNANSWERED_MARK를 붙입니다(prompt.js 원칙 11).
-// 고객에게는 보이지 않게 떼고, 붙어 있었는지만 기록에 남깁니다.
+// 그런데 가끔 맨 앞이 아니라 중간에 붙이기도 해서, 어디에 있든 떼고 붙어 있었는지만 기록에 남깁니다.
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, (c) => `\\${c}`)
+const MARK_RE = new RegExp(`${escapeRe(UNANSWERED_MARK)}[ \\t]*`, 'g')
 
 function splitMark(text) {
-  const t = text.trimStart()
-  if (!t.startsWith(UNANSWERED_MARK)) return { text, unanswered: false }
-  return { text: t.slice(UNANSWERED_MARK.length).trimStart(), unanswered: true }
+  if (!text.includes(UNANSWERED_MARK)) return { text, unanswered: false }
+  return { text: text.replace(MARK_RE, '').trim(), unanswered: true }
 }
 
-// 스트리밍에서는 표시가 여러 조각으로 쪼개져 올 수 있어, 표시인지 판단될 때까지 앞부분을 모읍니다.
+// 표시가 여러 조각으로 쪼개져 올 수 있어, 끝부분이 표시의 앞부분처럼 생겼으면 다음 조각이 올 때까지 잡아 둡니다.
+// state.unanswered: 답변 어디엔가 표시가 있었는지
 async function* stripMark(pieces, state) {
-  let head = ''
-  // 표시 바로 뒤 공백이 다음 조각에 실려 오면 답변이 공백으로 시작하므로 떼어 냅니다.
-  let trimNext = false
-  for await (const piece of pieces) {
-    if (state.decided) {
-      const out = trimNext ? piece.trimStart() : piece
-      if (!out) continue
-      trimNext = false
-      yield out
-      continue
-    }
-    head += piece
-    const t = head.trimStart()
-    if (t.length < UNANSWERED_MARK.length && UNANSWERED_MARK.startsWith(t)) continue
-    state.decided = true
-    const split = splitMark(head)
-    state.unanswered = split.unanswered
-    if (split.text) yield split.text
-    else trimNext = split.unanswered
+  let buf = ''
+  let atStart = true // 답변 맨 앞 공백은 뗍니다. (맨 앞 표시를 뗀 자리에 남는 공백)
+  let trimNext = false // 표시 바로 뒤 공백이 다음 조각에 실려 오면 뗍니다.
+  const emit = (out) => {
+    if (trimNext) out = out.replace(/^[ \t]+/, '')
+    if (atStart) out = out.trimStart()
+    if (!out) return ''
+    trimNext = false
+    atStart = false
+    return out
   }
-  // 표시의 앞부분처럼 생긴 글자만 오고 끝났으면 그대로 내보냅니다.
-  if (!state.decided && head.trim()) yield head
+  for await (const piece of pieces) {
+    buf += piece
+    let markAtEnd = false
+    if (buf.includes(UNANSWERED_MARK)) {
+      state.unanswered = true
+      markAtEnd = buf.trimEnd().endsWith(UNANSWERED_MARK)
+      buf = buf.replace(MARK_RE, '')
+    }
+    let keep = 0
+    for (let k = Math.min(UNANSWERED_MARK.length - 1, buf.length); k > 0; k--) {
+      if (UNANSWERED_MARK.startsWith(buf.slice(-k))) {
+        keep = k
+        break
+      }
+    }
+    const out = emit(buf.slice(0, buf.length - keep))
+    buf = buf.slice(buf.length - keep)
+    if (out) yield out
+    if (markAtEnd) trimNext = true
+  }
+  // 표시의 앞부분처럼 생긴 글자만 남고 끝났으면 그대로 내보냅니다.
+  const rest = emit(buf)
+  if (rest) yield rest
 }
 
 // ── 잘린 답 이어 쓰기 ─────────────────────────────────────
@@ -276,7 +291,7 @@ export async function POST(request) {
 
     // 첫 조각을 응답 전에 미리 받아 둡니다. OpenRouter 호출 자체가 실패하면
     // 200으로 빈 답을 보내는 대신 아래 catch에서 502를 돌려주기 위해서입니다.
-    const state = { decided: false, unanswered: false, truncated: false }
+    const state = { unanswered: false, truncated: false }
     const pieces = stripMark(streamWhole(checked.messages, options, state), state)
     const first = await pieces.next()
 
