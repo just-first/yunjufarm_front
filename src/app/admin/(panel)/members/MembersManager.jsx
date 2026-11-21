@@ -25,7 +25,7 @@ const TABS = [
 
 const ROLE_LABEL = { seller: '판매자', buyer: '구매자' }
 const CONSENT_LABEL = { terms: '이용약관', privacy: '개인정보 수집·이용', age14: '만 14세 이상', marketing: '마케팅 수신' }
-const PROVIDER_LABEL = { email: '이메일', google: 'Google' }
+const PROVIDER_LABEL = { email: '이메일', google: 'Google', naver: '네이버' }
 
 export default function MembersManager({ members, dbError, initialStatus, thisMonth }) {
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'all')

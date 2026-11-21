@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import '../../market.css'
 
-export const metadata = { title: '결제 실패' }
+export const metadata = { title: '결제 실패', robots: { index: false } }
 
 // 토스 결제창이 실패하거나 구매자가 취소하면 이 주소로 돌아옵니다: ?code&message&orderId
 // 돈은 나가지 않았고, 만들어 둔 주문은 결제 대기로 남아 목록에 보이지 않습니다.

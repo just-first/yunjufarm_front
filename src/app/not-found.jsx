@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 export const metadata = {
   title: '페이지를 찾을 수 없습니다',
+  robots: { index: false },
 }
 
 export default function NotFound() {

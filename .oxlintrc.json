@@ -17,7 +17,9 @@
           "dynamicParams",
           "fetchCache",
           "runtime",
-          "preferredRegion"
+          "preferredRegion",
+          "size",
+          "contentType"
         ]
       }
     ]

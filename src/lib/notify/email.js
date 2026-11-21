@@ -10,7 +10,7 @@ const API = 'https://api.resend.com/emails'
 export const emailEnabled = () => Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM)
 
 /** 메일 속 링크용 사이트 주소 (끝 / 없이) */
-export const siteUrl = () => (process.env.SITE_URL || process.env.OPENROUTER_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+export const siteUrl = () => (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || process.env.OPENROUTER_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
 
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 

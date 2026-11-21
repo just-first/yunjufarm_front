@@ -1,10 +1,13 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { POLICY_DOCS, bumpVersion, policyDoc } from '@/data/policies.js'
+import { defaultPolicy } from '@/data/policyDefaults.js'
+import { getCompany } from '@/lib/settings/site.js'
 
 // 약관·방침(policies 테이블)을 읽고 씁니다.
 // 고칠 때 덮어쓰지 않고 새 버전 행을 더합니다. 회원이 동의한 버전(consents.version)과 짝을 맞추기 위해서입니다.
 // 시행일(effective_at)이 오늘 이후인 버전은 그날부터 손님 화면에 보입니다. (약관 변경은 미리 알려야 해서)
+// 등록된 버전이 하나도 없으면 코드에 적힌 기본 문서(src/data/policyDefaults.js)를 보여 줍니다. (지금은 개인정보처리방침만)
 
 export const BODY_MAX = 50_000
 
@@ -22,6 +25,7 @@ export async function listPolicyVersions(kind) {
 export async function getPolicyPage(kind) {
   const now = Date.now()
   const versions = (await listPolicyVersions(kind)).map((v) => ({ ...v, upcoming: Date.parse(v.effective_at) > now }))
+  if (!versions.length) return { versions, current: defaultPolicy(kind, await getCompany()), upcoming: null }
   return {
     versions,
     current: versions.find((v) => !v.upcoming) ?? null,
@@ -31,7 +35,21 @@ export async function getPolicyPage(kind) {
 }
 
 /**
- * 회원가입 동의 화면용: 문서마다 지금 시행 중인 버전 하나씩. 아직 등록된 버전이 없으면 null입니다.
+ * 시행 중인 버전이 없는 문서 중, 한 번도 등록하지 않았고 기본 문서가 있는 것만 기본 문서를 돌려줍니다.
+ * 시행 예정 버전만 있는 문서는 관리자가 일부러 날짜를 잡아 둔 것이라 기본 문서로 채우지 않습니다.
+ */
+async function defaultsFor(kinds) {
+  const candidates = kinds.filter((k) => defaultPolicy(k))
+  if (!candidates.length) return {}
+  const registered = new Set(must(await db().from('policies').select('kind').in('kind', candidates)).map((r) => r.kind))
+  const company = await getCompany()
+  return Object.fromEntries(
+    candidates.filter((k) => !registered.has(k)).map((k) => [k, defaultPolicy(k, company)]),
+  )
+}
+
+/**
+ * 회원가입 동의 화면용: 문서마다 지금 시행 중인 버전 하나씩. 한 번도 등록하지 않았으면 기본 문서, 그것도 없으면 null입니다.
  * @param {string[]} kinds
  * @returns {Promise<Record<string, {version: string, body: string, effective_at: string} | null>>}
  */
@@ -46,9 +64,10 @@ export async function currentPolicies(kinds) {
       .lte('effective_at', new Date().toISOString())
       .order('effective_at', { ascending: false }),
   )
+  const fallbacks = await defaultsFor(wanted.filter((k) => !rows.some((r) => r.kind === k)))
   return Object.fromEntries(
     wanted.map((kind) => {
-      const row = rows.find((r) => r.kind === kind)
+      const row = rows.find((r) => r.kind === kind) ?? fallbacks[kind]
       return [kind, row ? { version: row.version, body: row.body, effective_at: row.effective_at } : null]
     }),
   )
