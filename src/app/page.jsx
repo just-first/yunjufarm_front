@@ -120,13 +120,16 @@ export default async function HomePage() {
     listHomeSections(),
     listHomePopups(),
   ])
-  // 상품이 있는 농가만 소개합니다. 회사(윤주) 직영 상점은 '농부' 소개에서 뺍니다.
-  const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !f.name.includes('윤주'))
+  // 회사(윤주) 직영 상점인지. 직영 상점은 '농부' 소개에서 빼고, '윤주가 직접 만든' 섹션에만 씁니다.
+  const isYunju = (name) => String(name ?? '').includes('윤주')
+  // 상품이 있는 농가만 소개합니다.
+  const farmers = (await listShowcaseFarmers(products).catch(() => [])).filter((f) => !isYunju(f.name))
 
   const byCategory = (id) => products.filter((p) => p.category === id)
   const fresh = products.filter((p) => p.category !== 'base')
   const seasonal = fresh.filter((p) => inSeason(p, month))
-  const processed = byCategory('base')
+  // 윤주가 직접 만든 가공식품만. 다른 농가가 올린 가공식품은 섞지 않습니다.
+  const processed = byCategory('base').filter((p) => isYunju(p.farmer?.name))
   const sets = byCategory('set')
 
   // 판매 중인 상품 탭: 추천 / 제철(없으면 새로 들어온 상품) / 분류별. 상품이 없는 탭은 뺍니다.
@@ -158,9 +161,9 @@ export default async function HomePage() {
       <section id="processed" className="mk-section mk-wrap">
         <div className="mk-title">
           <h2>
-            <Link href="/products?category=base">가공식품</Link>
+            <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
           </h2>
-          <p>천안 과일로 만든 농축액·과일즙</p>
+          <p>천안 과일로 담근 농축액·과일즙</p>
         </div>
         <div className="mk-grid mk-grid--home">
           {processed.slice(0, MAX_CARDS).map((p) => (
