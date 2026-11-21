@@ -1,0 +1,32 @@
+// 상품 목록 정렬. 숫자(stats)는 서버(storefront.listStoreProducts({stats: true}))가 붙입니다.
+// 값이 같으면 원래 순서(최근에 올린 것이 앞)를 지킵니다. 품절 상품은 어느 정렬이든 맨 뒤로 보냅니다.
+
+const stat = (p, key) => p.stats?.[key] ?? 0
+
+export const SORTS = [
+  { id: 'new', label: '최신순', by: null },
+  { id: 'sales', label: '판매 많은 순', by: (a, b) => stat(b, 'sold') - stat(a, 'sold') },
+  { id: 'reviews', label: '후기 많은 순', by: (a, b) => stat(b, 'reviews') - stat(a, 'reviews') },
+  {
+    id: 'rating',
+    label: '별점 높은 순',
+    // 후기가 없는 상품은 뒤로, 별점이 같으면 후기가 많은 것이 앞
+    by: (a, b) => (stat(b, 'reviews') > 0) - (stat(a, 'reviews') > 0) || stat(b, 'rating') - stat(a, 'rating') || stat(b, 'reviews') - stat(a, 'reviews'),
+  },
+  { id: 'repurchase', label: '재구매 많은 순', by: (a, b) => stat(b, 'repurchase') - stat(a, 'repurchase') },
+  { id: 'price-low', label: '낮은 가격 순', by: (a, b) => (a.price ?? 0) - (b.price ?? 0) },
+  { id: 'price-high', label: '높은 가격 순', by: (a, b) => (b.price ?? 0) - (a.price ?? 0) },
+]
+
+export const DEFAULT_SORT = 'new'
+
+export const isSort = (id) => SORTS.some((s) => s.id === id)
+
+/** 정렬한 새 배열 (원래 배열은 그대로) */
+export function sortProducts(list, id) {
+  const by = SORTS.find((s) => s.id === id)?.by
+  return list
+    .map((p, i) => [p, i])
+    .sort(([a, i], [b, j]) => Number(Boolean(a.soldOut)) - Number(Boolean(b.soldOut)) || (by ? by(a, b) : 0) || i - j)
+    .map(([p]) => p)
+}
