@@ -325,3 +325,83 @@
     padding: 8px 4px;
   }
 }
+
+/* ---------- 방문자 (VisitStats) ---------- */
+.vs .admin-stats {
+  margin-bottom: 22px;
+}
+
+/* 시간대별(24칸)이 넓게, 7일 추세는 좁게 */
+.vs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 28px 32px;
+}
+
+.vs-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .vs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 제목 줄 높이를 맞춰 두 그래프의 바닥선이 나란히 오게 합니다. */
+.vs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 34px;
+  margin-bottom: 10px;
+}
+
+.vs-head .dash-subhead,
+.vs-head .sa-legend {
+  margin: 0;
+}
+
+.vs .sa-chart__plot {
+  height: 180px;
+}
+
+/* 한 칸 안의 막대 (어제·오늘이면 2px 틈을 두고 나란히) */
+.vs-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: min(28px, 80%);
+  height: 100%;
+}
+
+.vs-bar {
+  flex: 1 1 0;
+  max-width: 14px;
+  border-radius: 4px 4px 0 0;
+}
+
+.sa-legend i.vs-bar--now,
+.vs-bar--now {
+  background: var(--forest);
+}
+
+.sa-legend i.vs-bar--prev,
+.vs-bar--prev {
+  background: #d6d4cc;
+}
+
+.vs-bar--day {
+  background: #7fa36b;
+}
+
+.vs-tip {
+  min-width: 160px;
+}
+
+.vs-dim {
+  opacity: 0.45;
+}

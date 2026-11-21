@@ -4,6 +4,7 @@ import Header from '@/components/Header.jsx'
 import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
 import SiteChrome from '@/components/SiteChrome.jsx'
+import VisitBeacon from '@/components/VisitBeacon.jsx'
 import { FONT_SIZE_BOOT } from '@/components/fontSize.js'
 import './globals.css'
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }) {
             </SiteChrome>
           </CartProvider>
         </AuthProvider>
+        <VisitBeacon />
       </body>
     </html>
   )
