@@ -19,3 +19,309 @@
   font-size: 0.92rem;
   color: var(--forest-ink);
 }
+
+/* ---------- 매출 분석 (SalesAnalytics) ---------- */
+.sa {
+  margin-bottom: 28px;
+}
+
+.sa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sa-filters .admin-tabs {
+  margin-bottom: 0;
+}
+
+.sa-filters .admin-select {
+  min-width: 200px;
+}
+
+.sa .admin-stats {
+  margin-bottom: 22px;
+}
+
+.dash-subhead small {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sa-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.sa-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sa-legend i,
+.sa-tip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.sa-legend button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.sa-empty {
+  padding: 40px 0;
+  text-align: center;
+}
+
+/* 막대 그래프: 왼쪽 눈금 글자 자리(48px)를 비우고 막대를 그립니다. */
+.sa-chart__plot {
+  position: relative;
+  height: 240px;
+  margin-left: 48px;
+}
+
+.sa-chart__grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #ecebe6;
+}
+
+.sa-chart__grid span {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sa-chart__cols,
+.sa-chart__x {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.sa-chart__cols {
+  position: absolute;
+  inset: 0;
+}
+
+.sa-col {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.sa-col.is-hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.sa-col:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: -2px;
+}
+
+/* 쌓은 막대: 칸 사이 2px 흰 틈, 위만 둥글게 */
+.sa-col__stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(24px, 70%);
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+}
+
+.sa-col__stack span {
+  flex-basis: 0;
+  min-height: 2px;
+}
+
+.sa-tip {
+  position: absolute;
+  bottom: calc(100% - 8px);
+  left: 50%;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #1f2a1d;
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.sa-tip--left {
+  left: auto;
+  right: 50%;
+}
+
+.sa-tip b {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.sa-tip strong {
+  font-size: 0.95rem;
+}
+
+.sa-tip__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sa-tip__row em {
+  margin-left: auto;
+  padding-left: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-chart__x {
+  margin: 6px 0 0 48px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sa-chart__x span {
+  overflow: visible;
+}
+
+.sa-table {
+  margin-top: 12px;
+  font-size: 0.88rem;
+}
+
+.sa-table summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.sa-table .admin-table-wrap {
+  margin-top: 8px;
+}
+
+.sa-bottom > * {
+  min-width: 0;
+}
+
+.sa-bottom {
+  margin-top: 28px;
+}
+
+/* 상점 순위: 줄을 누르면 그 상점만 봅니다. */
+.sa-shops {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-shops button {
+  display: grid;
+  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sa-shops button:hover {
+  background: var(--leaf-faint);
+}
+
+.sa-shops__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-shops__track {
+  height: 10px;
+  border-radius: 999px;
+  background: #f0efea;
+}
+
+.sa-shops__track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--forest);
+}
+
+.sa-shops__value {
+  display: grid;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-shops__value small,
+.sa-rank__shop,
+.sa-rank__sub {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sa-more {
+  margin-top: 10px;
+}
+
+.dash-surveys {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 560px) {
+  .sa-shops button {
+    grid-template-columns: minmax(64px, 96px) minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 4px;
+  }
+}

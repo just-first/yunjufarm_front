@@ -59,7 +59,7 @@ export default async function AdminDashboardPage() {
           </p>
         ) : (
           <p className="admin-panel__note">
-            실제 주문 기준(환불 차감)입니다. 월별 매출·수수료 수익은{' '}
+            실제 주문 기준(환불 차감)입니다. 막대에 마우스를 올리면 자세한 금액이 보여요. 월별 수수료 수익은{' '}
             <Link href="/admin/payments">결제·수익 관리</Link>에서 볼 수 있어요.
           </p>
         )}
