@@ -7,14 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "ai:check": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ai-check.mjs",
     "template:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-import-template.mjs",
     "api:check": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/api-check.mjs"
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.20.16",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "2.118.0",
     "@tosspayments/tosspayments-sdk": "2.10.0",
@@ -27,8 +24,7 @@
   "devDependencies": {
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
-    "oxlint": "^1.81.0",
-    "wrangler": "^4.159.0"
+    "oxlint": "^1.81.0"
   },
   "overrides": {
     "exceljs": {
