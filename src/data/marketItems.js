@@ -103,6 +103,7 @@ export function produceKind(produceItem) {
 
 /** 상품이 ?category= 값에 들어가는지. produce·set·base는 상품 분류, fruit·veg·grain은 농산물의 원물 종류입니다. */
 export function inCategory(product, id) {
-  if (PRODUCE_KINDS.some((k) => k.id === id)) return product.category === 'produce' && produceKind(product.produceItem) === id
+  // 생산자가 등록할 때 고른 종류(product.kind)가 먼저, 없으면 원물로 짐작합니다.
+  if (PRODUCE_KINDS.some((k) => k.id === id)) return product.category === 'produce' && (product.kind || produceKind(product.produceItem)) === id
   return product.category === id
 }

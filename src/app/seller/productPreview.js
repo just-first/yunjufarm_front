@@ -4,7 +4,7 @@
 
 import { inheritedValues } from '@/data/sellerProfile.js'
 import { toPage, optionName } from '@/lib/catalog/productView.js'
-import { DETAIL_IMAGE_SLOT, NOTE_MAX, PHOTO_SLOTS, detailFields, legalFields } from './productForm.js'
+import { DETAIL_IMAGE_SLOT, NOTE_MAX, PHOTO_SLOTS, detailFields, kindExtra, legalFields, toProductionYear } from './productForm.js'
 
 const toInt = (value) => Number(String(value ?? '').replace(/[^0-9]/g, '')) || 0
 const pickFields = (fields, values) =>
@@ -43,7 +43,8 @@ export function previewPage({ form, legal, details, photos, copy, dishes, recipe
     harvest_note: form.harvest_note.trim() || null,
     seller_note: form.seller_note.trim() || null,
     season: (!base && copy?.season.trim()) || null,
-    extra: { price_basis: form.price_basis },
+    production_year: toProductionYear(form),
+    extra: { price_basis: form.price_basis, ...kindExtra(form) },
   }
   for (const key of Object.keys(facts)) if (facts[key] === '') facts[key] = null
 

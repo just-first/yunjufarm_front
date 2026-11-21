@@ -36,6 +36,8 @@ export function toProduct(row) {
     sellerNote: f.seller_note || null,
     seoDescription: row.copy?.seo_description || null,
     produceItem: row.produce_item ?? null,
+    // 농산물 안의 종류(과일·채소·곡류). 생산자가 고른 값. 없으면 목록 필터가 원물로 짐작합니다(marketItems.inCategory)
+    kind: row.category === 'produce' ? (f.extra?.kind ?? null) : null,
     // 사진 위 도장(stamp)은 예시 상품용입니다. DB에 저장된 값이 아니라서 DB 상품에는 달지 않습니다.
     fromDb: true,
   }
@@ -74,6 +76,12 @@ function toDetail(row) {
     consumerPhone: f.consumer_phone,
     isImported: f.is_imported,
     productionYear: f.production_year,
+    // 종류별 표시: 품종(곡류·과일), 당도(과일, 브릭스), 도정일(쌀)
+    variety: f.extra?.variety ?? null,
+    brix: f.extra?.brix ?? null,
+    milledOn: f.extra?.milled_on ?? null,
+    // 소개 글 아래 사진·글 블록 [{ image, title, text }]
+    blocks: f.extra?.blocks ?? [],
     foodType: f.food_type,
     itemReportNo: f.item_report_no,
     ingredients: f.ingredients,

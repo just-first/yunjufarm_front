@@ -12,6 +12,7 @@ import {
   parseLabel,
   perUnitPrice,
   priceError,
+  quickUnits,
   unitBases,
 } from './productForm.js'
 
@@ -22,10 +23,11 @@ import {
 const NOTE_EXAMPLE = { weight: '예) 8~10과', count: '예) 낱개 포장', volume: '예) 110ml × 30포' }
 const STOCK_WORD = { weight: '상자', count: '묶음', volume: '개' }
 
-export default function OptionsEditor({ category, options, onChange, tried, basis = 'kg', onBasisChange }) {
+export default function OptionsEditor({ category, kind, options, onChange, tried, basis = 'kg', onBasisChange }) {
   const bases = unitBases(category)
   const base = baseOfUnit(options[0]?.unit) ?? 'weight'
-  const { units, quick } = UNIT_BASES.find((b) => b.value === base)
+  const { units } = UNIT_BASES.find((b) => b.value === base)
+  const quick = quickUnits(base, kind)
 
   const update = (i, patch) => onChange(options.map((o, j) => (j === i ? { ...o, ...patch } : o)))
   const remove = (i) => onChange(options.filter((_, j) => j !== i))

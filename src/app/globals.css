@@ -917,6 +917,19 @@ img {
   transform: translateX(4px);
 }
 
+/* '맞춤 추천 받기'는 링크가 아니라 상추봇을 여는 버튼입니다. */
+.mega__link--chat {
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  color: #6aa52b;
+  cursor: pointer;
+}
+
 .user-btn {
   display: inline-flex;
   align-items: center;
@@ -1726,13 +1739,13 @@ label.agree__row {
 
 .product-card__media img {
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
   object-fit: cover;
   transition: transform 0.4s;
 }
 
 .product-card__media--empty {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
 }
 
 .product-card__media-link:hover .product-card__media img {
@@ -4989,4 +5002,78 @@ label.agree__row {
 /* 손님 화면은 휴대폰에서 화면 전체가 좌우로 밀리지 않게 가로 넘침을 자릅니다. (clip이라 sticky는 그대로 동작) */
 html:has(.main--shop) {
   overflow-x: clip;
+}
+
+/* 상품 상세: 곡류·과일 배지 (생산연도·도정일·품종·당도) */
+.detail__badges {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detail__badges li {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--forest-ink);
+}
+
+/* 상품 상세: 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓입니다 */
+.detail-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin: 8px 0 28px;
+}
+
+.detail-block {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.detail-block:nth-child(even) img {
+  order: 2;
+}
+
+.detail-block img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.detail-block--text {
+  grid-template-columns: 1fr;
+}
+
+.detail-block h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.detail-block p {
+  margin: 0;
+  color: var(--forest-ink);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+@media (max-width: 720px) {
+  .detail-block {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .detail-block:nth-child(even) img {
+    order: 0;
+  }
 }
