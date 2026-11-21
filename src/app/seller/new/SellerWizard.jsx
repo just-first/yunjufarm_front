@@ -164,6 +164,13 @@ function LegalField({ field: f, value, onChange }) {
   )
 }
 
+const EyeIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
 function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploading }) {
   return (
     <div className={`mk-photo${detail ? ' mk-photo--detail' : ''}`}>
@@ -698,7 +705,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                       <span className="mk-field__label">
                         상품 사진 <span className="mk-req">*</span>
                       </span>
-                      <div className="mk-photos">
+                      <div className="mk-photos mk-photos--grid">
                         {PHOTO_SLOTS.map((p) => (
                           <PhotoSlot
                             key={p.slot}
@@ -1168,7 +1175,9 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         </div>
       </div>
 
+      {/* 모바일에서만 보이는 플로팅 버튼. 작성 중 언제든 눌러 손님 화면을 봅니다. (넓은 화면은 오른쪽에 미리보기가 늘 떠 있음) */}
       <button type="button" className="sw-mobile-preview" onClick={() => setPreviewing(true)} disabled={!page}>
+        <EyeIcon />
         미리보기
       </button>
 

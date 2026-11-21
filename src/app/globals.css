@@ -656,6 +656,12 @@ img {
     height: 42px;
   }
 
+  /* 판매자 센터: 손님용 검색창·카테고리 줄을 빼서 작업 화면이 바로 보이게 합니다. */
+  .header--seller .search--header,
+  .header--seller .header__nav {
+    display: none;
+  }
+
   .header__nav .header__wrap {
     gap: 8px;
   }

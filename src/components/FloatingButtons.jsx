@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import ChatPanel from './ChatPanel.jsx'
 import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
-import { OPEN_CHAT_EVENT } from './chat.js'
+import { OPEN_CHAT_EVENT, isSellerPath } from './chat.js'
 
 export default function FloatingButtons() {
   const pathname = usePathname()
@@ -35,6 +35,9 @@ export default function FloatingButtons() {
     window.addEventListener(OPEN_CHAT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
   }, [])
+
+  // 판매자 센터에는 손님용 상담 버튼을 띄우지 않습니다. 모바일에서 입력칸·고정 바를 가립니다.
+  if (isSellerPath(pathname)) return null
 
   return (
     <>

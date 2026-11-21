@@ -1357,8 +1357,19 @@
 }
 
 @media (max-width: 560px) {
+  /* minmax(0, …): 입력칸의 기본 너비(약 20글자) 때문에 칸이 화면 밖으로 벌어지지 않게 */
   .mk-option {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mk-option > *,
+  .mk-option input {
+    min-width: 0;
+  }
+
+  .mk-option__amount input,
+  .mk-suffix input {
+    width: 0;
   }
 
   .mk-option__amount {

@@ -8,6 +8,7 @@ import { useCart } from './cart.js'
 import LoginModal from './LoginModal.jsx'
 import SearchBox from './SearchBox.jsx'
 import { UserIcon } from './Icons.jsx'
+import { isSellerPath } from './chat.js'
 
 // 상단바: 안내 띠(로그인·고객센터) / 로고·검색·아이콘 / 분류 메뉴 세 줄.
 // 스크롤하면 위 두 줄은 올라가고 분류 메뉴 줄만 화면 위에 붙어 있습니다. (globals.css .header)
@@ -144,7 +145,7 @@ export default function Header() {
   }
 
   return (
-    <header className="header">
+    <header className={`header ${isSellerPath(pathname) ? 'header--seller' : ''}`}>
       <div className="header__top">
         <div className="header__wrap">
           <p>천안 농가가 직접 보내는 로컬푸드</p>
