@@ -89,7 +89,8 @@ const NAV_LINKS = [
   { href: '/products', label: '상품', match: (p) => p.startsWith('/products') },
   { href: '/people', label: '생산자 소개', match: (p) => p.startsWith('/people') },
   { href: '/about', label: '기업 소개', match: (p) => p === '/about' },
-  { href: '/support', label: '고객센터', match: (p) => p === '/support' },
+  // 고객센터는 맨 위 띠 메뉴에도 있어서, 자리가 좁은 휴대폰 메뉴 줄에서는 뺍니다.
+  { href: '/support', label: '고객센터', match: (p) => p === '/support', pcOnly: true },
 ]
 
 const HeartIcon = (props) => (
@@ -239,7 +240,7 @@ export default function Header() {
 
           <ul className="nav">
             {NAV_LINKS.map((l) => (
-              <li key={l.href}>
+              <li key={l.href} className={l.pcOnly ? 'nav__pc-only' : undefined}>
                 <Link href={l.href} className={`nav__link ${l.match?.(pathname) ? 'is-active' : ''}`}>
                   {l.label}
                 </Link>
