@@ -72,7 +72,10 @@ export default function ProductNotice({ product, detail, farmer, seller }) {
           { label: '포장 단위별 내용물의 용량(중량), 수량, 크기', value: weight },
           { label: '생산자', value: producer },
           { label: '원산지', value: origin },
-          { label: '제조연월일(포장일 또는 생산연도)', value: detail.productionYear ?? '발송일에 포장' },
+          { label: '제조연월일(포장일 또는 생산연도)', value: detail.productionYear ? `${detail.productionYear}년산` : '발송일에 포장' },
+          // 쌀은 도정연월일을 함께 표시합니다(양곡관리법). 곡류에서 받은 값이 있을 때만
+          ...(detail.milledOn ? [{ label: '도정연월일', value: detail.milledOn }] : []),
+          ...(detail.variety ? [{ label: '품종', value: detail.variety }] : []),
           { label: '소비기한 또는 품질유지기한', value: shelf },
           { label: '관련 법상 표시사항', value: detail.certification ?? '해당 없음' },
           { label: '등급', value: detail.grade ?? '해당 없음' },

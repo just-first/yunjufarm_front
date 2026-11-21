@@ -1,5 +1,6 @@
 // 상품 화면(단계별 등록·고치기 SellerWizard · 상품 관리 SellerStudio)이 같이 쓰는 값 변환.
-import { detailFields, legalFields, parseLabel, toPriceBasis } from './productForm.js'
+import { produceKind } from '@/data/marketItems.js'
+import { cleanBlocks, detailFields, legalFields, parseLabel, toKind, toPriceBasis } from './productForm.js'
 
 // AI 소개 문구(배열)를 고치기 쉬운 글자로, 저장할 때 다시 배열로 바꿉니다.
 export const toEditable = (copy) => ({
@@ -42,6 +43,13 @@ export function formFrom(product) {
     price_basis: toPriceBasis(f.extra?.price_basis),
     harvest_note: f.harvest_note ?? '',
     seller_note: f.seller_note ?? '',
+    // 종류를 저장하기 전에 올린 상품은 원물(시세 비교 품목)로 짐작합니다.
+    kind: product.category === 'produce' ? toKind(f.extra?.kind) || produceKind(product.produce_item) || '' : '',
+    variety: f.extra?.variety ?? '',
+    brix: f.extra?.brix == null ? '' : String(f.extra.brix),
+    production_year: f.production_year == null ? '' : String(f.production_year),
+    milled_on: f.extra?.milled_on ?? '',
+    blocks: cleanBlocks(f.extra?.blocks),
   }
   const legal = pick(legalFields(product.category))
   const details = pick(detailFields(product.category))

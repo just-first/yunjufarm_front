@@ -68,7 +68,7 @@ function splitLinks(text) {
   return { body, links: paths.map((to) => ({ to, label: labelOf(to) })) }
 }
 
-export default function ChatPanel({ onClose }) {
+export default function ChatPanel({ onClose, start = null }) {
   // 봇 메시지: { from: 'bot', text, messageId?, feedback?: 'sent' }
   const [messages, setMessages] = useState([{ from: 'bot', text: GREETING }])
   const [input, setInput] = useState('')
@@ -122,6 +122,14 @@ export default function ChatPanel({ onClose }) {
       { from: 'bot', text: `${QUESTIONS.length}가지만 여쭤볼게요. 아래 버튼으로 골라 주세요!\n\n${questionText(0)}` },
     )
   }
+
+  // 상단 메뉴 '맞춤 추천'으로 열면 추천 질문부터 시작합니다. (같은 요청을 두 번 시작하지 않게 at으로 가립니다)
+  const startedRef = useRef(null)
+  useEffect(() => {
+    if (start?.type !== 'recommend' || startedRef.current === start.at) return
+    startedRef.current = start.at
+    startQuiz()
+  }, [start?.type, start?.at])
 
   const answerQuiz = (option) => {
     const { step, answers } = quiz

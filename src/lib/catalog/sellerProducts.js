@@ -10,8 +10,12 @@ import {
   STORAGE_TYPES,
   baseOfUnit,
   detailFields,
+  kindExtra,
   legalFields,
+  missingKindFields,
   missingLegal,
+  toKind,
+  toProductionYear,
   toPriceBasis,
   unitBases,
 } from '@/app/seller/productForm.js'
@@ -217,7 +221,16 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
 
   const images = toImages(id, body?.images, name)
 
-  const missingForm = missingLegal(category, legal)
+  // 농산물 종류(과일·채소·곡류)·품종·당도·도정일과 사진·글 블록은 extra에 둡니다. 블록 사진도 우리 버킷 주소만 받습니다.
+  const kindValues = { ...body, category, name, kind: category === 'produce' ? toKind(body?.kind) : '' }
+  const extra = kindExtra(kindValues)
+  if (extra.blocks) {
+    extra.blocks = extra.blocks.map((b) => ({ ...b, image: isProductImageUrl(b.image) ? b.image : '' })).filter((b) => b.image || b.text)
+    if (!extra.blocks.length) delete extra.blocks
+  }
+  if (baseOfUnit(main.amount_unit) === 'weight' && toPriceBasis(body?.price_basis) !== 'kg') extra.price_basis = toPriceBasis(body.price_basis)
+
+  const missingForm = [...missingLegal(category, legal), ...missingKindFields(kindValues)]
   if (publish && missingForm.length) {
     return { error: `판매를 시작하려면 다음 항목을 채워 주세요: ${missingForm.join(', ')}` }
   }
@@ -256,8 +269,10 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
     harvest_note: clean(body?.harvest_note, LIMITS.harvest_note) || null,
     seller_note: clean(body?.seller_note, LIMITS.seller_note) || null,
     season: copy?.season || null, // AI가 채운 제철. 상추봇 추천이 제철 상품을 고를 때 씁니다
-    // 무게 상품의 단위당 가격 기준(kg당·100g당). 기본(kg)이면 비워 둡니다.
-    extra: baseOfUnit(main.amount_unit) === 'weight' && toPriceBasis(body?.price_basis) !== 'kg' ? { price_basis: toPriceBasis(body.price_basis) } : {},
+    // 곡류 생산연도 (양곡 표시 항목)
+    production_year: toProductionYear(kindValues),
+    // 단위당 가격 기준(kg당·100g당, 기본 kg이면 비움)·종류·품종·당도·도정일·사진 글 블록
+    extra,
   }
   // 판매자 정보의 빈 칸은 ''로 오므로 NULL로 맞춥니다.
   for (const key of Object.keys(facts)) if (facts[key] === '') facts[key] = null
@@ -295,6 +310,13 @@ async function reviewCopy(rows) {
     const banned = await findBannedWords({ seller_note: rows.facts.seller_note }, rows.facts)
     if (banned.length) {
       return `상품 메모에 쓸 수 없는 표현이 있어요: ${[...new Set(banned.map((b) => b.text))].join(', ')} (상품 페이지에 그대로 보여요)`
+    }
+  }
+  const blockTexts = Object.fromEntries((rows.facts.extra?.blocks ?? []).flatMap((b, i) => [[`block_${i}`, `${b.title} ${b.text}`]]))
+  if (Object.keys(blockTexts).length) {
+    const banned = await findBannedWords(blockTexts, rows.facts)
+    if (banned.length) {
+      return `사진·글 칸에 쓸 수 없는 표현이 있어요: ${[...new Set(banned.map((b) => b.text))].join(', ')} (상품 페이지에 그대로 보여요)`
     }
   }
   if (!rows.copy) return null

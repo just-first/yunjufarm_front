@@ -96,7 +96,7 @@ export function fromSellerProduct(row) {
     unit: row.unit,
     season: row.facts?.season ?? '',
     // 종류는 태그가 아니라 분류·원물·이름으로 정합니다. (가공식품은 음료·즙, 농산물은 과일·채소·쌀·잡곡·견과류)
-    kind: row.category === 'base' ? 'drink' : produceKind({ produce: row.produce_item, name: row.name }),
+    kind: row.category === 'base' ? 'drink' : produceKind({ produce: row.produce_item, name: row.name, kind: row.facts?.extra?.kind }),
     gift: row.category === 'set' || tags.some((t) => GIFT_TAGS.includes(t)),
     tags,
     href: `/products/${row.slug}`,
