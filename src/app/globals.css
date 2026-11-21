@@ -4981,3 +4981,76 @@ label.agree__row {
 html:has(.main--shop) {
   overflow-x: clip;
 }
+
+/* ---------- 상추봇 음성 입력 (ChatPanel.jsx · useSpeechInput.js) ----------
+   어르신도 알아보기 쉽게 마이크 아이콘과 '말하기' 글자를 함께 보여 줍니다. */
+.chat__mic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--forest);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--forest);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat__mic svg {
+  width: 20px;
+  height: 20px;
+}
+
+.chat__mic:hover {
+  background: var(--green-50);
+}
+
+.chat__mic:disabled {
+  border-color: var(--line);
+  color: #bbbbbb;
+  cursor: default;
+}
+
+/* 듣는 중: 초록으로 채우고 천천히 깜빡여 '지금 듣고 있다'를 알립니다. */
+.chat__mic.is-on {
+  background: var(--forest);
+  color: var(--white);
+  animation: chat-mic-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes chat-mic-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(44, 85, 48, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__mic.is-on {
+    animation: none;
+  }
+}
+
+.chat__voice {
+  margin: 0;
+  padding: 10px 16px 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.chat__voice.is-error {
+  font-weight: 500;
+  color: #b42318;
+}
+
+/* 좁은 화면에서는 아이콘만 남겨 입력칸 자리를 지킵니다. (화면 읽기 프로그램은 aria-label로 읽음) */
+@media (max-width: 380px) {
+  .chat__mic span {
+    display: none;
+  }
+}

@@ -9,6 +9,7 @@ import { LettuceIcon } from '@/components/Icons.jsx'
 import { askAI, sendFeedback } from '@/lib/ai/client.js'
 import RecipeDialog from '@/app/products/[id]/RecipeDialog.jsx'
 import CartAddButton from '@/components/CartAddButton.jsx'
+import { useSpeechInput } from '@/components/useSpeechInput.js'
 
 // 빠른 버튼은 관리자 → 챗봇 관리 → 빠른 버튼에서 정합니다(/api/chatbot/quick-buttons).
 // 등록한 버튼이 없거나 못 불러오면 아래 기본 버튼을 씁니다. 맞춤 상품 추천 버튼은 늘 맨 앞에 둡니다.
@@ -239,6 +240,9 @@ export default function ChatPanel({ onClose }) {
     }
   }
 
+  // 음성 입력: 말하는 동안 입력칸을 채우고, 말을 마치면 그 글로 바로 질문합니다.
+  const voice = useSpeechInput({ onText: setInput, onDone: (text) => send(text) })
+
   const unhelpful = async (index) => {
     const message = messages[index]
     setMessages((m) => m.map((x, i) => (i === index ? { ...x, feedback: 'sent' } : x)))
@@ -315,6 +319,12 @@ export default function ChatPanel({ onClose }) {
           </div>
         )}
 
+        {(voice.listening || voice.error) && (
+          <p className={`chat__voice ${voice.error ? 'is-error' : ''}`} role={voice.error ? 'alert' : 'status'}>
+            {voice.error || '듣고 있어요. 말씀을 마치면 글자로 바꿔 바로 보내 드려요.'}
+          </p>
+        )}
+
         <form
           className="chat__input"
           onSubmit={(e) => {
@@ -322,8 +332,33 @@ export default function ChatPanel({ onClose }) {
             send(input)
           }}
         >
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="메시지를 입력하세요 (예: 감자 가격)" aria-label="메시지" />
-          <button type="submit" className="btn btn--primary" disabled={!input.trim() || busy}>
+          <input
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value)
+              voice.clearError()
+            }}
+            placeholder={voice.supported ? '글자로 쓰거나 말하기를 눌러 주세요' : '메시지를 입력하세요 (예: 감자 가격)'}
+            aria-label="메시지"
+          />
+          {/* 음성 입력: 지원하는 브라우저에서만 보입니다. 말을 마치면 글자로 바꿔 바로 보냅니다. (useSpeechInput.js) */}
+          {voice.supported && (
+            <button
+              type="button"
+              className={`chat__mic ${voice.listening ? 'is-on' : ''}`}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? '말하기 끝내기' : '말로 질문하기'}
+              disabled={busy && !voice.listening}
+              onClick={voice.listening ? voice.stop : voice.start}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+              <span>{voice.listening ? '끝내기' : '말하기'}</span>
+            </button>
+          )}
+          <button type="submit" className="btn btn--primary" disabled={!input.trim() || busy || voice.listening}>
             전송
           </button>
         </form>
