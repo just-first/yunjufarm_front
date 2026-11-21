@@ -17,8 +17,8 @@ const DEMO_FIELDS = {
 }
 
 /**
- * 칸별 값(fields)과 금지 표현이 있어 뺀 문장(dropped: [{text, words}]). 못 읽으면 Error(생산자에게 보여 줄 문장)
- * @returns {Promise<{fields: object, dropped: Array<{text: string, words: string[]}>}>}
+ * 칸별 값(fields)과 법에 걸릴 수 있어 고치거나 뺀 문장(dropped). 못 읽으면 Error(생산자에게 보여 줄 문장)
+ * @returns {Promise<{fields: object, dropped: Array<{text: string, fix?: string, reason?: string, type?: string, words?: string[]}>}>}
  */
 export async function readVoice(text, demo) {
   if (demo) {
@@ -39,9 +39,15 @@ export async function readVoice(text, demo) {
   return { fields: data.fields, dropped }
 }
 
-/** '이 표현은 뺐어요' 안내 문장 */
+/**
+ * '이 표현은 고쳤어요·뺐어요' 안내 문장
+ * @param {Array<{text: string, fix?: string, reason?: string, type?: string, words?: string[]}>} dropped
+ */
 export function droppedMessage(dropped) {
-  const words = [...new Set(dropped.flatMap((d) => d.words))]
-  const quotes = dropped.map((d) => `‘${d.text}’`).join(' ')
-  return `${quotes} — ‘${words.join('’, ‘')}’ 같은 표현은 상품 페이지에 쓸 수 없어서 뺐어요.`
+  const parts = dropped.map((d) => {
+    const why = d.reason || (d.words?.length ? `‘${d.words.join('’, ‘')}’ 같은 표현은 쓸 수 없어요` : '쓸 수 없는 표현이에요')
+    const cert = d.type === 'cert' ? ' 인증서가 있으면 인증 칸에 적고 다시 써 주세요.' : ''
+    return d.fix ? `‘${d.text}’ → ‘${d.fix}’ (${why})` : `‘${d.text}’ 뺌 (${why})${cert}`
+  })
+  return `상품 페이지에 쓸 수 없는 표현을 고쳤어요. ${parts.join(' ')}`
 }
