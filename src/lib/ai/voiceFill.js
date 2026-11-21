@@ -13,6 +13,7 @@ import {
   thisYear,
   unitBases,
 } from '@/app/seller/productForm.js'
+import { dropBannedSentences } from '@/lib/catalog/bannedWords.js'
 import { FEATURE_MODELS } from './models.js'
 import { chat } from './openrouter.js'
 
@@ -107,7 +108,9 @@ function cleanOptions(list, category) {
 
 /**
  * @param {string} text 생산자가 말한 문장
- * @returns {Promise<{fields: object}>} 말한 칸만 들어 있습니다. options는 [{amount, unit, price, note}]
+ * @returns {Promise<{fields: object, dropped: Array<{text: string, words: string[]}>}>}
+ *   fields: 말한 칸만 들어 있습니다. options는 [{amount, unit, price, note}]
+ *   dropped: 금지 표현이 있어 칸에 넣지 않은 문장
  */
 export async function fillFromVoice(text) {
   const answer = await chat([{ role: 'user', content: `오늘: ${todayKst()}\n\n생산자가 한 말:\n${text}` }], {
@@ -138,8 +141,20 @@ export async function fillFromVoice(text) {
     harvest_note: clip(raw.harvest_note, 300),
     seller_note: String(raw.seller_note ?? '').trim().slice(0, 800),
   }
+
+  // 손님이 읽는 칸에서 금지 표현(효능·최상급·관리자 금지어)이 든 문장을 빼고, 뺀 문장을 화면에 알려 줍니다.
+  // 말한 그대로 칸에 넣으면 저장할 때 막히므로 여기서 미리 뺍니다. 인증 표현은 인증 정보를 아직 몰라 저장 검사에 맡깁니다.
+  const texts = Object.fromEntries(SHOWN_FIELDS.map((key) => [key, fields[key]]))
+  for (const [i, o] of fields.options.entries()) texts[`option_${i}`] = o.note
+  const clean = await dropBannedSentences(texts, { cert: false })
+  for (const key of SHOWN_FIELDS) fields[key] = clean.texts[key]
+  fields.options = fields.options.map((o, i) => ({ ...o, note: clean.texts[`option_${i}`] }))
+
   // 빈 칸은 빼고 돌려줍니다. 화면은 받은 칸만 채웁니다.
   return {
     fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => (Array.isArray(v) ? v.length : v))),
+    dropped: clean.dropped.map((d) => ({ text: d.text, words: d.words })),
   }
 }
+
+const SHOWN_FIELDS = ['name', 'variety', 'harvest_note', 'seller_note']

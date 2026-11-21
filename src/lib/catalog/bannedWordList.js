@@ -15,3 +15,16 @@ export const CERT_WORDS = ['유기농', '무농약', '친환경', '저농약', '
 
 /** 띄어쓰기를 무시하고 비교하려고 공백을 지우고 소문자로 바꿉니다. ('면역 력'도 '면역력'으로) */
 export const squash = (text) => String(text ?? '').replace(/\s+/g, '').toLowerCase()
+
+// 금지어가 들어 있지만 사람 몸이 아니라 작물·상품 이야기인 농사 말입니다. 검사 전에 지워서 막지 않습니다.
+// 예) '병해충 예방하려고 봉지를 씌웠어요'는 효능 주장이 아님
+export const SAFE_PHRASES = [
+  '병해충 예방', '병충해 예방', '병해 예방', '해충 예방', '냉해 예방', '동해 예방', '서리 피해 예방', '낙과 예방', '열과 예방',
+  '부패 예방', '변질 예방', '곰팡이 예방', '무름 예방',
+].map((p) => p.replace(/\s+/g, ''))
+
+/** 금지어 검사용 글: 띄어쓰기를 지우고 농사 말(SAFE_PHRASES)을 뺍니다. */
+export const banCheckText = (text) => SAFE_PHRASES.reduce((s, p) => s.replaceAll(p, ' '), squash(text))
+
+/** 문장으로 나눕니다. 마침표 뒤에 띄어쓰기나 글 끝이 올 때만 나눕니다. ('7.5kg'은 한 문장) 이어 붙이면 원문 그대로 */
+export const splitSentences = (text) => String(text ?? '').match(/.+?(?:[.!?。]+(?=\s|$)|$)\s*/gsu) ?? []

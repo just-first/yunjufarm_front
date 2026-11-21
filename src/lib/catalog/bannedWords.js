@@ -7,7 +7,7 @@ import { db } from '@/lib/db/supabase.js'
 // 기본 목록에 관리자 '금지어 사전'(public.banned_words)을 더해서 씁니다.
 
 // 기본 목록은 bannedWordList.js에 있습니다. (AI 사진 설명 정리도 같은 목록을 씀)
-import { CERT_WORDS, DEFAULT_WORDS, squash } from './bannedWordList.js'
+import { CERT_WORDS, DEFAULT_WORDS, banCheckText, splitSentences, squash } from './bannedWordList.js'
 
 export { CERT_WORDS, DEFAULT_WORDS }
 
@@ -51,25 +51,60 @@ async function countHits(ids) {
  * @returns {Promise<Array<{field: string, type: 'banned', text: string}>>}
  */
 export async function findBannedWords(texts, { certification } = {}) {
+  const { dictionary, words } = await bannedList({ certification })
+  const found = []
+  for (const [field, value] of Object.entries(texts)) {
+    const text = banCheckText([value].flat().join(' '))
+    for (const word of words) {
+      if (text.includes(squash(word))) found.push({ field, type: 'banned', text: word })
+    }
+  }
+  countDictionaryHits(dictionary, found.map((f) => f.text))
+  return found
+}
+
+/**
+ * 금지 표현이 든 문장을 뺍니다. 말로 채운 칸처럼 생산자가 저장 전에 다시 보는 글에 씁니다.
+ * (저장할 때는 findBannedWords로 막습니다. 여기서 미리 빼고 무엇을 뺐는지 알려 주면 저장에서 막히지 않습니다)
+ *
+ * @param {Record<string, string>} texts { 칸 이름: 글 }
+ * @param {{certification?: string | null, cert?: boolean}} [options] cert: false면 인증 표현은 건드리지 않습니다
+ *   (인증 여부를 아직 모를 때. 저장 검사에서 인증 정보와 함께 다시 봅니다)
+ * @returns {Promise<{ texts: Record<string, string>, dropped: Array<{field: string, text: string, words: string[]}> }>}
+ */
+export async function dropBannedSentences(texts, { certification, cert = true } = {}) {
+  const { dictionary, words } = await bannedList({ certification, cert })
+  const out = {}
+  const dropped = []
+  for (const [field, value] of Object.entries(texts)) {
+    const keep = []
+    for (const sentence of splitSentences(value)) {
+      const s = banCheckText(sentence)
+      const hit = words.filter((w) => s.includes(squash(w)))
+      if (hit.length) dropped.push({ field, text: sentence.trim(), words: hit })
+      else keep.push(sentence)
+    }
+    out[field] = keep.join('').trim()
+  }
+  countDictionaryHits(dictionary, dropped.flatMap((d) => d.words))
+  return { texts: out, dropped }
+}
+
+async function bannedList({ certification, cert = true }) {
   const certified = squash(certification)
   const dictionary = await adminWords()
   const words = [
     ...new Set([
       ...DEFAULT_WORDS,
       ...dictionary.map((r) => r.word),
-      ...CERT_WORDS.filter((w) => !certified.includes(squash(w))),
+      ...(cert ? CERT_WORDS.filter((w) => !certified.includes(squash(w))) : []),
     ]),
   ]
+  return { dictionary, words }
+}
 
-  const found = []
-  for (const [field, value] of Object.entries(texts)) {
-    const text = squash([value].flat().join(' '))
-    for (const word of words) {
-      if (text.includes(squash(word))) found.push({ field, type: 'banned', text: word })
-    }
-  }
-  const hitWords = new Set(found.map((f) => squash(f.text)))
+function countDictionaryHits(dictionary, hit) {
+  const hitWords = new Set(hit.map(squash))
   const hitIds = dictionary.filter((r) => hitWords.has(squash(r.word))).map((r) => r.id)
   if (hitIds.length) void countHits(hitIds)
-  return found
 }

@@ -16,11 +16,14 @@ const DEMO_FIELDS = {
   seller_note: '성환에서 키운 신고배예요. 발송하는 날 아침에 따서 보내 드려요.',
 }
 
-/** 칸별 값(fields). 못 읽으면 Error(생산자에게 보여 줄 문장) */
+/**
+ * 칸별 값(fields)과 금지 표현이 있어 뺀 문장(dropped: [{text, words}]). 못 읽으면 Error(생산자에게 보여 줄 문장)
+ * @returns {Promise<{fields: object, dropped: Array<{text: string, words: string[]}>}>}
+ */
 export async function readVoice(text, demo) {
   if (demo) {
     await new Promise((r) => setTimeout(r, 600))
-    return DEMO_FIELDS
+    return { fields: DEMO_FIELDS, dropped: [] }
   }
   const res = await fetch('/api/products/voice', {
     method: 'POST',
@@ -29,6 +32,16 @@ export async function readVoice(text, demo) {
   }).catch(() => null)
   const data = await res?.json().catch(() => null)
   if (!res?.ok || !data?.fields) throw new Error(data?.error ?? '말씀을 칸으로 나누지 못했어요. 다시 눌러 주거나 2단계에서 직접 적어 주세요.')
-  if (!Object.keys(data.fields).length) throw new Error('채울 내용을 찾지 못했어요. 상품 이름과 무게·가격을 넣어 다시 말해 주세요.')
-  return data.fields
+  const dropped = Array.isArray(data.dropped) ? data.dropped : []
+  if (!Object.keys(data.fields).length) {
+    throw new Error(`채울 내용을 찾지 못했어요. 상품 이름과 무게·가격을 넣어 다시 말해 주세요.${dropped.length ? ` ${droppedMessage(dropped)}` : ''}`)
+  }
+  return { fields: data.fields, dropped }
+}
+
+/** '이 표현은 뺐어요' 안내 문장 */
+export function droppedMessage(dropped) {
+  const words = [...new Set(dropped.flatMap((d) => d.words))]
+  const quotes = dropped.map((d) => `‘${d.text}’`).join(' ')
+  return `${quotes} — ‘${words.join('’, ‘')}’ 같은 표현은 상품 페이지에 쓸 수 없어서 뺐어요.`
 }

@@ -14,7 +14,7 @@ import VoiceButton from '../VoiceButton.jsx'
 import AiDraft from './AiDraft.jsx'
 import PhotoCards, { PhotoSlot } from './PhotoCards.jsx'
 import useDraftPhotos from './useDraftPhotos.js'
-import { readVoice } from './readVoice.js'
+import { droppedMessage, readVoice } from './readVoice.js'
 import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero } from './cards.js'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
@@ -575,9 +575,10 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     let base = form
     if (text) {
       if (said.status === 'fulfilled') {
-        applyVoice(said.value)
-        base = voiceForm(form, said.value).next
-        stage('read', 'ok', '아래 확인 목록에서 맞는지 봐 주세요.')
+        const { fields, dropped } = said.value
+        applyVoice(fields)
+        base = voiceForm(form, fields).next
+        stage('read', 'ok', `아래 확인 목록에서 맞는지 봐 주세요.${dropped.length ? ` ${droppedMessage(dropped)}` : ''}`)
       } else stage('read', 'fail', said.reason?.message)
     }
 
