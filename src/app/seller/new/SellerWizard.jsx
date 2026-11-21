@@ -12,6 +12,8 @@ import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
 import VoiceFill from './VoiceFill.jsx'
+import PhotoBatch from './PhotoBatch.jsx'
+import usePhotoBatch from './usePhotoBatch.js'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -284,6 +286,21 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const photoSlot = useRef(null)
   const panel = useRef(null)
   const [zoom, setZoom] = useState(0.5)
+  const photoBatch = usePhotoBatch({
+    demo,
+    farmerId: farmer.id,
+    onApply: (entries) => {
+      // 고른 사진만 갤러리에 넣고, 긴 상세 이미지는 그대로 둡니다.
+      setPhotos((prev) => ({
+        ...Object.fromEntries(Object.entries(prev).filter(([slot]) => !PHOTO_SLOTS.some((p) => p.slot === slot))),
+        ...Object.fromEntries(entries.map((p) => [p.slot, p.url])),
+      }))
+      setForm((prev) => ({
+        ...prev,
+        blocks: entries.map((p) => ({ image: p.url, title: p.title.slice(0, BLOCK_TITLE_MAX), text: p.text.slice(0, BLOCK_TEXT_MAX) })).slice(0, MAX_BLOCKS),
+      }))
+    },
+  })
 
   const current = STEPS[step]
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
@@ -301,7 +318,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   const setBlock = (i, patch) => setForm((prev) => ({ ...prev, blocks: prev.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) }))
   const addBlock = (title = '') => setForm((prev) => ({ ...prev, blocks: [...prev.blocks, emptyBlock(title)].slice(0, MAX_BLOCKS) }))
   const removeBlock = (i) => {
-    if (demo && form.blocks[i]?.image) URL.revokeObjectURL(form.blocks[i].image)
+    if (demo && form.blocks[i]?.image && !photoBatch.ownsUrl(form.blocks[i].image)) URL.revokeObjectURL(form.blocks[i].image)
     setForm((prev) => ({ ...prev, blocks: prev.blocks.filter((_, j) => j !== i) }))
   }
   const moveBlock = (i, d) =>
@@ -456,7 +473,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     const put = (url) => (block === null ? setPhotos((p) => ({ ...p, [slot]: url })) : setBlock(block, { image: url }))
     if (demo) {
       const old = block === null ? photos[slot] : form.blocks[block]?.image
-      if (old) URL.revokeObjectURL(old)
+      if (old && !photoBatch.ownsUrl(old)) URL.revokeObjectURL(old)
       put(URL.createObjectURL(file))
       return
     }
@@ -478,7 +495,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     }
   }
   const removePhoto = (slot) => {
-    if (demo) URL.revokeObjectURL(photos[slot])
+    if (demo && !photoBatch.ownsUrl(photos[slot])) URL.revokeObjectURL(photos[slot])
     const rest = { ...photos }
     delete rest[slot]
     setPhotos(rest)
@@ -646,6 +663,10 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   const save = async (publish) => {
     setSaveError('')
+    if (photoBatch.busy || Object.values(uploading).some(Boolean)) {
+      setSaveError('사진을 처리하고 있어요. 다 끝나면 저장해 주세요.')
+      return
+    }
     if (!form.name.trim() || !optionsOk) {
       setSaveError('저장하려면 상품 이름과 판매 단위의 양·가격이 있어야 해요. 2단계에서 채워 주세요.')
       return
@@ -948,6 +969,15 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     {form.category === 'base' && !demo && (
                       <LabelScanner onRead={applyScan} desc="포장 뒷면의 표시사항 표를 찍으면 상품 이름·내용량과 법정 표시 항목을 채워 드려요. 채운 값은 다음 단계에서 확인해 주세요." />
                     )}
+                    <PhotoBatch
+                      batch={photoBatch}
+                      slots={slots}
+                      context={JSON.stringify({ name: form.name, category: form.category, kind: form.kind, variety: form.variety, harvest_note: form.harvest_note, seller_note: form.seller_note })}
+                      demo={demo}
+                      mayReplace={() => (!hasPhoto && !form.blocks.length) || window.confirm('현재 상품 사진과 사진·글 블록을 새 배치로 바꿔요. 직접 고친 내용도 바뀝니다. 계속할까요?')}
+                      onPreview={() => setPreviewing(true)}
+                      onEditBlocks={() => editFromPreview({ step: 'story', field: '#sw-blocks' })}
+                    />
                     <input ref={photoInput} type="file" accept="image/*" onChange={addPhoto} hidden />
                     <div className="mk-field">
                       <span className="mk-field__label">
