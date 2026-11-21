@@ -14,7 +14,7 @@ import CartAddButton from '@/components/CartAddButton.jsx'
 // 등록한 버튼이 없거나 못 불러오면 아래 기본 버튼을 씁니다. 맞춤 상품 추천 버튼은 늘 맨 앞에 둡니다.
 const toButton = (text) => ({ label: text, message: text })
 const RECOMMEND_BUTTON = toButton(RECOMMEND_START)
-const DEFAULT_QUICK = ['오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결', '윤주는 어떤 회사?'].map(toButton)
+const DEFAULT_QUICK = ['오늘 뭐 해먹지?', '배송 안내', '교환·환불', '고객센터 연결'].map(toButton)
 
 const QUIZ_STOP = '그만하기'
 

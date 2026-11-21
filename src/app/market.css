@@ -352,7 +352,7 @@
 
 .mk .mk-title h2 {
   font-size: 1.85rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.03em;
 }
@@ -382,7 +382,7 @@
   margin-top: 10px;
   font-size: 0.97rem;
   line-height: 1.5;
-  color: #999999;
+  color: #666666;
 }
 
 /* 가운데 작은 분류 칩 */
@@ -401,19 +401,20 @@
 }
 
 .mk-tabs--center .mk-tab {
-  min-height: 38px;
-  padding: 0 16px;
-  border-color: #e2e2e2;
+  min-height: 42px;
+  padding: 0 18px;
+  border-color: #d9d9d9;
   border-radius: 6px;
-  font-size: 0.9rem;
-  color: #666666;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: #444444;
 }
 
 .mk-tabs--center .mk-tab[aria-selected='true'] {
   background: var(--green-800);
   border-color: var(--green-800);
   color: var(--white);
-  font-weight: 600;
+  font-weight: 700;
 }
 .mk-section {
   margin-top: 64px;
@@ -549,9 +550,10 @@
   align-self: stretch;
   margin-top: 14px;
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   line-height: 1.4;
-  color: #999999;
+  color: #666666;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -564,10 +566,10 @@
   margin-top: 4px;
   min-height: 2.9em;
   font-size: 0.97rem;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.45;
   letter-spacing: -0.01em;
-  color: #333333;
+  color: #222222;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -579,7 +581,7 @@
 }
 
 .mk-card__unit {
-  color: #999999;
+  color: #666666;
 }
 
 .mk-card__summary {
@@ -589,10 +591,10 @@
 
 .mk-card__price {
   margin-top: 6px;
-  font-size: 1.06rem;
-  font-weight: 700;
+  font-size: 1.1rem;
+  font-weight: 800;
   line-height: 1.3;
-  color: #222222;
+  color: #111111;
 }
 
 /* ---------- 농부 카드 ---------- */
@@ -759,7 +761,7 @@
   border-radius: 6px;
   background: var(--white);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 500;
   color: var(--mk-ink);
   cursor: pointer;
@@ -2971,8 +2973,9 @@
 .mk-intro > p {
   max-width: 460px;
   font-size: 1.1rem;
+  font-weight: 500;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.95);
 }
 
 .mk-intro .mk-hero__actions {
@@ -3194,7 +3197,7 @@
 
 .mk-shortcut span {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 600;
 }
 

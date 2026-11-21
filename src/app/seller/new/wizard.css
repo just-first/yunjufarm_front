@@ -641,3 +641,134 @@
   flex-direction: column;
   gap: 18px;
 }
+
+/* ── 말로 한 번에 채우기 ── */
+.sw-voicefill textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+  padding: 10px 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* 말로 채운 칸. 생산자가 고치면 표시가 사라집니다. */
+.mk-field.sw-voiced {
+  padding: 10px 12px;
+  margin: -10px -12px;
+  border-radius: 10px;
+  background: #f1f8e6;
+  box-shadow: inset 0 0 0 1px #cfe5b0;
+}
+
+.sw-voice-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #cfe5b0;
+  background: #fbfdf6;
+}
+
+.sw-voice-review__title {
+  font-size: 1.05rem;
+  color: var(--mk-green-dark);
+}
+
+.sw-voice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.sw-voice-list li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.98rem;
+}
+
+.sw-voice-list span {
+  color: var(--mk-muted);
+}
+
+.sw-voice-list b {
+  overflow-wrap: anywhere;
+}
+
+/* 무게·가격은 크게 다시 보여 주고 '네, 맞아요'를 받습니다. */
+.sw-voice-price {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid #f0b35a;
+  background: #fff8ec;
+}
+
+.sw-voice-price.is-ok {
+  border-color: #cfe5b0;
+  background: #fff;
+}
+
+.sw-voice-price__label {
+  font-size: 0.9rem;
+  color: var(--mk-muted);
+}
+
+.sw-voice-price__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 1.35rem;
+}
+
+.sw-voice-price__ask {
+  font-weight: 700;
+}
+
+.sw-voice-price__ok {
+  font-weight: 700;
+  color: var(--mk-green-dark);
+}
+
+.sw-voice-price__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sw-voice-legal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.98rem;
+}
+
+.sw-voice-legal > p {
+  color: var(--mk-muted);
+}
+
+.sw-voice-legal__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+@media (max-width: 560px) {
+  .sw-voice-list li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .sw-voice-list span {
+    grid-column: 1 / -1;
+  }
+}

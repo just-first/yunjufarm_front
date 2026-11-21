@@ -36,7 +36,7 @@
   --leaf-soft: #eef2ea;
   --leaf-faint: #f7f7f5;
   --ink: #232a25;
-  --muted: #677069;
+  --muted: #555b56;
   --line: #e8e8e8;
   --white: #ffffff;
 
@@ -46,8 +46,8 @@
   --shadow-lg: 0 14px 40px rgba(31, 58, 40, 0.16);
   --header-h: 72px;
 
-  --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'MaruBuri', 'IBM Plex Sans KR', serif;
+  --font-body: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: 'MaruBuri', 'Pretendard Variable', Pretendard, serif;
 }
 
 *,
@@ -56,12 +56,18 @@
   box-sizing: border-box;
 }
 
+/* 기본 글자 크기: 어르신도 편히 읽도록 20px(브라우저 기본 16px의 125%). rem으로 적은 글자 크기가 모두 함께 커집니다. */
+html {
+  font-size: 125%;
+}
+
 body {
   margin: 0;
   background: var(--page-bg);
   color: var(--ink);
   font-family: var(--font-body);
-  line-height: 1.65;
+  line-height: 1.7;
+  font-weight: 400;
   letter-spacing: -0.01em;
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
@@ -265,7 +271,7 @@ img {
   height: var(--hd-top);
   background: var(--page-bg);
   color: #333333;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .header__top .header__wrap {
@@ -468,8 +474,8 @@ img {
   border: none;
   background: none;
   font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: var(--green-800);
   cursor: pointer;
 }
@@ -528,8 +534,8 @@ img {
   height: var(--header-h);
   padding: 0 8px;
   white-space: nowrap;
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .header .nav__link:hover {
@@ -565,12 +571,12 @@ img {
 
 @media (max-width: 720px) {
   .nav__all {
-    font-size: 0.9rem;
+    font-size: 1.02rem;
     gap: 6px;
   }
 
   .header .nav__link {
-    font-size: 0.9rem;
+    font-size: 1.02rem;
   }
 
   .header__icons {
@@ -667,17 +673,18 @@ img {
   }
 
   .nav__all {
-    font-size: 0.9rem;
+    font-size: 1.02rem;
   }
 
   .header .nav__link {
     padding: 0 9px;
-    font-size: 0.9rem;
+    font-size: 1.02rem;
   }
 }
 
 /* ---------- 검색창 (상단바 · 상품 목록) ---------- */
 .search {
+  min-width: 0;
   display: flex;
   align-items: center;
   height: 44px;
@@ -690,11 +697,12 @@ img {
 .search input {
   flex: 1;
   min-width: 0;
+  width: 100%; /* 입력칸 기본 너비(글자 수 기준)가 커져도 검색창 밖으로 밀어내지 않게 */
   border: none;
   outline: none;
   background: transparent;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1.02rem;
   color: var(--ink);
 }
 
@@ -886,8 +894,8 @@ img {
   margin: 0 0 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 800;
   color: var(--forest-ink);
   transition: color 0.2s;
 }
@@ -898,7 +906,7 @@ img {
 
 .mega__link {
   padding: 7px 0;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   color: var(--muted);
   transition: color 0.2s, transform 0.2s;
 }
@@ -1430,7 +1438,7 @@ label.agree__row {
 .page-hero h1 {
   color: var(--ink);
   font-size: 1.85rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -1438,7 +1446,7 @@ label.agree__row {
   margin-top: 10px;
   font-size: 0.97rem;
   line-height: 1.5;
-  color: #999999;
+  color: #666666;
 }
 
 .promise-bar {
@@ -1603,7 +1611,7 @@ label.agree__row {
   background: var(--white);
   color: var(--ink);
   font-weight: 500;
-  font-size: 0.9rem;
+  font-size: 1.02rem;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
@@ -1621,7 +1629,7 @@ label.agree__row {
   border: 1px solid #e2e2e2;
   border-radius: 6px;
   background: var(--white);
-  font-size: 0.9rem;
+  font-size: 1.02rem;
   color: #666666;
 }
 
@@ -1748,7 +1756,7 @@ label.agree__row {
   overflow: hidden;
   font-size: 0.82rem;
   line-height: 1.4;
-  color: #999999;
+  color: #666666;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1758,9 +1766,9 @@ label.agree__row {
   margin-top: 4px;
   min-height: 2.9em;
   font-size: 0.97rem;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.45;
-  color: #333333;
+  color: #222222;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1774,16 +1782,16 @@ label.agree__row {
 
 .product-card__price {
   margin-top: 6px;
-  font-size: 1.06rem;
-  font-weight: 700;
+  font-size: 1.1rem;
+  font-weight: 800;
   line-height: 1.3;
-  color: #222222;
+  color: #111111;
 }
 
 
 
 .product-card__unit {
-  color: #999999;
+  color: #666666;
 }
 
 /* ---------- 상품 카드 '담기' 버튼 (홈·상품 목록 공용) ---------- */
@@ -1793,14 +1801,15 @@ label.agree__row {
   justify-content: center;
   gap: 4px;
   width: 100%;
-  height: 42px;
+  height: 44px;
   margin-top: 10px;
-  border: 1px solid #dddddd;
+  border: 1px solid #d6d6d6;
   border-radius: 6px;
   background: var(--white);
   font: inherit;
   font-size: 0.93rem;
-  color: #333333;
+  font-weight: 600;
+  color: #222222;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
 }
@@ -5067,4 +5076,151 @@ html:has(.main--shop) {
   .detail-block:nth-child(even) img {
     order: 0;
   }
+}
+
+/* ---------- 글자 크기 (오른쪽 아래 '글자' 버튼, src/components/FontSizeFab.jsx) ----------
+   사이트 글씨는 거의 rem이라 html 글씨 크기만 바꾸면 함께 커집니다.
+   손님 화면·판매자 센터·관리자 화면 모두 같은 값을 씁니다.
+   기본(보통)이 125%(20px)라 크게 22px, 아주 크게 24px입니다. */
+html[data-font-size='large'] {
+  font-size: 137.5%;
+}
+
+html[data-font-size='xlarge'] {
+  font-size: 150%;
+}
+
+/* 상단 고정 바가 있는 단계별 상품 등록(휴대폰)에서는 '다음'·'미리보기' 버튼을 가리지 않게 위로 올립니다. */
+@media (max-width: 960px) {
+  html:has(.sw-nav) .floating--solo {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 오른쪽 아래 떠 있는 '글자 크기' 버튼과 펼침 창. 버튼은 px로 두어 글씨를 키워도 크기가 그대로입니다. */
+.font-fab {
+  position: relative;
+}
+
+.fab--font {
+  border: 2px solid var(--forest);
+  background: var(--white);
+  color: var(--forest-ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: inherit;
+}
+
+.fab--font__mark {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.fab--font__mark span {
+  font-size: 22px;
+}
+
+.fab--font__text {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.font-fab__panel {
+  position: absolute;
+  right: calc(100% + 12px);
+  bottom: 0;
+  width: 190px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.font-fab__title {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--forest-ink);
+}
+
+.font-fab__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.font-fab__option:hover {
+  border-color: var(--forest);
+}
+
+.font-fab__option[aria-pressed='true'] {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+}
+
+.font-fab__sample {
+  width: 30px;
+  text-align: center;
+  line-height: 1;
+}
+
+.font-fab__sample--normal {
+  font-size: 16px;
+}
+
+.font-fab__sample--large {
+  font-size: 21px;
+}
+
+.font-fab__sample--xlarge {
+  font-size: 27px;
+}
+
+@media (max-width: 720px) {
+  /* 글씨를 키우면 검색창 입력칸의 기본 너비(글자 수 기준)도 커져 화면 밖으로 밀려납니다. 줄어들 수 있게 둡니다. */
+  .search--header,
+  .search--header input {
+    min-width: 0;
+  }
+
+  /* 상추봇 창이 열리면 글자 크기 버튼도 숨깁니다. (고객센터 버튼과 같은 이유) */
+  .floating.is-chat-open .font-fab {
+    display: none;
+  }
+
+  /* 상품 2열 목록: 칸이 글씨 길이만큼 넓어지지 않게 둘로 똑같이 나누고, 긴 산지 이름은 줄을 바꿉니다. */
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-card-wrap {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* 메인 '약속' 띠: 글씨가 커지면 설명이 칸 밖으로 잘리지 않고 다음 줄로 넘어가게 합니다. */
+  .mk-promise li > span {
+    min-width: 0;
+  }
+
 }

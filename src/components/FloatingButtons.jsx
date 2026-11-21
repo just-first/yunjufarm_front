@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import ChatPanel from './ChatPanel.jsx'
+import { FontSizeFab } from './FontSizeFab.jsx'
 import { HeadsetIcon, LettuceIcon } from './Icons.jsx'
 import { OPEN_CHAT_EVENT, isSellerPath } from './chat.js'
 
@@ -42,13 +43,22 @@ export default function FloatingButtons() {
   }, [])
 
   // 판매자 센터에는 손님용 상담 버튼을 띄우지 않습니다. 모바일에서 입력칸·고정 바를 가립니다.
-  if (isSellerPath(pathname)) return null
+  // 글자 크기 버튼은 어르신 판매자에게도 필요해 이것만 남깁니다.
+  if (isSellerPath(pathname)) {
+    return (
+      <div className="floating floating--solo">
+        <FontSizeFab key={pathname} />
+      </div>
+    )
+  }
 
   return (
     <>
       {chatOpen && <ChatPanel start={chatStart} onClose={() => setChatOpen(false)} />}
 
       <div className={`floating ${chatOpen ? 'is-chat-open' : ''}`}>
+        {/* 페이지를 옮기면 펼친 글자 크기 창도 닫히도록 key로 새로 그립니다. */}
+        <FontSizeFab key={pathname} />
         <Link
           href="/support"
           className={`fab fab--support ${pathname === '/support' ? 'is-current' : ''}`}
