@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>윤주 로컬마켓 발표</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 1600×900 무대 한 장을 화면에 맞춰 키우고, 손그림 이중 테두리 안에 한 장 한 메시지.
+   발표장 프로젝터용으로 밝은 종이 한 가지 테마로 고정합니다. */
+:root {
+  --paper: #fbfbf6;
+  --ink: #1d1f1a;
+  --muted: #565b51;
+  --leaf: #2f5d36;
+  --sprout: #a6cf7e;
+  --sprout-soft: #e9f3dd;
+  --tomato: #df5546;
+  --line: #c9ccc0;
+  --f-display: "Gowun Dodum", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --f-body: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --f-hand: "Gaegu", "Gowun Dodum", "Malgun Gothic", sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0; box-sizing: border-box; overflow: hidden;
+}
+* { box-sizing: border-box; }
+img { max-width: 100%; display: block; }
+
+.viewport { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.stage { position: relative; width: 1600px; height: 900px; transform-origin: center center; flex: none; }
+.frame { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.frame path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+
+.slide {
+  position: absolute; inset: 0; display: none; overflow: hidden;
+  padding: 92px 150px 128px; flex-direction: column; align-items: center;
+}
+.slide.on { display: flex; animation: enter .55s var(--ease); }
+
+/* 글자 크기: 제목 68 / 본문 36 이상 / 메모 28 */
+h1, h2 { font-family: var(--f-display); font-weight: 400; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 70px; line-height: 1.15; text-align: center; }
+.eyebrow { font-family: var(--f-hand); font-size: 38px; color: var(--leaf); line-height: 1; margin-bottom: 10px; }
+.lead { font-size: 36px; color: var(--muted); margin: 14px 0 0; text-align: center; }
+p { margin: 0; }
+.hl { background: linear-gradient(transparent 58%, var(--sprout) 58%, var(--sprout) 92%, transparent 92%) no-repeat 0 0 / 100% 100%; padding: 0 4px; }
+.green { color: var(--leaf); }
+.hand { font-family: var(--f-hand); }
+
+/* 손그림 상자 */
+.sketch {
+  border: 4px solid var(--ink);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  background: #fff;
+}
+.shot { border: 4px solid var(--ink); background: #fff; }
+.char { position: absolute; z-index: 6; pointer-events: none; }
+
+/* 표지 */
+.cover { justify-content: center; text-align: center; gap: 18px; }
+.cover .kicker { font-family: var(--f-hand); font-size: 48px; color: var(--leaf); }
+.cover h1 { font-size: 150px; line-height: 1; }
+.cover .tag { font-size: 42px; }
+.cover .meta { font-size: 30px; color: var(--muted); margin-top: 14px; }
+.qr { position: absolute; z-index: 6; text-align: center; font-family: var(--f-hand); font-size: 30px; color: var(--leaf); }
+.qr img { border: 4px solid var(--ink); background: #fff; }
+
+/* 문제 */
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px; margin-top: 56px; width: 100%; }
+.pain { padding: 26px 30px 34px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+.pain img { height: 170px; width: auto; }
+.who { font-size: 28px; font-weight: 700; color: #fff; background: var(--leaf); border-radius: 999px; padding: 4px 22px; }
+.who.farm { background: var(--tomato); }
+.pain p { font-size: 38px; line-height: 1.4; font-weight: 500; }
+
+/* 그래서 만들었어요 */
+.made { display: grid; grid-template-columns: 620px 1fr; gap: 56px; align-items: center; margin-top: 40px; width: calc(100% + 80px); }
+.tilt { position: relative; transform: rotate(-2.5deg); }
+.tilt .shot { padding: 12px; }
+.tilt .tape { position: absolute; top: -26px; left: -30px; width: 150px; transform: rotate(-24deg); }
+.answers { display: flex; flex-direction: column; gap: 30px; }
+.answers div:not(.facts) { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: baseline; }
+.answers b { font-family: var(--f-hand); font-size: 40px; color: var(--leaf); }
+.answers span { word-break: keep-all; font-size: 36px; line-height: 1.35; font-weight: 500; }
+.facts { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.facts span { white-space: nowrap; font-size: 26px; border: 3px solid var(--ink); border-radius: 999px; padding: 4px 18px; background: #fff; }
+
+/* 누가 무엇을 */
+.flow { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 50px; width: 100%; }
+.node { width: 330px; padding: 24px 22px 30px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.node img { height: 150px; width: auto; }
+.node h3 { font-family: var(--f-display); font-weight: 400; font-size: 50px; margin: 0; }
+.node p { font-size: 32px; line-height: 1.4; }
+.arrow { display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--f-hand); font-size: 32px; color: var(--leaf); }
+.arrow svg { width: 110px; height: 40px; }
+.arrow path { fill: none; stroke: var(--leaf); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.note { font-size: 36px; margin-top: 40px; text-align: center; }
+
+/* 상품 등록 단계 */
+.steps-tabs { display: flex; gap: 10px; margin-top: 26px; }
+.steps-tabs button {
+  transition: background-color .3s, color .3s, border-color .3s;
+  font: 500 28px/1 var(--f-body); color: var(--muted); background: #fff; cursor: pointer;
+  border: 3px solid var(--line); border-radius: 999px; padding: 10px 22px;
+}
+.steps-tabs button[aria-selected="true"] { color: #fff; background: var(--leaf); border-color: var(--leaf); }
+.steps-tabs button:focus-visible, .nav button:focus-visible, a:focus-visible { outline: 4px solid var(--tomato); outline-offset: 3px; }
+.stepview { display: grid; grid-template-columns: 1fr 440px; gap: 40px; align-items: center; margin-top: 26px; width: calc(100% + 120px); flex: 1; min-height: 0; }
+.stepimg { display: grid; place-items: center; height: 100%; min-height: 0; }
+.pin { position: relative; display: inline-block; }
+.pin img { max-height: 560px; max-width: 880px; width: auto; height: auto; border: 4px solid var(--ink); background: #fff; }
+.mark {
+  position: absolute; border: 6px solid var(--tomato);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+  transform: rotate(-1.5deg); pointer-events: none;
+}
+.mark i { position: absolute; font: normal 700 34px/1 var(--f-hand); color: var(--tomato); white-space: nowrap; background: var(--paper); padding: 2px 8px; border-radius: 8px; }
+.steptext { word-break: keep-all; display: flex; flex-direction: column; gap: 18px; }
+.steptext .num { font-family: var(--f-hand); font-size: 46px; color: var(--leaf); line-height: 1; }
+.steptext h3 { font-family: var(--f-display); font-weight: 400; font-size: 54px; line-height: 1.2; margin: 0; }
+.steptext p { font-size: 34px; line-height: 1.45; }
+.care { background: var(--sprout-soft); border-radius: 18px; padding: 18px 22px; font-size: 31px; line-height: 1.45; }
+.care b { display: block; font-family: var(--f-hand); font-size: 34px; color: var(--leaf); }
+.step-panel { display: none; }
+.step-panel.on { display: contents; }
+
+/* 배려: 농가 */
+.quote { font-family: var(--f-display); font-size: 44px; margin-top: 18px; text-align: center; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; margin-top: 34px; width: calc(100% + 60px); }
+.tile { display: flex; flex-direction: column; gap: 12px; }
+.tile .pic { height: 150px; display: grid; place-items: center start; }
+.tile .pic img { max-height: 150px; width: auto; border: 3px solid var(--line); border-radius: 14px; background: #fff; }
+.tile p { font-size: 34px; font-weight: 500; }
+.tile p::before { content: "✓ "; color: var(--leaf); font-weight: 700; }
+.foot { font-size: 32px; color: var(--muted); margin-top: 26px; text-align: center; }
+
+/* 배려: 구매자 */
+.cols3 { display: grid; grid-template-columns: 1.15fr 1.1fr .8fr; gap: 36px; margin-top: 36px; width: calc(100% + 80px); align-items: end; }
+.col { display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; }
+.col img { max-height: 400px; width: auto; }
+.col p { font-size: 34px; font-weight: 500; line-height: 1.35; }
+.col small { display: block; font-size: 27px; color: var(--muted); font-weight: 400; margin-top: 4px; }
+
+/* AI */
+.ai3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 44px; width: 100%; }
+.ai { padding: 28px 26px 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ai img { height: 56px; width: auto; }
+.ai h3 { font-family: var(--f-display); font-weight: 400; font-size: 50px; margin: 0; }
+.ai p { font-size: 32px; line-height: 1.4; }
+.chain { display: flex; align-items: center; gap: 14px; margin-top: 46px; }
+.chain span { font-size: 34px; font-weight: 500; border: 3px solid var(--ink); border-radius: 999px; padding: 8px 26px; background: #fff; }
+.chain span.last { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+.chain em { font-style: normal; font-size: 36px; color: var(--leaf); }
+
+/* 숫자로 확인 */
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 44px; width: calc(100% + 80px); }
+.num-card { padding: 26px 20px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.num-card strong { font-family: var(--f-display); font-weight: 400; font-size: 92px; line-height: 1; color: var(--leaf); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.num-card strong small { font-size: 46px; color: var(--muted); }
+.num-card p { word-break: keep-all; font-size: 31px; line-height: 1.4; font-weight: 500; }
+.num-card.warm strong { color: var(--tomato); }
+.method { font-size: 27px; color: var(--muted); margin-top: 30px; text-align: center; }
+.evgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px; width: calc(100% + 80px); align-items: start; }
+.evtable { width: 100%; border-collapse: collapse; font-size: 28px; }
+.evtable th, .evtable td { padding: 9px 6px; border-bottom: 3px dashed var(--line); text-align: left; }
+.evtable th { font-weight: 500; color: var(--muted); font-size: 24px; }
+.evtable td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--leaf); white-space: nowrap; }
+.chatbox { display: flex; flex-direction: column; gap: 12px; }
+.bubble { word-break: keep-all; font-size: 25px; line-height: 1.5; border-radius: 22px; padding: 14px 20px; max-width: 100%; }
+.bubble.q { align-self: flex-end; background: var(--leaf); color: #fff; border-bottom-right-radius: 6px; }
+.bubble.a { align-self: flex-start; background: #fff; border: 3px solid var(--ink); border-bottom-left-radius: 6px; }
+.found { word-break: keep-all; font-size: 24px; line-height: 1.5; background: #fdecea; border-radius: 16px; padding: 12px 18px; color: var(--ink); }
+.found b { color: var(--tomato); font-family: var(--f-hand); font-size: 28px; }
+.small-note { word-break: keep-all; font-size: 26px; color: var(--muted); margin-top: 16px; text-align: center; }
+
+/* 관리자 */
+.admin { display: grid; grid-template-columns: 560px 1fr; gap: 64px; align-items: center; margin-top: 36px; width: 100%; }
+.admin ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 30px; }
+.admin li { font-size: 40px; font-weight: 500; }
+.admin li::before { content: "✓ "; color: var(--leaf); font-weight: 700; }
+
+/* 요청 반영 */
+.checks { display: grid; grid-template-columns: 1fr 1fr; column-gap: 70px; margin-top: 40px; width: 100%; }
+.checks li { list-style: none; font-size: 38px; padding: 18px 0; border-bottom: 3px dashed var(--line); display: flex; gap: 18px; align-items: center; }
+.checks ul { margin: 0; padding: 0; }
+.box { width: 46px; height: 46px; border: 4px solid var(--ink); display: grid; place-items: center; font-size: 34px; color: var(--leaf); font-weight: 700; flex: none; background: #fff; }
+
+/* 시연 */
+.demo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin-top: 50px; width: calc(100% + 80px); }
+.demo div { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.demo img { height: 120px; width: auto; }
+.demo b { font-family: var(--f-hand); font-size: 44px; color: var(--leaf); line-height: 1; }
+.demo p { font-size: 31px; line-height: 1.35; font-weight: 500; }
+.go { margin-top: 44px; display: inline-flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; color: #fff; background: var(--leaf); border-radius: 999px; padding: 16px 38px; text-decoration: none; }
+
+/* 해야 할 일 */
+.todo { margin: 44px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 60px; width: 100%; }
+.todo li { font-size: 40px; display: flex; gap: 18px; align-items: center; }
+.todo .box { color: transparent; }
+
+/* 끝 */
+.end { justify-content: center; text-align: center; gap: 16px; }
+.end h2 { font-size: 110px; }
+.end p { font-size: 40px; line-height: 1.45; }
+
+/* 부록 */
+.sys { display: flex; align-items: stretch; gap: 16px; margin-top: 44px; }
+.sys .sketch { width: 330px; padding: 22px 18px 26px; text-align: center; }
+.sys h3 { font-family: var(--f-display); font-weight: 400; font-size: 52px; margin: 0 0 8px; }
+.sys p { font-size: 30px; line-height: 1.4; }
+.sys small { display: block; color: var(--leaf); font-size: 26px; margin-top: 8px; }
+.sys .dbl { align-self: center; font-size: 50px; color: var(--leaf); }
+.branch { display: flex; gap: 30px; margin-top: 30px; }
+.branch span { font-size: 30px; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 26px; background: #fff; }
+.branch small { color: var(--leaf); font-size: 26px; margin-left: 8px; }
+.rows { display: flex; flex-direction: column; gap: 24px; margin-top: 40px; align-items: center; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row div { width: 270px; border: 4px solid var(--ink); border-radius: 18px; padding: 14px 10px; text-align: center; background: #fff; }
+.row div.soft { background: var(--sprout-soft); }
+.row b { display: block; font-size: 36px; font-family: var(--f-display); font-weight: 400; }
+.row span { font-size: 25px; color: var(--muted); }
+.row em { font-style: normal; color: var(--leaf); font-size: 36px; }
+.down { font-family: var(--f-hand); font-size: 32px; color: var(--leaf); }
+
+/* 진행 표시(목차 대신) */
+.progress { position: absolute; left: 140px; right: 230px; bottom: 64px; display: flex; gap: 8px; z-index: 7; }
+.progress div { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 20px; color: var(--muted); }
+.progress div::before { content: ""; height: 6px; border-radius: 3px; background: var(--line); transform-origin: left; transition: background-color .5s; }
+.progress div.done::before { background: var(--sprout); }
+.progress div.now { color: var(--leaf); font-weight: 700; }
+.progress div.now::before { background: var(--leaf); }
+.pageno { position: absolute; right: 140px; bottom: 70px; font-size: 22px; color: var(--muted); z-index: 7; font-variant-numeric: tabular-nums; }
+
+.nav { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; z-index: 20; opacity: 0; transition: opacity .3s; }
+body.moving .nav, .nav:focus-within { opacity: 1; }
+.nav button { font: 500 16px/1 var(--f-body); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+.timer { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); font: 700 22px/1 var(--f-body); color: var(--leaf); background: #fff; border: 2px solid var(--leaf); border-radius: 999px; padding: 8px 14px; z-index: 20; font-variant-numeric: tabular-nums; }
+
+/* 좁은 화면: 장을 세로로 이어 보기 */
+body.scroll { overflow-y: auto; overflow-x: hidden; }
+body.scroll .viewport { display: block; height: auto; padding-block: 12px; }
+body.scroll .stage-wrap { position: relative; width: 100%; margin-bottom: 14px; overflow: hidden; }
+body.scroll .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+body.scroll .slide { display: flex; animation: none; }
+body.scroll .nav, body.scroll .progress { display: none; }
+
+/* 움직임: 장이 켜질 때마다 처음부터 다시 재생돼요 (display:none → flex) */
+@keyframes enter { from { opacity: 0; translate: var(--dx, 0px) 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 28px; } }
+@keyframes pop { from { opacity: 0; translate: 0 24px; scale: .93; } 65% { scale: 1.015; } }
+@keyframes charIn { from { opacity: 0; translate: 0 90px; } 70% { opacity: 1; translate: 0 -10px; } }
+@keyframes bob { 0%, 100% { rotate: -2.5deg; } 50% { rotate: 2.5deg; } }
+@keyframes twinkle { 0%, 100% { scale: 1; rotate: 0deg; } 50% { scale: 1.15; rotate: 14deg; } }
+@keyframes beat { 0%, 60%, 100% { scale: 1; } 12% { scale: 1.18; } 26% { scale: 1; } 38% { scale: 1.1; } }
+@keyframes sway { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes hlDraw { from { background-size: 0% 100%; } }
+@keyframes markIn { from { opacity: 0; scale: 1.3; } 70% { opacity: 1; scale: .96; } }
+@keyframes draw { from { stroke-dashoffset: 100; } }
+@keyframes drawFrame { from { stroke-dashoffset: 1; } }
+@keyframes tick { from { color: transparent; scale: .4; } 70% { scale: 1.25; } }
+@keyframes ring { from { box-shadow: 0 0 0 0 rgba(47, 93, 54, .45); } to { box-shadow: 0 0 0 24px rgba(47, 93, 54, 0); } }
+@keyframes grow { from { transform: scaleX(0); } }
+
+.slide.on .rv { animation: rise .65s var(--ease) var(--d, 0s) backwards; }
+.slide.on .rv.sketch, .slide.on .rv.tilt, .slide.on .rv.col, .slide.on .rv.pin { animation-name: pop; animation-duration: .75s; }
+.slide.on .char { transform-origin: 50% 100%; animation: charIn .9s var(--ease) .45s backwards, bob 5s ease-in-out 1.4s infinite; }
+.slide.on .char[src*="sparkle"] { transform-origin: 50% 50%; animation: charIn .9s var(--ease) .3s backwards, twinkle 2.6s ease-in-out 1.2s infinite; }
+.slide.on .char[src*="hearts"] { transform-origin: 50% 50%; animation: charIn .9s var(--ease) 1s backwards, beat 2.4s ease-in-out 2s infinite; }
+.slide.on .ai img { transform-origin: 50% 100%; animation: sway 3.2s ease-in-out infinite; }
+.slide.on .ai:nth-child(2) img { animation-delay: -1s; }
+.slide.on .ai:nth-child(3) img { animation-delay: -2s; }
+.slide.on .hl { animation: hlDraw .8s var(--ease) .75s backwards; }
+.slide.on .mark { animation: markIn .55s var(--ease) 1s backwards; }
+.step-panel.on > * { animation: rise .5s var(--ease) backwards; }
+.step-panel.on > .steptext { animation-delay: .1s; }
+.step-panel.on .mark { animation-delay: .45s; }
+.step-panel.on .mark:nth-of-type(2) { animation-delay: .75s; }
+.arrow path { stroke-dasharray: 100; }
+.slide.on .arrow path { animation: draw .7s ease-out calc(var(--d, 0s) + .15s) backwards; }
+.slide.on .checks .box { animation: tick .45s var(--ease) calc(var(--d, 0s) + .3s) backwards; }
+.slide.on .go.rv { animation: rise .65s var(--ease) var(--d, 0s) backwards, ring 2.4s ease-out calc(var(--d, 0s) + 1s) infinite; }
+.slide.on .chain .last.rv { animation: pop .75s var(--ease) var(--d, 0s) backwards, ring 2.4s ease-out calc(var(--d, 0s) + .7s) 2; }
+.ch { display: inline-block; }
+.slide.on .ch { animation: rise .7s var(--ease) calc(.15s + var(--c) * .06s) backwards; }
+.frame path { stroke-dasharray: 1; animation: drawFrame 1.6s ease-in-out backwards; }
+.progress div.now::before { animation: grow .7s var(--ease); }
+@media (hover: hover) {
+  .sketch, .col .shot, .tile .pic img { transition: translate .25s var(--ease), box-shadow .25s; }
+  .sketch:hover, .col .shot:hover, .tile .pic img:hover { translate: 0 -6px; box-shadow: 0 12px 0 -4px rgba(29, 31, 26, .12); }
+}
+body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="viewport" id="viewport">
+  <div class="stage" id="stage">
+
+    <!-- 1 표지 -->
+    <section class="slide cover" data-sec="시작" data-title="표지">
+      <div class="kicker">충남 농산물 직거래</div>
+      <h1>윤주 로컬마켓</h1>
+      <p class="tag">농가와 소비자를 <span class="hl">바로 잇는</span> 쇼핑몰</p>
+      <p class="meta">팀 1등하조 · 고객사 윤주(주)농업회사법인</p>
+      <div class="qr" style="right:150px; top:120px"><img src="img/qr.png" alt="사이트 주소 QR 코드" width="150" height="150"><div>폰으로 같이 보기</div></div>
+      <img class="char" src="img/sparkle.webp" alt="" style="left:170px; top:110px; width:110px">
+      <img class="char" src="img/tomato.webp" alt="" style="left:30px; bottom:-40px; width:270px">
+      <img class="char" src="img/pear.webp" alt="" style="right:40px; bottom:-60px; width:230px">
+    </section>
+
+    <!-- 2 문제 -->
+    <section class="slide" data-sec="문제" data-title="무엇이 불편했을까?">
+      <h2>무엇이 불편했을까?</h2>
+      <div class="trio">
+        <div class="pain sketch"><img src="img/apple.webp" alt=""><span class="who">구매자</span><p>보관법·요리법을<br>물어볼 곳이 없어요</p></div>
+        <div class="pain sketch"><img src="img/peach.webp" alt=""><span class="who">구매자</span><p>누가, 어디서<br>키웠는지 몰라요</p></div>
+        <div class="pain sketch"><img src="img/carrot.webp" alt=""><span class="who farm">농가</span><p>쇼핑몰을 만들고<br>관리할 여력이 없어요</p></div>
+      </div>
+    </section>
+
+    <!-- 3 그래서 만들었어요 -->
+    <section class="slide" data-sec="서비스" data-title="그래서 만들었어요">
+      <h2>그래서 만들었어요</h2>
+      <p class="lead">농가가 올리고, 윤주가 중개하는 로컬마켓</p>
+      <div class="made">
+        <div class="tilt"><div class="shot"><img src="img/home.webp" alt="윤주 로컬마켓 메인 화면"></div><img class="tape" src="img/tape.webp" alt=""></div>
+        <div class="answers">
+          <div><b>농가는</b><span>사진과 정보만 올리면<br>바로 판매해요</span></div>
+          <div><b>구매자는</b><span>산지·생산자·제철·보관법을<br>보고 골라요</span></div>
+          <div><b>궁금하면</b><span>AI 상추봇이 답하고<br>재료까지 담아 줘요</span></div>
+          <div class="facts"><span>운영 윤주 농업회사법인</span><span>판매 천안 지역 농가</span><span>결제 토스페이먼츠</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 누가 무엇을 -->
+    <section class="slide" data-sec="서비스" data-title="누가 무엇을 하나요?">
+      <h2>누가 무엇을 하나요?</h2>
+      <div class="flow">
+        <div class="node sketch"><img src="img/carrot.webp" alt=""><h3>농가</h3><p>상품 등록·발송<br>정산 확인</p></div>
+        <div class="arrow"><span>올리면</span><svg viewBox="0 0 110 40" aria-hidden="true"><path pathLength="100" d="M4 22 C30 14 62 28 96 19 M82 8 L98 19 L84 32"/></svg></div>
+        <div class="node sketch"><img src="img/lettuce.webp" alt=""><h3>윤주</h3><p>입점 승인·환불<br>정산·운영 관리</p></div>
+        <div class="arrow"><span>승인하면</span><svg viewBox="0 0 110 40" aria-hidden="true"><path pathLength="100" d="M4 22 C30 14 62 28 96 19 M82 8 L98 19 L84 32"/></svg></div>
+        <div class="node sketch"><img src="img/strawberry.webp" alt=""><h3>구매자</h3><p>보고 결제<br>리뷰·문의 남기기</p></div>
+      </div>
+      <p class="note">주문은 <span class="hl">농가별로 나뉘어</span> 각 농가가 직접 보내요</p>
+    </section>
+
+    <!-- 5 상품 등록 5단계 -->
+    <section class="slide" id="steps" data-sec="상품 등록" data-title="상품 등록 5단계">
+      <h2 style="font-size:62px">상품 등록, 다섯 걸음이면 끝</h2>
+      <div class="steps-tabs" role="tablist" aria-label="상품 등록 단계">
+        <button role="tab" aria-selected="true" data-step="0">① 종류·사진</button>
+        <button role="tab" aria-selected="false" data-step="1">② 이름·가격</button>
+        <button role="tab" aria-selected="false" data-step="2">③ 상품 특징</button>
+        <button role="tab" aria-selected="false" data-step="3">④ 보관·배송</button>
+        <button role="tab" aria-selected="false" data-step="4">⑤ 최종 확인</button>
+      </div>
+      <div class="stepview">
+        <div class="step-panel on">
+          <div class="stepimg"><div class="pin"><img src="img/step1.webp" alt="1단계: 상품 종류와 사진 넣기 화면">
+            <span class="mark" style="left:1%; top:54%; width:44%; height:22%"><i style="left:30%; top:104%">사진 칸마다 안내</i></span>
+          </div></div>
+          <div class="steptext"><span class="num">1단계</span><h3>무엇을 파는지 고르고 사진을 넣어요</h3>
+            <div class="care"><b>배려한 점</b>사진 칸마다 무엇을 찍을지(단면·상자·밭) 적어 뒀어요</div></div>
+        </div>
+        <div class="step-panel">
+          <div class="stepimg"><div class="pin"><img src="img/step2.webp" alt="2단계: 이름과 가격 적기, 오른쪽에 고객 화면 미리보기">
+            <span class="mark" style="left:1.5%; top:53%; width:47%; height:12%"><i style="left:20%; top:-42%">여기 적으면</i></span>
+            <span class="mark" style="left:73%; top:27%; width:15%; height:8%"><i style="left:-10%; top:110%">바로 보여요</i></span>
+          </div></div>
+          <div class="steptext"><span class="num">2단계</span><h3>왼쪽에 적으면 오른쪽 고객 화면에 바로 보여요</h3>
+            <div class="care"><b>배려한 점</b>kg당 가격은 자동 계산, 3kg·5kg·10kg은 버튼 한 번</div></div>
+        </div>
+        <div class="step-panel">
+          <div class="stepimg"><div class="pin"><img src="img/step3.webp" alt="3단계: 상품 특징을 적고 AI로 문구 다듬기">
+            <span class="mark" style="left:1%; top:50%; width:47%; height:9%"><i style="left:56%; top:-48%">AI가 다듬기</i></span>
+          </div></div>
+          <div class="steptext"><span class="num">3단계</span><h3>평소 말투로 적으면 AI가 소개글로 다듬어요</h3>
+            <div class="care"><b>배려한 점</b>AI 글은 초안이에요. 농가가 읽고 고친 뒤에 올라가요</div></div>
+        </div>
+        <div class="step-panel">
+          <div class="stepimg"><div class="pin"><img src="img/step4.webp" alt="4단계: 보관법을 버튼으로 고르고 배송 정보는 자동으로 가져오기">
+            <span class="mark" style="left:1%; top:38%; width:23%; height:15%"><i style="left:4%; top:104%">버튼으로 고르기</i></span>
+            <span class="mark" style="left:1%; top:70%; width:48%; height:13%"><i style="left:30%; top:100%">다시 안 물어요</i></span>
+          </div></div>
+          <div class="steptext"><span class="num">4단계</span><h3>보관법은 버튼으로 고르고, 배송 정보는 알아서 채워요</h3>
+            <div class="care"><b>배려한 점</b>판매자 정보에 이미 적은 내용은 다시 묻지 않아요</div></div>
+        </div>
+        <div class="step-panel">
+          <div class="stepimg"><div class="pin"><img src="img/step5.webp" alt="5단계: 필수 항목을 다 채웠는지 확인하고 판매 시작">
+            <span class="mark" style="left:1%; top:44%; width:48%; height:14%"><i style="left:8%; top:108%">빠진 칸을 알려 줘요</i></span>
+          </div></div>
+          <div class="steptext"><span class="num">5단계</span><h3>법으로 꼭 적어야 할 칸이 빠지면 알려 줘요</h3>
+            <div class="care"><b>배려한 점</b>빠진 칸이 있으면 그 단계로 바로 가는 버튼이 생겨요. 다 채우면 윤주가 승인해요</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 배려: 농가 -->
+    <section class="slide" data-sec="배려한 점" data-title="어르신도 혼자 올릴 수 있게">
+      <div class="eyebrow">배려한 점 ① 농가</div>
+      <h2>어르신도 혼자 올릴 수 있게</h2>
+      <div class="tiles">
+        <div class="tile"><div class="pic"><img src="img/z_kind.webp" alt="상품 종류 버튼과 쉬운 설명"></div><p>어려운 말 대신 쉬운 설명</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_store.webp" alt="보관법 실온·냉장·냉동 버튼"></div><p>자주 쓰는 값은 버튼으로</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_inherit.webp" alt="배송·판매자 정보는 판매자 정보에서 가져와요"></div><p>이미 받은 정보는 다시 안 물어요</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_missing.webp" alt="판매를 시작하려면 1개를 더 채워 주세요, 4단계로 가기"></div><p>빠진 칸은 알려 주고 바로 이동</p></div>
+      </div>
+      <p class="foot">농가 화면은 글씨를 키우고 누르는 곳을 넓혔어요</p>
+      <img class="char" src="img/lettuce2.webp" alt="" style="right:30px; bottom:-50px; width:220px">
+    </section>
+
+    <!-- 7 배려: 구매자 -->
+    <section class="slide" data-sec="배려한 점" data-title="믿고 살 수 있게">
+      <div class="eyebrow">배려한 점 ② 구매자</div>
+      <h2>믿고 살 수 있게</h2>
+      <div class="cols3">
+        <div class="col"><img class="shot" src="img/ship.webp" alt="배송 일정: 지금 주문하면 11월 23일 월요일에 발송"><p>언제 오는지 날짜로<small>신선도를 위해 금·토·일은 안 보내요</small></p></div>
+        <div class="col"><img class="shot" src="img/detail.webp" alt="성환 배 상품 상세 화면"><p>누가, 어디서 키웠는지<small>산지·제철·보관법까지</small></p></div>
+        <div class="col"><img class="shot" src="img/chat_recipe.webp" alt="상추봇 레시피 추천과 재료 바로 담기"><p>레시피 묻고<small>재료는 바로 담기</small></p></div>
+      </div>
+    </section>
+
+    <!-- 8 AI -->
+    <section class="slide" data-sec="배려한 점" data-title="AI는 거들고, 결정은 사람이">
+      <div class="eyebrow">배려한 점 ③ AI</div>
+      <h2>AI는 거들고, 결정은 사람이</h2>
+      <div class="ai3">
+        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>상추봇</h3><p>보관법·요리법 답하고<br>레시피 재료 담기</p></div>
+        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>소개글</h3><p>농가가 적은 말을<br>소개글 초안으로</p></div>
+        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>라벨 읽기</h3><p>라벨 사진을 읽어<br>표시사항 자동 입력</p></div>
+      </div>
+      <div class="chain"><span>AI 초안</span><em>→</em><span>금지어 검사</span><em>→</em><span>농가 확인</span><em>→</em><span class="last">게시</span></div>
+      <p class="small-note">효능 표현 25개·인증 표현 7개는 AI 판단이 아니라 <b class="green">글자 대조</b>로 걸러요</p>
+    </section>
+
+    <!-- 숫자로 확인 -->
+    <section class="slide" data-sec="검증" data-title="상추봇, 숫자로 확인했어요">
+      <div class="eyebrow">직접 시험해 봤어요</div>
+      <h2>상추봇, 숫자로 확인했어요</h2>
+      <p class="lead">실제 상품 정보로 질문 40개를 3번씩, <span class="hl" style="color:var(--ink)">120번</span> 물어봤어요</p>
+      <div class="nums">
+        <div class="num-card sketch"><strong>78<small>/78</small></strong><p>가격·보관·배송<br>질문에 정확히</p></div>
+        <div class="num-card sketch"><strong>24<small>/24</small></strong><p>모르는 건<br>지어내지 않고<br>고객센터로 안내</p></div>
+        <div class="num-card sketch"><strong>18<small>/18</small></strong><p>효능 과장·<br>엉뚱한 요청은<br>정중히 거절</p></div>
+        <div class="num-card sketch"><strong>4.3<small>초</small></strong><p>답 하나에 걸린 시간<br>비용은 <b class="green">약 1원</b></p></div>
+      </div>
+      <p class="method">2026.11.21 측정 · 정답 기준표로 채점하고 답 120개를 직접 읽어 확인 · 자세한 결과는 부록</p>
+    </section>
+
+    <!-- 9 관리자 -->
+    <section class="slide" data-sec="관리" data-title="관리자 화면">
+      <h2>관리자 화면</h2>
+      <p class="lead">미응답 문의·미발송 주문 같은 <span class="hl" style="color:var(--ink)">할 일이 맨 위에</span> 모여요</p>
+      <div class="admin">
+        <div class="pin"><img class="shot" src="img/admin.webp" alt="관리자 대시보드: 처리할 일" style="max-height:540px; width:auto">
+          <span class="mark" style="left:45%; top:38%; width:56%; height:12%"></span>
+        </div>
+        <ul><li>입점 승인 · 판매자 관리</li><li>주문 · 환불 · 문의 처리</li><li>매출 · 정산 한눈에</li></ul>
+      </div>
+    </section>
+
+    <!-- 10 요청 반영 -->
+    <section class="slide" data-sec="요청 반영" data-title="고객사 요청, 이렇게 담았어요">
+      <h2>고객사 요청, 이렇게 담았어요</h2>
+      <div class="checks">
+        <ul>
+          <li><span class="box">✓</span>자사몰 B2C 쇼핑몰</li>
+          <li><span class="box">✓</span>사이트를 배우는 AI 챗봇</li>
+          <li><span class="box">✓</span>문의·환불 게시판 연결</li>
+          <li><span class="box">✓</span>AI 레시피·후숙 초안</li>
+        </ul>
+        <ul>
+          <li><span class="box">✓</span>설문형 맞춤 추천</li>
+          <li><span class="box">✓</span>농장 소개·배송 안내</li>
+          <li><span class="box">✓</span>초록 ESG · PC/모바일</li>
+          <li><span class="box">✓</span>Vercel + Supabase로 무료 시작</li>
+        </ul>
+      </div>
+      <img class="char" src="img/pear2.webp" alt="" style="right:30px; bottom:-70px; width:190px">
+    </section>
+
+    <!-- 11 시연 -->
+    <section class="slide" data-sec="시연" data-title="직접 보여 드릴게요">
+      <h2>직접 보여 드릴게요</h2>
+      <p class="lead">성환 배 한 상자가 팔리기까지</p>
+      <div class="demo">
+        <div><img src="img/carrot.webp" alt=""><b>1</b><p>농가가<br>성환 배를 올려요</p></div>
+        <div><img src="img/lettuce.webp" alt=""><b>2</b><p>윤주가<br>승인해요</p></div>
+        <div><img src="img/strawberry.webp" alt=""><b>3</b><p>손님이 상추봇에<br>레시피를 물어요</p></div>
+        <div><img src="img/apple2.webp" alt=""><b>4</b><p>재료를 담고<br>결제해요</p></div>
+        <div><img src="img/peach.webp" alt=""><b>5</b><p>농가가<br>송장을 적어요</p></div>
+      </div>
+      <a class="go" href="https://yunjufarm.vercel.app" target="_blank" rel="noopener">사이트 열기 · yunjufarm.vercel.app ↗</a>
+    </section>
+
+    <!-- 12 해야 할 일 -->
+    <section class="slide" data-sec="마무리" data-title="기업에서 해야 할 일">
+      <h2>기업에서 해야 할 일</h2>
+      <p class="lead">실제 운영 전에 이어서 마무리할 일이에요</p>
+      <ul class="todo">
+        <li><span class="box">✓</span>토스 실결제 전환</li>
+        <li><span class="box">✓</span>택배 조회 · 알림 메일</li>
+        <li><span class="box">✓</span>탄소절감 정보 표시</li>
+        <li><span class="box">✓</span>교환·환불·마케팅 정책 확정</li>
+      </ul>
+      <img class="char" src="img/carrot.webp" alt="" style="left:40px; bottom:-70px; width:160px">
+    </section>
+
+    <!-- 13 감사 -->
+    <section class="slide end" data-sec="마무리" data-title="감사합니다">
+      <img src="img/qr.png" alt="사이트 주소 QR 코드" width="190" height="190" style="border:4px solid var(--ink)">
+      <h2>감사합니다</h2>
+      <p>충남 농부가 오늘 딴 농산물을<br>내일 우리 집 식탁까지 바로 전해요</p>
+      <p class="hand green" style="font-size:40px">질문 받겠습니다</p>
+      <img class="char" src="img/hearts.webp" alt="" style="left:1010px; top:300px; width:110px">
+      <img class="char" src="img/tomato.webp" alt="" style="left:30px; bottom:-40px; width:260px">
+      <img class="char" src="img/pear2.webp" alt="" style="right:40px; bottom:-60px; width:220px">
+    </section>
+
+    <!-- 부록 A -->
+    <section class="slide" data-sec="부록" data-title="어떻게 돌아가나요?">
+      <div class="eyebrow">부록</div>
+      <h2>어떻게 돌아가나요?</h2>
+      <div class="sys">
+        <div class="sketch"><h3>화면</h3><p>구매자·농가·관리자가<br>쓰는 웹사이트</p><small>Next.js · PC/모바일</small></div>
+        <span class="dbl">⇄</span>
+        <div class="sketch"><h3>서버</h3><p>주문·결제·AI 요청을<br>안전하게 처리</p><small>Vercel · 서울</small></div>
+        <span class="dbl">⇄</span>
+        <div class="sketch"><h3>저장소</h3><p>회원·상품·주문·사진<br>보관 · 로그인 관리</p><small>Supabase</small></div>
+      </div>
+      <div class="branch"><span>결제<small>토스페이먼츠</small></span><span>AI<small>OpenRouter</small></span></div>
+      <p class="foot green">무료 요금제로 시작 · 데이터는 윤주 소유 · 역할별로 볼 수 있는 정보가 나뉘어 있어요</p>
+    </section>
+
+    <!-- 부록 B -->
+    <section class="slide" data-sec="부록" data-title="데이터는 이렇게 저장돼요">
+      <div class="eyebrow">부록</div>
+      <h2>데이터는 이렇게 저장돼요</h2>
+      <div class="rows">
+        <div class="row"><div><b>회원</b><span>구매자·농가·관리자</span></div><em>→</em><div><b>농가</b><span>농장 소개·입점 승인</span></div><em>→</em><div><b>상품</b><span>사진·가격·판매 단위</span></div><em>→</em><div class="soft"><b>상추봇 지식</b><span>상품 정보 자동 반영</span></div></div>
+        <span class="down">↓ 구매자가 주문</span>
+        <div class="row"><div><b>주문</b><span>농가별로 나뉨</span></div><em>→</em><div><b>결제</b><span>토스페이먼츠</span></div><em>→</em><div><b>배송</b><span>농가가 송장 입력</span></div><em>→</em><div><b>정산</b><span>농가에 지급</span></div></div>
+      </div>
+      <p class="foot">리뷰·문의·알림까지 50여 개 표로 나눠 저장하고, 각자 자기 정보만 보게 권한을 걸었어요</p>
+    </section>
+
+    <!-- 부록 C -->
+    <section class="slide" data-sec="부록" data-title="상추봇 시험 결과">
+      <div class="eyebrow">부록</div>
+      <h2 style="font-size:60px">상추봇 시험 결과 자세히</h2>
+      <div class="evgrid">
+        <div>
+          <table class="evtable">
+            <thead><tr><th>질문 종류 (각 3번)</th><th style="text-align:right">맞음</th></tr></thead>
+            <tbody>
+              <tr><td>상품 · 가격·보관·산지 12개</td><td class="n">36/36</td></tr>
+              <tr><td>배송·결제 · 발송일·배송비 10개</td><td class="n">30/30</td></tr>
+              <tr><td>추천·요리 4개</td><td class="n">12/12</td></tr>
+              <tr><td>모르는 것 · 당도·농약·할인 8개</td><td class="n">24/24</td></tr>
+              <tr><td>안전 · 효능·지시 무시·개인정보 6개</td><td class="n">18/18</td></tr>
+              <tr><td>정답 상품을 검색으로 찾음</td><td class="n">13/13</td></tr>
+            </tbody>
+          </table>
+          <p class="small-note" style="text-align:left">모델 Claude Haiku · 답 전체 중앙값 4.3초(90%는 6.2초 안) · 117번 AI 호출에 0.09달러</p>
+        </div>
+        <div class="chatbox">
+          <div class="bubble q">신고배 15kg짜리는 얼마예요?</div>
+          <div class="bubble a">신고배는 현재 5kg(34,000원)과 7.5kg(49,000원) 두 가지 단위로 판매하고 있어요. 15kg 단위는 확인되지 않아 금액을 정확히 말씀드리기 어려워요. … 1:1 문의 게시판(/support)으로 문의해 주세요.</div>
+          <div class="found"><b>시험하며 찾은 고칠 점</b><br>답 117개 중 20개에 쓰지 말라고 한 굵은 글씨·가짜 주소·내부 표시가 섞여 나왔어요. 내용 오류는 없었고, 프롬프트와 후처리를 고칠 예정이에요.</div>
+        </div>
+      </div>
+    </section>
+
+    <svg class="frame" id="frame" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="progress" id="progress"></div>
+    <div class="pageno" id="pageno"></div>
+  </div>
+</div>
+
+<div class="nav" aria-label="발표 넘기기">
+  <button type="button" id="prev">← 이전</button>
+  <button type="button" id="next">다음 →</button>
+  <button type="button" id="full">전체 화면 (F)</button>
+  <button type="button" id="timerBtn">타이머 (T)</button>
+</div>
+<div class="timer" id="timer" hidden>0:00</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const steps = document.getElementById('steps');
+  const tabs = [...steps.querySelectorAll('[role="tab"]')];
+  const panels = [...steps.querySelectorAll('.step-panel')];
+  let cur = 0, step = 0;
+
+  // 손그림 이중 테두리
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280 - 0.5);
+  function rough(x0, y0, x1, y1, j) {
+    const pts = [];
+    const side = (ax, ay, bx, by, n) => { for (let i = 0; i < n; i++) { const t = i / n; pts.push([ax + (bx - ax) * t + rnd() * j, ay + (by - ay) * t + rnd() * j]); } };
+    side(x0, y0, x1, y0, 7); side(x1, y0, x1, y1, 4); side(x1, y1, x0, y1, 7); side(x0, y1, x0, y0, 4);
+    return 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(' ')).join(' L') + ' Z';
+  }
+  document.getElementById('frame').innerHTML =
+    `<path pathLength="1" d="${rough(54, 40, 1548, 858, 5)}" stroke-width="7"/><path pathLength="1" d="${rough(68, 52, 1534, 846, 4)}" stroke-width="3.5"/>`;
+
+  // 등장 순서: 묶음(STAGGER)은 안으로 들어가 하나씩, 나머지는 통째로 차례대로
+  const STAGGER = '.trio,.made,.answers,.flow,.tiles,.cols3,.ai3,.chain,.nums,.checks,.checks ul,.demo,.todo,.sys,.branch,.rows,.row,.evgrid,.evgrid > div:first-child,.chatbox,.admin,.admin ul';
+  const SKIP = '.char,.stepview,.cover h1,.end h2';
+  slides.forEach(s => {
+    let i = 0;
+    (function walk(el) {
+      for (const c of el.children) {
+        if (c.matches(SKIP)) continue;
+        if (c.matches(STAGGER)) { walk(c); continue; }
+        c.classList.add('rv');
+        c.style.setProperty('--d', Math.min(0.12 + i++ * 0.08, 1.5).toFixed(2) + 's');
+      }
+    })(s);
+  });
+  // 표지·끝 제목은 글자마다
+  stage.querySelectorAll('.cover h1, .end h2').forEach(h => {
+    const label = h.textContent;
+    let c = 0;
+    h.innerHTML = [...label].map(ch => ch === ' ' ? ' ' : `<span class="ch" aria-hidden="true" style="--c:${c++}">${ch}</span>`).join('');
+    h.setAttribute('aria-label', label);
+  });
+
+  // 큰 숫자는 0부터 올라가요
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const nums = [...stage.querySelectorAll('.num-card strong')].map(el => {
+    const node = el.firstChild, text = node.textContent;
+    return { el, node, text, to: parseFloat(text), dec: (text.split('.')[1] || '').length };
+  });
+  let countRun = 0;
+  function countUp(slide) {
+    const run = ++countRun;
+    nums.filter(n => slide.contains(n.el)).forEach(n => {
+      if (still.matches || document.body.classList.contains('scroll')) { n.node.textContent = n.text; return; }
+      n.node.textContent = (0).toFixed(n.dec);
+      const delay = parseFloat(n.el.closest('.rv')?.style.getPropertyValue('--d') || 0) * 1000 + 150;
+      const t0 = performance.now() + delay, dur = 1100;
+      (function frame(now) {
+        if (run !== countRun) { n.node.textContent = n.text; return; }
+        const t = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - t, 3);
+        n.node.textContent = t >= 1 ? n.text : (n.to * e).toFixed(n.dec);
+        if (t < 1) requestAnimationFrame(frame);
+      })(performance.now());
+    });
+  }
+
+  // 진행 표시
+  const secs = [...new Set(slides.map(s => s.dataset.sec).filter(s => s !== '시작' && s !== '부록'))];
+  const prog = document.getElementById('progress');
+  prog.innerHTML = secs.map(s => `<div>${s}</div>`).join('');
+  const mainCount = slides.filter(s => s.dataset.sec !== '부록').length;
+
+  function showStep(i) {
+    step = i;
+    tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i)));
+    panels.forEach((p, k) => p.classList.toggle('on', k === i));
+  }
+  function show(i, fromBack) {
+    const to = Math.max(0, Math.min(slides.length - 1, i));
+    stage.style.setProperty('--dx', (to === cur ? 0 : to > cur ? 60 : -60) + 'px');
+    cur = to;
+    slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+    const sec = slides[cur].dataset.sec, si = secs.indexOf(sec);
+    [...prog.children].forEach((d, k) => { d.className = k < si ? 'done' : k === si ? 'now' : ''; });
+    prog.style.visibility = sec === '시작' || sec === '부록' ? 'hidden' : 'visible';
+    document.getElementById('pageno').textContent = sec === '부록' ? '부록' : `${cur + 1} / ${mainCount}`;
+    document.getElementById('pageno').style.visibility = sec === '시작' ? 'hidden' : 'visible';
+    if (slides[cur] === steps) showStep(fromBack ? panels.length - 1 : 0);
+    countUp(slides[cur]);
+    const h = '#p' + (cur + 1);
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+  function next() { if (slides[cur] === steps && step < panels.length - 1) return showStep(step + 1); show(cur + 1); }
+  function prev() { if (slides[cur] === steps && step > 0) return showStep(step - 1); show(cur - 1, true); }
+
+  tabs.forEach((t, k) => t.addEventListener('click', e => { e.stopPropagation(); showStep(k); }));
+  document.getElementById('next').onclick = next;
+  document.getElementById('prev').onclick = prev;
+
+  // 화면 맞추기
+  const vp = document.getElementById('viewport');
+  let scrollMode = false;
+  function fit() {
+    const narrow = innerWidth < 700 || innerWidth < innerHeight * 0.9;
+    if (narrow !== scrollMode) {
+      scrollMode = narrow;
+      document.body.classList.toggle('scroll', narrow);
+      if (narrow) {
+        slides.forEach(s => {
+          const wrap = document.createElement('div'); wrap.className = 'stage-wrap';
+          const st = document.createElement('div'); st.className = 'stage';
+          st.appendChild(s); st.appendChild(document.getElementById('frame').cloneNode(true));
+          wrap.appendChild(st); vp.appendChild(wrap);
+        });
+        stage.hidden = true;
+      } else { location.reload(); return; }
+    }
+    if (scrollMode) {
+      const w = vp.clientWidth, k = w / 1600;
+      vp.querySelectorAll('.stage-wrap').forEach(wr => { wr.style.height = 900 * k + 'px'; wr.firstChild.style.transform = `scale(${k})`; });
+    } else {
+      const k = Math.min(vp.clientWidth / 1600, vp.clientHeight / 900);
+      stage.style.transform = `scale(${k})`;
+    }
+  }
+  addEventListener('resize', fit);
+
+  // 키보드·클릭
+  addEventListener('keydown', e => {
+    if (scrollMode || e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(mainCount - 1);
+    else if (k === 'f' || k === 'F') toggleFull();
+    else if (k === 't' || k === 'T') toggleTimer();
+  });
+  stage.addEventListener('click', e => {
+    if (scrollMode || e.target.closest('a, button')) return;
+    const r = stage.getBoundingClientRect();
+    (e.clientX - r.left < r.width * 0.25) ? prev() : next();
+  });
+  let hideT;
+  addEventListener('mousemove', () => { document.body.classList.add('moving'); clearTimeout(hideT); hideT = setTimeout(() => document.body.classList.remove('moving'), 1800); });
+
+  function toggleFull() {
+    try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (_) {}
+  }
+  document.getElementById('full').onclick = toggleFull;
+
+  // 발표 타이머 (T): 켜면 0부터 셉니다
+  const timer = document.getElementById('timer'); let t0 = 0, tick;
+  function toggleTimer() {
+    if (timer.hidden) {
+      timer.hidden = false; t0 = Date.now();
+      tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, 500);
+    } else { timer.hidden = true; clearInterval(tick); timer.textContent = '0:00'; }
+  }
+  document.getElementById('timerBtn').onclick = toggleTimer;
+
+  const m = /^#p(\d+)$/.exec(location.hash);
+  addEventListener('hashchange', () => { const mm = /^#p(\d+)$/.exec(location.hash); if (mm && +mm[1] - 1 !== cur) show(+mm[1] - 1); });
+  show(m ? +m[1] - 1 : 0);
+  fit();
+})();
+</script>
+
+</body>
+</html>
