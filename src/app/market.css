@@ -352,7 +352,7 @@
 
 .mk .mk-title h2 {
   font-size: 1.85rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.03em;
 }
@@ -401,12 +401,11 @@
 }
 
 .mk-tabs--center .mk-tab {
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 38px;
+  padding: 0 16px;
   border-color: #d9d9d9;
   border-radius: 6px;
-  font-size: 1.05rem;
-  font-weight: 500;
+  font-size: 0.9rem;
   color: #444444;
 }
 
@@ -414,7 +413,7 @@
   background: var(--green-800);
   border-color: var(--green-800);
   color: var(--white);
-  font-weight: 700;
+  font-weight: 600;
 }
 .mk-section {
   margin-top: 64px;
@@ -550,8 +549,7 @@
   align-self: stretch;
   margin-top: 14px;
   overflow: hidden;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.82rem;
   line-height: 1.4;
   color: #666666;
   text-overflow: ellipsis;
@@ -566,7 +564,7 @@
   margin-top: 4px;
   min-height: 2.9em;
   font-size: 0.97rem;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.45;
   letter-spacing: -0.01em;
   color: #222222;
@@ -591,8 +589,8 @@
 
 .mk-card__price {
   margin-top: 6px;
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-size: 1.06rem;
+  font-weight: 700;
   line-height: 1.3;
   color: #111111;
 }
@@ -761,7 +759,7 @@
   border-radius: 6px;
   background: var(--white);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 500;
   color: var(--mk-ink);
   cursor: pointer;
@@ -2973,7 +2971,6 @@
 .mk-intro > p {
   max-width: 460px;
   font-size: 1.1rem;
-  font-weight: 500;
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.95);
 }
@@ -3197,7 +3194,7 @@
 
 .mk-shortcut span {
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 600;
 }
 

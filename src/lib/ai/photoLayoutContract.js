@@ -1,12 +1,13 @@
 import { BLOCK_TITLE_MAX, PHOTO_SLOTS } from '@/app/seller/productForm.js'
-import { CERT_WORDS, DEFAULT_WORDS, squash } from '@/lib/catalog/bannedWordList.js'
+import { CERT_WORDS, DEFAULT_WORDS, banCheckText, splitSentences, squash } from '@/lib/catalog/bannedWordList.js'
 
 // POST /api/products/photo-layout 의 요청·응답 계약과 검사·정리 함수입니다.
 // 네트워크·키를 쓰지 않는 순수 함수만 둡니다. (서버 라우트와 테스트가 함께 씀)
 //
 //   요청  { images: [{ id, dataUrl: 'data:image/jpeg;base64,...' }], context: '판매자가 확인한 상품 정보' }
 //   응답  { selected: [{ id, slot, title, text, reason }], excluded: [{ id, reason }] }
-//         selected는 대표 사진(hero)부터 PHOTO_SLOTS 순서. 0장일 수 있습니다(모두 부적합).
+//         selected는 대표 사진(hero)부터 AI가 고른 순서, 5장까지. slot은 사진 종류라 hero 말고는 겹칠 수 있습니다.
+//         0장일 수 있습니다(모두 부적합).
 
 export const PHOTO_LAYOUT_LIMITS = {
   maxImages: 12,
@@ -22,6 +23,7 @@ export const PHOTO_LAYOUT_LIMITS = {
 
 export const PHOTO_LAYOUT_SLOTS = PHOTO_SLOTS.map((p) => p.slot)
 export const HERO_SLOT = PHOTO_SLOTS[0].slot // 'hero' — 갤러리 첫 장
+export const PHOTO_LAYOUT_MAX = PHOTO_SLOTS.length // 고르는 사진 최대 장수 (카드·사진 넘김 한도와 같음)
 const SLOT_LABELS = Object.fromEntries(PHOTO_SLOTS.map((p) => [p.slot, p.label]))
 
 const JPEG_PREFIX = 'data:image/jpeg;base64,'
@@ -145,22 +147,20 @@ export function dropUnsupportedClaims(text, context = '') {
   // 띄어쓰기를 무시하고 비교합니다. ('유 기 농', '면역 력'도 잡힘)
   const known = squash(context)
   const bad = (sentence) => {
-    const s = squash(sentence)
+    const s = banCheckText(sentence)
     if (HEALTH_WORDS.some((w) => s.includes(w))) return true
     return CLAIM_WORDS.some((w) => s.includes(w) && !known.includes(w))
   }
-  // 마침표 뒤에 띄어쓰기나 글 끝이 올 때만 문장을 나눕니다. ('7.5kg'은 한 문장)
-  const sentences = String(text).match(/.+?(?:[.!?。]+(?=\s|$)|$)\s*/gsu) ?? []
-  return sentences.filter((s) => !bad(s)).join('').trim()
+  return splitSentences(text).filter((s) => !bad(s)).join('').trim()
 }
 
 export const DEFAULT_EXCLUDED_REASON = 'AI가 배치하지 않은 사진이에요.'
 
 /**
  * AI가 돌려준 JSON을 계약에 맞게 고칩니다. AI 답은 믿지 않고 여기서 모두 다시 확인합니다.
- *   - 모르는 id·겹친 id·없는 칸·겹친 칸은 버립니다 (그 사진은 excluded로)
- *   - 고른 사진이 있는데 대표(hero)가 없으면 AI가 가장 먼저 고른 사진을 대표로 옮깁니다
- *   - selected는 PHOTO_SLOTS 순서(대표부터), excluded는 보낸 순서
+ *   - 모르는 id·겹친 id는 버리고, 5장을 넘는 사진은 excluded로 보냅니다
+ *   - 대표(hero)는 한 장만. 없으면 AI가 가장 먼저 고른 사진을 대표로, 두 번째 대표는 다른 종류로 옮깁니다
+ *   - selected는 대표부터 AI가 고른 순서, excluded는 보낸 순서
  *   - AI가 빠뜨린 사진은 excluded에 기본 이유를 채웁니다
  *
  * @param {any} raw AI 답 { selected: [{photo, slot, title, text, reason}], excluded: [{photo, reason}] }
@@ -192,10 +192,14 @@ export function normalizePhotoLayout(raw, ids, { context = '', aliasToId } = {})
   for (const item of Array.isArray(raw?.selected) ? raw.selected : []) {
     const id = toId(item?.photo ?? item?.id)
     if (!id || used.has(id)) continue
-    const slot = typeof item?.slot === 'string' ? item.slot : ''
-    if (!PHOTO_LAYOUT_SLOTS.includes(slot) || usedSlots.has(slot) || picked.length >= PHOTO_LAYOUT_SLOTS.length) {
-      if (!rejected.has(id)) rejected.set(id, '사진 자리가 겹쳐 넣지 않았어요.')
+    if (picked.length >= PHOTO_LAYOUT_MAX) {
+      if (!rejected.has(id)) rejected.set(id, `사진은 ${PHOTO_LAYOUT_MAX}장까지 골라요. 더 좋은 사진을 먼저 넣었어요.`)
       continue
+    }
+    // 같은 종류는 여러 장이어도 됩니다. 대표(hero)만 한 장이라, 두 번째 대표는 아직 안 쓴 종류로 옮깁니다.
+    let slot = PHOTO_LAYOUT_SLOTS.includes(item?.slot) ? item.slot : ''
+    if (!slot || (slot === HERO_SLOT && usedSlots.has(HERO_SLOT))) {
+      slot = PHOTO_LAYOUT_SLOTS.find((s) => s !== HERO_SLOT && !usedSlots.has(s)) ?? PHOTO_LAYOUT_SLOTS[1]
     }
     used.add(id)
     usedSlots.add(slot)
@@ -210,8 +214,8 @@ export function normalizePhotoLayout(raw, ids, { context = '', aliasToId } = {})
   }
 
   if (picked.length && !usedSlots.has(HERO_SLOT)) picked[0].slot = HERO_SLOT
-  const order = (slot) => PHOTO_LAYOUT_SLOTS.indexOf(slot)
-  const selected = picked.sort((a, b) => order(a.slot) - order(b.slot))
+  // 대표 사진을 맨 앞에, 나머지는 AI가 고른 순서대로 둡니다.
+  const selected = [...picked.filter((p) => p.slot === HERO_SLOT), ...picked.filter((p) => p.slot !== HERO_SLOT)]
   // 주장을 빼고 나서 제목이 비면 칸 이름(대표 사진·단면·속살…)으로 채웁니다.
   for (const item of selected) if (!item.title) item.title = SLOT_LABELS[item.slot]
 

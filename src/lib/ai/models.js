@@ -50,6 +50,7 @@ export const FEATURE_MODELS = {
   voice: 'fast', // 상품 등록 '말로 한 번에 채우기' (src/lib/ai/voiceFill.js) — 말을 칸으로 나누기만 해서 싼 모델로
   season: 'fast', // 상품 저장 때 비어 있는 제철 채우기 (src/lib/ai/seasonGuess.js) — 한 줄 답이라 싼 모델로
   photoLayout: 'fast', // 사진 여러 장 정리·배치·설명 (src/lib/ai/photoLayout.js) — 썸네일 최대 12장을 한 번에, 싼 모델로
+  claimCheck: 'fast', // 판매자 글의 효능·과장·인증 표현 찾기 (src/lib/ai/claimCheck.js) — 문장 몇 개라 싼 모델로
 }
 
 /**

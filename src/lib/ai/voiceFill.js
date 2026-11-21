@@ -13,6 +13,8 @@ import {
   thisYear,
   unitBases,
 } from '@/app/seller/productForm.js'
+import { dropBannedSentences } from '@/lib/catalog/bannedWords.js'
+import { checkClaims } from './claimCheck.js'
 import { FEATURE_MODELS } from './models.js'
 import { chat } from './openrouter.js'
 
@@ -40,6 +42,7 @@ const SYSTEM = `농산물 생산자가 상품을 말로 설명한 문장을 상�
 - variety: 품종(신고, 부사, 삼광, 추청 등)을 말했을 때만.
 - options: 파는 단위마다 하나씩. amount는 숫자 문자열, unit은 kg·g·개·과·봉·팩·단·병·포·박스·ml·L 중 하나, price는 원 단위 정수(말하지 않았으면 0),
   note는 '8~10과'처럼 단위에 붙는 짧은 설명. '한 박스 7.5키로'는 amount 7.5, unit kg입니다.
+  즙처럼 여러 개를 묶어 파는 상품은 가격이 붙은 묶음 수가 amount·unit입니다. '30포 32000원, 한 포 110미리'는 amount 30, unit 포, note '한 포 110ml'입니다.
 - brix: 당도를 브릭스로 말했을 때 숫자만. production_year: 생산연도(햅쌀·올해산은 올해 연도)를 네 자리로.
 - milled_on: 도정일을 말했으면 YYYY-MM-DD, 주문받고 도정한다고 했으면 '${MILLED_ON_ORDER}'.
 - storage_type: 보관 방법을 말했을 때만 실온·냉장·냉동 중 하나.
@@ -107,7 +110,9 @@ function cleanOptions(list, category) {
 
 /**
  * @param {string} text 생산자가 말한 문장
- * @returns {Promise<{fields: object}>} 말한 칸만 들어 있습니다. options는 [{amount, unit, price, note}]
+ * @returns {Promise<{fields: object, dropped: Array<{text: string, fix?: string, reason?: string, type?: string, words?: string[]}>}>}
+ *   fields: 말한 칸만 들어 있습니다. options는 [{amount, unit, price, note}]
+ *   dropped: 법에 걸릴 수 있어 고치거나(fix) 뺀 문장. AI 검사는 reason, 금지어 목록은 words
  */
 export async function fillFromVoice(text) {
   const answer = await chat([{ role: 'user', content: `오늘: ${todayKst()}\n\n생산자가 한 말:\n${text}` }], {
@@ -138,8 +143,32 @@ export async function fillFromVoice(text) {
     harvest_note: clip(raw.harvest_note, 300),
     seller_note: String(raw.seller_note ?? '').trim().slice(0, 800),
   }
+
+  // 손님이 읽는 칸에서 법에 걸릴 수 있는 문장을 고치거나 빼고, 무엇을 바꿨는지 화면에 알려 줍니다.
+  // 말한 그대로 칸에 넣으면 저장할 때 막히므로 여기서 미리 고칩니다.
+  //   1) AI 검사(claimCheck.js): '기침·가래에 좋아요', '농약 안 쳤어요'처럼 낱말은 달라도 뜻으로 걸리는 말. 최상급은 평범한 말로 고침
+  //      인증 정보는 아직 모르므로 무농약 같은 주장도 뺍니다. (인증이 있으면 인증 칸에 적고 다시 쓰면 저장 검사가 허용)
+  //   2) 금지어 목록(bannedWords.js): AI가 놓쳐도 목록에 있는 말은 반드시 뺍니다. 인증 표현은 저장 검사에 맡깁니다.
+  let texts = Object.fromEntries(SHOWN_FIELDS.map((key) => [key, fields[key]]))
+  for (const [i, o] of fields.options.entries()) texts[`option_${i}`] = o.note
+  let changed = []
+  try {
+    const claims = await checkClaims(texts)
+    texts = claims.texts
+    changed = claims.changed.map((c) => ({ text: c.text, fix: c.fix, reason: c.reason, type: c.type }))
+  } catch (error) {
+    // AI 검사가 실패해도 말로 채우기는 계속합니다. 금지어 목록 검사와 저장 검사는 그대로 합니다.
+    console.error('[voiceFill] 표현 검사 실패', error.message)
+  }
+  const clean = await dropBannedSentences(texts, { cert: false })
+  for (const key of SHOWN_FIELDS) fields[key] = clean.texts[key]
+  fields.options = fields.options.map((o, i) => ({ ...o, note: clean.texts[`option_${i}`] }))
+
   // 빈 칸은 빼고 돌려줍니다. 화면은 받은 칸만 채웁니다.
   return {
     fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => (Array.isArray(v) ? v.length : v))),
+    dropped: [...changed, ...clean.dropped.map((d) => ({ text: d.text, words: d.words }))],
   }
 }
+
+const SHOWN_FIELDS = ['name', 'variety', 'harvest_note', 'seller_note']
