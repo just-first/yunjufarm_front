@@ -26,6 +26,8 @@ export const UNIT_BASES = [
   { value: 'count', label: '개수로 팔기', units: ['개', '과', '봉', '팩', '단', '병', '포', '박스'], quick: ['10개', '20개', '30개'] },
   { value: 'volume', label: '용량으로 팔기', units: ['ml', 'L'], quick: ['500ml', '1L'], baseOnly: true },
 ]
+/** 자주 쓰는 단위 버튼. 곡류는 무게 단위가 다릅니다. */
+export const quickUnits = (base, kind) => (base === 'weight' && kind === 'grain' ? GRAIN_QUICK : UNIT_BASES.find((b) => b.value === base)?.quick ?? [])
 export const unitBases = (category) => UNIT_BASES.filter((b) => !b.baseOnly || category === 'base')
 export const baseOfUnit = (unit) => UNIT_BASES.find((b) => b.units.includes(unit))?.value ?? null
 export const MAX_OPTIONS = 10
@@ -227,11 +229,99 @@ export const DETAIL_FIELDS = [
 ]
 export const detailFields = (category) => DETAIL_FIELDS.filter((f) => !(f.produceOnly && category === 'base'))
 
+// ── 농산물 안의 종류(과일·채소·곡류) ──
+// DB 분류(product_category)는 그대로 두고 product_facts.extra.kind에 저장합니다. 손님 목록의 과일·채소·곡류 필터가 씁니다.
+// 종류마다 묻는 것이 조금 다릅니다: 과일은 당도, 곡류는 생산연도·도정일(양곡 표시 항목).
+export const PRODUCE_KINDS = [
+  { value: 'fruit', label: '과일', hint: '배·사과·딸기처럼' },
+  { value: 'veg', label: '채소', hint: '배추·고추·버섯처럼' },
+  { value: 'grain', label: '곡류', hint: '쌀·현미·콩·잡곡처럼' },
+]
+export const toKind = (value) => (PRODUCE_KINDS.some((k) => k.value === value) ? value : '')
+// 곡류는 10kg·20kg 포대로 많이 팝니다.
+export const GRAIN_QUICK = ['1kg', '4kg', '10kg', '20kg']
+
+// 종류에 따라 사진 칸 이름을 바꿔 무엇을 찍을지 알려 줍니다. (저장 자리 slot은 같습니다)
+const KIND_PHOTO_LABELS = {
+  grain: { texture: '낟알 가까이', farm: '논·도정하는 곳', contents: '포대·포장' },
+}
+export const photoSlotsFor = (kind) => PHOTO_SLOTS.map((p) => ({ ...p, label: KIND_PHOTO_LABELS[kind]?.[p.slot] ?? p.label }))
+
+// 쌀은 도정한 날을 꼭 알려야 합니다(양곡관리법 표시 사항). 콩·팥 같은 잡곡은 생산연도만 묻습니다.
+const RICE_NAME = /쌀|백미|현미|흑미|미곡/
+export const isRice = (name) => RICE_NAME.test(String(name ?? ''))
+export const MILLED_ON_ORDER = '주문받고 도정'
+export const thisYear = () => new Date().getFullYear()
+export const yearChoices = () => [String(thisYear()), String(thisYear() - 1)]
+export const BRIX_MAX = 40
+
+// 종류별 칸. 화면(SellerWizard)과 서버(sellerProducts.toRows)가 같이 봅니다.
+export const KIND_FIELDS_MAX = { variety: 30, milled_on: 20 }
+
+/** 종류별로 판매 전에 꼭 채울 칸. 비어 있는 칸 이름을 돌려줍니다. (서버도 같은 기준) */
+export function missingKindFields({ category, kind, name, production_year: year, milled_on: milled }) {
+  if (category !== 'produce' || kind !== 'grain') return []
+  const missing = []
+  if (!String(year ?? '').trim()) missing.push('생산연도')
+  if (isRice(name) && !String(milled ?? '').trim()) missing.push('도정일')
+  return missing
+}
+
+// ── 사진·글 블록 ──
+// 상세 페이지 소개 글 아래에 사진 1장 + 글을 번갈아 보여 줍니다(지그재그). product_facts.extra.blocks에 저장합니다.
+export const MAX_BLOCKS = 5
+export const BLOCK_TITLE_MAX = 30
+export const BLOCK_TEXT_MAX = 400
+export const BLOCK_TOPICS = ['이렇게 키웠어요', '이렇게 골라 보내요', '이렇게 드세요']
+export const emptyBlock = (title = '') => ({ image: '', title, text: '' })
+/** 화면 값 → 저장할 블록. 사진도 글도 없는 블록은 뺍니다. */
+export const cleanBlocks = (blocks) =>
+  (Array.isArray(blocks) ? blocks : [])
+    .map((b) => ({
+      image: String(b?.image ?? '').trim(),
+      title: String(b?.title ?? '').trim().slice(0, BLOCK_TITLE_MAX),
+      text: String(b?.text ?? '').trim().slice(0, BLOCK_TEXT_MAX),
+    }))
+    .filter((b) => b.image || b.text)
+    .slice(0, MAX_BLOCKS)
+
 export const emptyValues = () => ({
   name: '',
   category: 'produce',
+  kind: '',
   options: [emptyOption('weight', '5')],
   price_basis: DEFAULT_PRICE_BASIS,
   harvest_note: '',
   seller_note: '',
+  variety: '',
+  brix: '',
+  production_year: '',
+  milled_on: '',
+  blocks: [],
 })
+
+/**
+ * 저장할 extra(product_facts.extra). 서버 저장과 미리보기가 같이 씁니다.
+ * 블록 사진 주소는 서버에서 따로 검사합니다(우리 버킷 주소만).
+ */
+export function kindExtra(form) {
+  const produce = form.category === 'produce'
+  const kind = produce ? toKind(form.kind) : ''
+  const brix = Number(String(form.brix ?? '').replace(/[^0-9.]/g, ''))
+  const extra = {
+    kind: kind || undefined,
+    variety: produce ? String(form.variety ?? '').trim().slice(0, KIND_FIELDS_MAX.variety) || undefined : undefined,
+    brix: kind === 'fruit' && brix > 0 && brix <= BRIX_MAX ? Math.round(brix * 10) / 10 : undefined,
+    milled_on: kind === 'grain' ? String(form.milled_on ?? '').trim().slice(0, KIND_FIELDS_MAX.milled_on) || undefined : undefined,
+  }
+  const blocks = cleanBlocks(form.blocks)
+  if (blocks.length) extra.blocks = blocks
+  return Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined))
+}
+
+/** 곡류 생산연도 (product_facts.production_year 컬럼). 올해·작년 근처만 받습니다. */
+export function toProductionYear(form) {
+  if (form.category !== 'produce' || toKind(form.kind) !== 'grain') return null
+  const y = Number(String(form.production_year ?? '').replace(/[^0-9]/g, ''))
+  return y >= 2000 && y <= thisYear() + 1 ? y : null
+}

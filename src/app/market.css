@@ -3876,3 +3876,33 @@
     font-size: 1.7rem;
   }
 }
+
+/* 말로 적기 (VoiceButton) */
+.mk-voice {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.mk-voice__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--mk-green);
+  background: var(--white);
+  color: var(--mk-green);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mk-voice__btn.is-on {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}

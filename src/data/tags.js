@@ -14,8 +14,11 @@ const FRUIT_NAME =
  * 농산물 종류. 원물(produce_item)이 있으면 원물로, 없으면 상품 이름으로 봅니다.
  * @returns {'nut'|'grain'|'fruit'|'veg'}
  */
-export function produceKind({ produce, name } = {}) {
+export function produceKind({ produce, name, kind } = {}) {
   const text = produce || name || ''
+  // 생산자가 고른 종류가 있으면 그걸 따릅니다. 곡류 안의 견과류만 이름으로 가립니다.
+  if (kind === 'fruit' || kind === 'veg') return kind
+  if (kind === 'grain') return NUT_NAME.test(text) ? 'nut' : 'grain'
   if (NUT_NAME.test(text)) return 'nut'
   if (GRAIN_NAME.test(text)) return 'grain'
   if (FRUIT_NAME.test(text)) return 'fruit'

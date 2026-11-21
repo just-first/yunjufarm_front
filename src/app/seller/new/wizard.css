@@ -365,6 +365,7 @@
 .sw-preview__page[data-focus='story'] .detail__summary,
 .sw-preview__page[data-focus='story'] #desc,
 .sw-preview__page[data-focus='keep'] .detail__specs,
+.sw-preview__page[data-focus='keep'] .detail__badges,
 .sw-preview__page[data-focus='keep'] #shipping,
 .sw-preview__page[data-focus='check'] #notice {
   position: relative;
@@ -590,4 +591,53 @@
 
 .sw-ask {
   scroll-margin-top: 16px;
+}
+
+/* 사진·글 블록 (3단계) */
+.sw-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--mk-line);
+  background: #fbfcf8;
+}
+
+.sw-block {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--mk-line);
+  background: #fff;
+}
+
+.sw-block__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sw-block__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+@media (max-width: 560px) {
+  .sw-block {
+    flex-direction: column;
+  }
+}
+
+/* 종류별 칸 (4단계: 생산연도·도정일·품종·당도) */
+.sw-kind-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
