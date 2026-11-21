@@ -11,7 +11,7 @@ import { listKnowledge, listQuickButtons } from './chatbot.js'
 import { getAdminSettings } from './settings.js'
 import { builtInWords, listBannedWords } from './bannedWords.js'
 import { getAiUsageReport } from './aiUsage.js'
-import { countRefundDisputes, countUnshipped, getRevenueStats, listAdminOrders, listAdminPayments, listSettlements } from './orders.js'
+import { countRefundDisputes, countUnshipped, getRevenueStats, getSalesAnalytics, listAdminOrders, listAdminPayments, listSettlements } from './orders.js'
 import { getAlertRules } from '@/lib/settings/site.js'
 import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiries.js'
 
@@ -205,23 +205,16 @@ export async function getAiUsage() {
   }
 }
 
-// 대시보드 통계: 매출은 실제 주문(orders.js getRevenueStats), 설문은 실제 응답입니다.
+// 대시보드 통계: 매출 분석은 실제 주문(orders.js getSalesAnalytics), 설문은 실제 응답입니다.
 export async function getSalesStats() {
-  const [revenue, surveys] = await Promise.all([
-    getRevenueStats().catch((error) => {
+  const [analytics, surveys] = await Promise.all([
+    getSalesAnalytics().catch((error) => {
       console.error('[admin] 매출 통계를 읽지 못했습니다', error.message)
       return null
     }),
     getDashboardSurveys(),
   ])
-  return {
-    weekly: revenue?.weekly ?? [],
-    bySeller: revenue?.bySeller ?? [],
-    topProducts: revenue?.topProducts ?? [],
-    thisMonth: revenue?.thisMonth ?? null,
-    surveys,
-    failed: !revenue,
-  }
+  return { analytics, surveys, failed: !analytics }
 }
 
 // 대시보드 설문 응답: 진행 중인 설문 전부의 실제 응답 수(DB). 없거나 못 읽으면 빈 목록.

@@ -464,6 +464,81 @@ export async function getRevenueStats() {
   return { monthly, weekly, bySeller, topProducts, thisMonth: monthly[monthly.length - 1] }
 }
 
+/**
+ * 매출 분석(대시보드 그래프·상품 랭킹). 최근 12개월 주문을 날짜·상점·상품 단위로 가볍게 내려 주고,
+ * 기간·상점별 묶기는 화면(SalesAnalytics)에서 합니다.
+ * - 상점 매출 = 주문 금액(상품+배송비) - 환불. 위 통계와 같은 기준입니다.
+ * - 상품 매출 = 상품 금액(배송비 제외)에서 그 주문의 환불 비율만큼 뺀 값.
+ * - 환불·취소된 주문의 수량은 판매량에 넣지 않습니다.
+ * - 평균 별점은 기간과 상관없이 공개된 구매 후기 전체로 냅니다.
+ */
+export async function getSalesAnalytics() {
+  const now = new Date()
+  const [y, m] = kstDay(now).slice(0, 7).split('-').map(Number)
+  const first = new Date(Date.UTC(y, m - 12, 1))
+  const since = new Date(`${first.toISOString().slice(0, 7)}-01T00:00:00+09:00`)
+
+  const [rows, shops, reviews] = await Promise.all([
+    db()
+      .from('orders')
+      .select('id, seller_id, amount, shipping_fee, status, created_at, order_groups(buyer_id), refunds(amount, status), order_items(product_id, product_name, unit_price, qty)')
+      .gte('created_at', since.toISOString())
+      .neq('status', 'pending')
+      .limit(10000)
+      .then((r) => must(r)),
+    db()
+      .from('seller_profiles')
+      .select('user_id, shop_name, created_at')
+      .order('created_at')
+      .then((r) => must(r)),
+    db()
+      .from('reviews')
+      .select('product_id, rating, products(name, seller_id)')
+      .eq('status', 'visible')
+      .limit(20000)
+      .then((r) => must(r)),
+  ])
+
+  const orders = []
+  const items = []
+  const products = {}
+  for (const o of rows) {
+    const gross = orderTotal(o)
+    const refunded = Math.min(gross, doneRefunds(o))
+    if (o.status === 'cancelled' && refunded === 0) continue // 입금 전에 취소된 주문
+    const keep = gross ? (gross - refunded) / gross : 0
+    const counted = !['cancelled', 'refunded'].includes(o.status)
+    const d = kstDay(o.created_at)
+    orders.push({ d, s: o.seller_id, net: gross - refunded })
+    for (const it of o.order_items ?? []) {
+      const p = it.product_id ?? `name:${it.product_name}`
+      products[p] ??= { name: it.product_name, s: o.seller_id, rating: null, reviews: 0 }
+      items.push({ d, s: o.seller_id, p, o: o.id, b: o.order_groups?.buyer_id ?? null, q: counted ? it.qty : 0, a: Math.round(it.unit_price * it.qty * keep) })
+    }
+  }
+
+  const stars = {}
+  for (const r of reviews) {
+    stars[r.product_id] ??= { sum: 0, n: 0, name: r.products?.name, s: r.products?.seller_id }
+    stars[r.product_id].sum += r.rating
+    stars[r.product_id].n += 1
+  }
+  for (const [id, v] of Object.entries(stars)) {
+    products[id] ??= { name: v.name ?? '-', s: v.s ?? null }
+    products[id].rating = Math.round((v.sum / v.n) * 10) / 10
+    products[id].reviews = v.n
+  }
+
+  return {
+    since: kstDay(since),
+    today: kstDay(now),
+    shops: shops.map((s) => ({ id: s.user_id, name: s.shop_name ?? '-' })),
+    orders,
+    items,
+    products,
+  }
+}
+
 /** 이번 주 월요일 0시(KST) */
 function startOfWeekKst(now) {
   const today = new Date(`${kstDay(now)}T00:00:00+09:00`)
