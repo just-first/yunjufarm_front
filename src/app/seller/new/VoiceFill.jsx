@@ -23,10 +23,13 @@ const DEMO_FIELDS = {
   seller_note: '성환에서 키운 신고배예요. 발송하는 날 아침에 따서 보내 드려요.',
 }
 
-export default function VoiceFill({ demo = false, onFill }) {
+// getDraft/onDraft: 적어 둔 글을 부모가 보관해, 단계를 오가며 이 칸이 다시 그려져도 글이 남게 합니다.
+export default function VoiceFill({ demo = false, onFill, getDraft, onDraft }) {
   // 한글 조합 중 입력값은 브라우저가 관리하고, 버튼을 누를 때만 읽습니다.
   const input = useRef(null)
-  const [hasText, setHasText] = useState(false)
+  const [initial] = useState(() => getDraft?.() ?? '')
+  const [hasText, setHasText] = useState(() => Boolean(initial.trim()))
+  const keepDraft = (text) => onDraft?.(text)
   const [interim, setInterim] = useState('')
   const [listening, setListening] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -36,6 +39,7 @@ export default function VoiceFill({ demo = false, onFill }) {
     if (!input.current) return
     input.current.value = [input.current.value.trim(), said].filter(Boolean).join(' ').slice(0, MAX)
     setHasText(Boolean(input.current.value.trim()))
+    keepDraft(input.current.value)
   }
 
   const fill = async () => {
@@ -83,7 +87,11 @@ export default function VoiceFill({ demo = false, onFill }) {
         maxLength={MAX}
         readOnly={listening || busy}
         aria-describedby="sw-voice-transcript-note"
-        onInput={(e) => setHasText(Boolean(e.currentTarget.value.trim()))}
+        defaultValue={initial}
+        onInput={(e) => {
+          setHasText(Boolean(e.currentTarget.value.trim()))
+          keepDraft(e.currentTarget.value)
+        }}
         placeholder={`예) ${EXAMPLE}`}
       />
       {interim && <p className="mk-scan__note" role="status">인식 중: {interim}</p>}
