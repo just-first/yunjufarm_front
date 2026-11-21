@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { searchProducts } from '@/data/search.js'
 import { PRODUCE_KINDS, inCategory } from '@/data/marketItems.js'
 import ProductCard from '@/components/ProductCard.jsx'
@@ -19,10 +20,19 @@ const FILTERS = [
 const SUGGESTIONS = ['성환 배', '고구마', '깻잎', '농축액']
 
 // initialFilter: 주소의 ?category= 값(메인 분류 바로가기). 모르는 값이면 '전체'로 엽니다.
-// initialSort: 주소의 ?sort= 값. 정렬을 바꾸면 주소에도 남겨 뒤로 가기·공유 때 그대로 열립니다.
-export default function ProductFilter({ query = '', products, initialFilter = 'all', initialSort = DEFAULT_SORT }) {
+// 정렬은 주소의 ?sort= 값을 그대로 씁니다. 바꾸면 주소에도 남겨 뒤로 가기·공유 때 그대로 열리고,
+// 상단 '상품' 메뉴처럼 정렬 없는 주소로 오면 기본 정렬로 돌아갑니다.
+export default function ProductFilter({ query = '', products, initialFilter = 'all' }) {
   const [filter, setFilter] = useState(FILTERS.some((f) => f.id === initialFilter) ? initialFilter : 'all')
-  const [sort, setSort] = useState(isSort(initialSort) ? initialSort : DEFAULT_SORT)
+  const urlSort = useSearchParams().get('sort')
+  const fromUrl = isSort(urlSort) ? urlSort : DEFAULT_SORT
+  const [sort, setSort] = useState(fromUrl)
+  // 주소의 정렬이 바뀌면(메뉴·뒤로 가기) 화면 정렬도 따라갑니다. 고른 값은 바로 보이도록 상태에도 둡니다.
+  const [seenUrlSort, setSeenUrlSort] = useState(urlSort)
+  if (seenUrlSort !== urlSort) {
+    setSeenUrlSort(urlSort)
+    setSort(fromUrl)
+  }
   const found = searchProducts(query, products)
   const list = sortProducts(filter === 'all' ? found : found.filter((p) => inCategory(p, filter)), sort)
 
