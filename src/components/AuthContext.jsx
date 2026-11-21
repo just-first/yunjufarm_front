@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { AuthContext } from './auth.js'
 import { setKeepLogin, supabase } from '@/lib/db/supabaseClient.js'
 
-// 회원은 이메일 + 비밀번호(또는 Google)로만 로그인합니다. 아이디 로그인은 관리자만 씁니다
+// 회원은 이메일 + 비밀번호(또는 Google·네이버)로만 로그인합니다. 아이디 로그인은 관리자만 씁니다
 // (홈페이지 로그인 창에 아이디를 넣거나 /admin/login).
 const LOGIN_FAILED_MESSAGE = '이메일 또는 비밀번호가 일치하지 않습니다.'
 
@@ -15,7 +15,7 @@ const toProfile = (user) => {
   if (!user) return null
   return {
     id: user.id,
-    name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? '',
+    name: user.user_metadata?.name || user.user_metadata?.full_name || '',
     email: user.email ?? '',
     // 가입 동의 기록이 없는 계정(Google로 처음 들어온 계정 등)은 동의 화면을 먼저 거칩니다.
     needsConsent: !Array.isArray(user.user_metadata?.consents),
@@ -282,6 +282,13 @@ export function AuthProvider({ children }) {
     return { ok: true }
   }
 
+  // 네이버 로그인: 서버가 네이버와 주고받고 세션 쿠키까지 만들어 줍니다. (src/lib/auth/naver.js)
+  // 실패하면 홈으로 돌아와 ?error=naver&error_description=… 를 위 consumeOAuthErrorFromLocation이 보여 줍니다.
+  const loginWithNaver = ({ keep } = {}) => {
+    setKeepLogin(keep)
+    window.location.assign(`/api/auth/naver/start?next=${encodeURIComponent(nextPath ?? window.location.pathname)}`)
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -299,6 +306,7 @@ export function AuthProvider({ children }) {
         clearNextPath: () => setNextPath(null),
         logout,
         loginWithGoogle,
+        loginWithNaver,
         oauthError,
         clearOauthError: () => setOauthError(null),
         modalOpen,

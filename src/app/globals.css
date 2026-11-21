@@ -1262,6 +1262,10 @@ label.agree__row {
   left: 21px;
 }
 
+.social-btn + .social-btn {
+  margin-top: 8px;
+}
+
 .social-btn--kakao {
   background: #fee500;
   color: #191919;

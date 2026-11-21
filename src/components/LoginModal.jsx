@@ -5,10 +5,13 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useAuth } from './auth.js'
 import { isKeepLogin } from '@/lib/db/supabaseClient.js'
-import { CloseIcon, GoogleIcon, LeafMark } from './Icons.jsx'
+import { CloseIcon, GoogleIcon, LeafMark, NaverIcon } from './Icons.jsx'
 
 // 회원은 이메일 + 비밀번호로 가입하고, 이메일 인증을 마쳐야 로그인할 수 있습니다.
-// Google은 로그인 화면에만 둡니다. 처음 누르면 계정이 만들어지고, 동의 기록이 없으니 바로 동의 화면('agree')이 뜹니다.
+// 네이버 버튼은 NEXT_PUBLIC_NAVER_CLIENT_ID가 있을 때만 보입니다. (src/lib/auth/naver.js)
+const NAVER_ON = Boolean(process.env.NEXT_PUBLIC_NAVER_CLIENT_ID)
+
+// Google·네이버는 로그인 화면에만 둡니다. 처음 누르면 계정이 만들어지고, 동의 기록이 없으니 바로 동의 화면('agree')이 뜹니다.
 // 동의하지 않고 닫으면 로그아웃합니다. 아이디 로그인은 관리자만 씁니다(로그인 칸에 '@' 없이 넣으면 관리자 아이디로 시도).
 
 // 가입 동의 항목. doc이 있는 항목은 본문을 policies 테이블(관리자 → 콘텐츠 관리 → 정책 페이지)에서 읽어옵니다.
@@ -89,6 +92,7 @@ export default function LoginModal() {
     closeModal,
     modalView,
     loginWithGoogle,
+    loginWithNaver,
     oauthError,
     clearOauthError,
     resendConfirmation,
@@ -307,6 +311,17 @@ export default function LoginModal() {
               <GoogleIcon className="social-btn__icon" />
               Google로 로그인
             </button>
+            {NAVER_ON && (
+              <button
+                type="button"
+                className="social-btn social-btn--naver btn--block"
+                onClick={() => loginWithNaver({ keep })}
+                disabled={submitting}
+              >
+                <NaverIcon className="social-btn__icon" />
+                네이버로 로그인
+              </button>
+            )}
             <div className="modal__divider">
               <span>또는 이메일로 로그인</span>
             </div>

@@ -10,7 +10,7 @@ import { db } from '@/lib/db/supabase.js'
 // GET  /api/account/withdraw                          → { ok: true } 또는 { error } (탈퇴할 수 있는지 미리 확인)
 // POST /api/account/withdraw  { confirm, password? }  → { ok: true, mode }
 //   confirm: '탈퇴합니다'를 그대로 입력해야 합니다.
-//   비밀번호가 있는 계정(이메일 가입)은 현재 비밀번호도 확인합니다. Google로만 가입한 계정은 비밀번호가 없습니다.
+//   비밀번호가 있는 계정(이메일 가입)은 현재 비밀번호도 확인합니다. Google·네이버로만 가입한 계정은 비밀번호가 없습니다.
 // 처리 방식은 src/lib/account/withdraw.js 참고. 끝나면 화면이 로그아웃합니다.
 
 const CONFIRM_TEXT = '탈퇴합니다'
