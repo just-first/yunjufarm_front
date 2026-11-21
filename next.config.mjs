@@ -9,7 +9,8 @@ const securityHeaders = [
   // 외부 사이트로 이동할 때 주소 전체(쿼리 포함) 대신 도메인만 넘깁니다.
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   // 쓰지 않는 브라우저 기능은 끕니다. (라벨 촬영은 파일 입력이라 camera와 무관)
-  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), browsing-topics=()' },
+  // microphone은 판매자 음성 입력(VoiceButton, Web Speech API)이 쓰므로 우리 사이트에만 허용합니다.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), browsing-topics=()' },
   // 한 번 HTTPS로 들어온 브라우저는 2년간 HTTP로 접속하지 않습니다. (localhost HTTP에서는 무시됨)
   { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
 ]
