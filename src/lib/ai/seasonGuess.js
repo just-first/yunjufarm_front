@@ -11,9 +11,12 @@ import { chat } from './openrouter.js'
 
 const TIMEOUT_MS = 8000
 const SEASON = /^(\d{1,2})월 ~ (이듬해 )?(\d{1,2})월$/
+// 모델이 설명을 먼저 쓰는 경우가 있어, 답 안 어디에 있든 첫 'N월 ~ M월'을 찾습니다.
+const SEASON_IN_TEXT = /(\d{1,2})월\s*[~∼〜-]\s*(이듬해\s*)?(\d{1,2})월/
 
 const SYSTEM = `너는 한국 농산물의 제철을 알려주는 도우미야.
 상품 이름(과 원물·원산지)을 보고, 한국에서 그 품목이 일반적으로 수확·출하되는 제철을 한 줄로만 답해.
+첫 글자부터 답만 써. 품목 설명으로 시작하지 마.
 형식: "9월 ~ 11월" 처럼 시작 월과 끝 월. 해를 넘기면 "12월 ~ 이듬해 2월".
 1년 내내 비슷하게 나오는 품목이거나, 농산물이 아니거나, 잘 모르면 "없음"이라고만 답해.
 설명·따옴표·다른 말은 붙이지 마.`
@@ -28,6 +31,17 @@ export function validSeason(text) {
   return m[2] ? end < start : end >= start
 }
 
+/** 모델 답에서 제철을 꺼냅니다. 띄어쓰기('9월~11월')·'이듬해' 빠짐은 맞춰 주고, '없음'이면 null */
+export function parseSeason(answer) {
+  const text = answer.trim().replace(/^["'“]/, '')
+  if (text.startsWith('없음')) return null
+  const m = SEASON_IN_TEXT.exec(text)
+  if (!m) return null
+  const [start, end] = [Number(m[1]), Number(m[3])]
+  const season = `${start}월 ~ ${end < start ? '이듬해 ' : ''}${end}월`
+  return validSeason(season) ? season : null
+}
+
 /**
  * @param {{name: string, produceItem?: string | null, origin?: string | null}} product
  * @returns {Promise<string | null>} '9월 ~ 11월' 같은 제철, 모르거나 실패하면 null
@@ -39,12 +53,11 @@ export async function guessSeason({ name, produceItem, origin }) {
       system: SYSTEM,
       model: FEATURE_MODELS.season,
       temperature: 0,
-      maxTokens: 20,
+      // 너무 짧으면 설명을 먼저 쓴 답이 잘려 빈 값이 됩니다.
+      maxTokens: 80,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    // 띄어쓰기 차이('9월~11월')는 맞춰 줍니다.
-    const season = answer.trim().replace(/\s*~\s*/, ' ~ ').replace(/^["'“]|["'”]$/g, '')
-    return validSeason(season) ? season : null
+    return parseSeason(answer)
   } catch (error) {
     console.warn('[seasonGuess] 제철을 채우지 못했습니다', error.message)
     return null
