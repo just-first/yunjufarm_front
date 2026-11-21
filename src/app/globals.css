@@ -4960,7 +4960,7 @@ label.agree__row {
 }
 
 @media (max-width: 720px) {
-  .header .nav__pc-only {
+  .header .nav li.nav__pc-only {
     display: none;
   }
 
@@ -4968,4 +4968,9 @@ label.agree__row {
   .floating.is-chat-open .fab--support {
     display: none;
   }
+}
+
+/* 손님 화면은 휴대폰에서 화면 전체가 좌우로 밀리지 않게 가로 넘침을 자릅니다. (clip이라 sticky는 그대로 동작) */
+html:has(.main--shop) {
+  overflow-x: clip;
 }

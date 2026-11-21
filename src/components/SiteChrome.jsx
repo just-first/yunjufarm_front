@@ -10,7 +10,8 @@ export default function SiteChrome({ header, footer, children }) {
   return (
     <>
       {header}
-      <main className="main">{children}</main>
+      {/* main--shop: 손님 화면 표시. 화면 전체가 좌우로 밀리지 않게 자릅니다. 생산자 센터는 넓은 표가 있어 뺍니다. */}
+      <main className={pathname.startsWith('/seller') ? 'main' : 'main main--shop'}>{children}</main>
       {footer}
     </>
   )
