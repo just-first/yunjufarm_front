@@ -3202,11 +3202,11 @@
   list-style: none;
   display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 40px;
 }
 
 .mk-shortcuts li {
-  flex: 0 0 120px;
+  flex: 0 0 172px;
 }
 
 .mk-shortcut {
@@ -3219,8 +3219,8 @@
 }
 
 .mk-shortcut img {
-  width: 120px;
-  height: 120px;
+  width: 172px;
+  height: 172px;
   border-radius: 50%;
   object-fit: cover;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 6px 16px rgba(28, 43, 26, 0.12);
@@ -3229,7 +3229,7 @@
 
 .mk-shortcut span {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.4rem;
   font-weight: 600;
 }
 

@@ -106,7 +106,8 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--leaf);
+  /* 바탕 위에서 3:1 이상 보이는 진한 초록 (연두 3px는 1.8:1이라 잘 안 보였습니다) */
+  outline: 2px solid var(--forest);
   outline-offset: 2px;
 }
 
@@ -262,6 +263,9 @@ img {
 }
 
 .header__top {
+  /* 바탕이 페이지와 같아 띠가 아니므로, 폭도 아래 칸들과 같은 컨테이너 안에 둡니다 */
+  width: min(1200px, 100% - 32px);
+  margin-inline: auto;
   height: var(--hd-top);
   background: var(--page-bg);
   color: #333333;
@@ -269,6 +273,7 @@ img {
 }
 
 .header__top .header__wrap {
+  width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
@@ -704,8 +709,25 @@ img {
   cursor: pointer;
 }
 
-.search:focus-within {
-  box-shadow: 0 0 0 3px rgba(140, 198, 63, 0.45);
+/* 칸 안 왼쪽의 보이는 라벨 */
+.search__label {
+  flex: none;
+  padding-right: 12px;
+  margin-right: 12px;
+  border-right: 1px solid rgba(31, 38, 33, 0.2);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #4a514b;
+  white-space: nowrap;
+}
+
+/* 검색칸에 들어가면 입력칸에 진한 초록 테두리 (연한 연두 그림자는 잘 보이지 않았습니다) */
+.search input:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: -2px; /* 입력칸 안쪽에 그려 바깥 테두리와 겹치지 않게 */
+  border-radius: 4px;
+  padding-inline: 8px;
 }
 
 .search button {
@@ -1341,7 +1363,7 @@ label.agree__row {
 }
 
 .fab.is-current {
-  outline: 3px solid var(--leaf);
+  outline: 2px solid var(--forest);
   outline-offset: 2px;
 }
 
@@ -1851,7 +1873,8 @@ label.agree__row {
 
 
 .product-card__unit {
-  color: #666666;
+  color: inherit;
+  font-weight: 400;
 }
 
 /* ---------- 상품 카드 '담기' 버튼 (홈·상품 목록 공용) ---------- */
@@ -4356,7 +4379,7 @@ label.agree__row {
 .footer__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 0 24px;
 }
 
 .footer__links strong {
@@ -4387,21 +4410,32 @@ label.agree__row {
   margin-bottom: 24px;
 }
 
-/* ---------- 푸터 ---------- */
+/* ---------- 푸터 ----------
+   12칸 그리드: 왼쪽 1~6칸 회사·고객센터, 8칸째(페이지 분할선)부터 사업자 정보 한 단. 바탕은 무채색 한 장, 위에 선 하나.
+   글자는 모두 바탕 위 7:1 이상, 아래 약관 링크는 누르기 쉬운 높이(44px). 표시 내용(법정 정보)은 그대로입니다. */
 .footer {
   margin-top: 0;
-  background: var(--green-50);
-  border-top: 1px solid var(--green-100);
-  color: #5f6b5c;
-  padding: 48px 0 28px;
+  background: #f2f1ec;
+  border-top: 1px solid rgba(31, 38, 33, 0.14);
+  color: #2b322d;
+  padding: 72px 0 24px;
 }
 
 .footer__inner {
   width: min(1200px, 100% - 32px);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 48px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+.footer__brand {
+  grid-column: 1 / 7;
+}
+
+/* 페이지의 분할선(8칸째)에서 시작하는 한 단짜리 표 */
+.footer__info {
+  grid-column: 8 / 13;
 }
 
 .footer__logo .logo__mark {
@@ -4411,55 +4445,52 @@ label.agree__row {
 }
 
 .footer__brand > p {
-  margin-top: 12px;
-  font-size: 0.9rem;
+  margin-top: 16px;
+  font-size: 0.85rem;
+  color: #4a514b;
 }
 
 .footer__cs {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--green-100);
-  border-radius: 6px;
-  background: var(--white);
+  gap: 4px;
   font-size: 0.85rem;
+  color: #4a514b;
 }
 
 .footer__cs a {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--hd-green);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1f2621;
 }
 
 .footer__cs small {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: #4a514b;
 }
 
 .footer__info {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   align-content: start;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
 }
 
 .footer__info div {
-  display: flex;
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
   gap: 12px;
 }
 
 .footer__info dt {
-  flex-shrink: 0;
-  min-width: 84px;
-  color: #8a9285;
+  color: #4a514b;
 }
 
 .footer__info dd {
   margin: 0;
-  color: #3f473c;
+  color: #1f2621;
 }
 
 .footer__info div:nth-child(3) {
@@ -4468,22 +4499,35 @@ label.agree__row {
 
 .footer__bottom {
   width: min(1200px, 100% - 32px);
-  margin: 36px auto 0;
-  padding-top: 20px;
-  border-top: 1px solid #e6dfcf;
+  margin: 48px auto 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(31, 38, 33, 0.14);
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 24px;
   font-size: 0.8rem;
-  color: #7a8276;
+  color: #4a514b;
+}
+
+.footer__info dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -12px; /* 줄 간격은 그대로, 누르는 영역만 44px */
 }
 
 .footer__bottom a {
-  color: #3f473c;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1f2621;
 }
 
 .footer__bottom a:hover {
   text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ---------- 반응형 ---------- */
@@ -4521,7 +4565,12 @@ label.agree__row {
 
   .footer__inner {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 32px;
+  }
+
+  .footer__brand,
+  .footer__info {
+    grid-column: 1 / -1;
   }
 
   .info-card {
@@ -4696,6 +4745,8 @@ label.agree__row {
 
   .footer__bottom {
     flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
   }
 
   .board__head {

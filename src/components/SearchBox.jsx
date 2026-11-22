@@ -14,10 +14,11 @@ export default function SearchBox({ id, defaultValue = '', className = '' }) {
 
   return (
     <form role="search" className={`search ${className}`} onSubmit={submit}>
-      <label htmlFor={id} className="sr-only">
+      {/* 라벨은 칸 안 왼쪽에 보이게 둡니다(예시 문구만으로는 무엇을 적는 칸인지 지워지면 알 수 없어서). */}
+      <label htmlFor={id} className="search__label">
         상품 검색
       </label>
-      <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder="어떤 농산물을 찾으세요? 예) 성환 배" autoComplete="off" />
+      <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder="예) 성환 배" autoComplete="off" />
       <button type="submit" aria-label="검색">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
