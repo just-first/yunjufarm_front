@@ -17,6 +17,7 @@ import ProductNotice from './ProductNotice.jsx'
 import RecipeDialog from './RecipeDialog.jsx'
 import SellerIdentity from './SellerIdentity.jsx'
 import ProductQna from './ProductQna.jsx'
+import './pdp.css'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
 // 값은 page.jsx가 src/lib/catalog/productPage.js로 DB에서 만들어 넘깁니다.
@@ -71,12 +72,7 @@ export default function ProductDetailView({
 
   // 사진: DB 상품은 생산자가 올린 사진(gallery), 예시 상품은 대표 사진 한 장 또는 준비된 gallery
   const gallery = product.gallery?.length ? product.gallery : product.image ? [{ src: product.image, label: product.name }] : []
-  const [galleryHover, setGalleryHover] = useState(false)
-  useEffect(() => {
-    if (gallery.length < 2 || galleryHover || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setShot((s) => (s + 1) % gallery.length), 5000)
-    return () => clearTimeout(timer)
-  }, [gallery.length, galleryHover, shot])
+  // 사진은 저절로 넘어가지 않습니다. 손님이 아래 작은 사진을 눌러 바꿉니다.
 
   // DB 상품은 단위마다 수량·구성·kg당 가격이 따로 있습니다(detail.optionInfo).
   const info = detail.optionInfo?.[option]
@@ -201,9 +197,11 @@ export default function ProductDetailView({
   const reviewCount = reviewStats?.count ?? reviews.length
   const average = (reviewStats?.rating ?? averageRating(reviews.reduce((sum, r) => sum + r.rating, 0), reviews.length)).toFixed(1)
 
+  // pdp: 상세 화면 전용 스타일(pdp.css)의 범위. 맨 위 요소마다 붙여, 다른 화면의 .btn·.chip 등은 그대로 둡니다.
+  // (감싸는 div를 두지 않는 것은 main > section 구조를 그대로 두기 위해서입니다.)
   const page = (
     <>
-      <section className="section detail">
+      <section className="pdp section detail">
         <div className="container">
           <nav className="breadcrumb" aria-label="현재 위치">
             <Link href="/">홈</Link> / <Link href="/products">상품</Link> / <span>{product.name}</span>
@@ -213,7 +211,7 @@ export default function ProductDetailView({
           <div className={`detail__grid ${gallery.length ? '' : 'detail__grid--solo'}`}>
             {/* ---------- 사진 ---------- */}
             {gallery.length > 0 && (
-            <div className="gallery" onMouseEnter={() => setGalleryHover(true)} onMouseLeave={() => setGalleryHover(false)}>
+            <div className="gallery">
               <div className="detail__media">
                 {gallery[shot] && (
                   <img
@@ -233,6 +231,7 @@ export default function ProductDetailView({
                       key={g.src}
                       type="button"
                       className={`gallery__thumb ${shot === i ? 'is-active' : ''}`}
+                      aria-pressed={shot === i}
                       onClick={() => setShot(i)}
                       aria-label={`${g.label || `${i + 1}번째`} 사진 보기`}
                     >
@@ -306,11 +305,12 @@ export default function ProductDetailView({
               {product.options.length > 1 && (
                 <div className="detail__options">
                   <span className="detail__label">판매 단위</span>
-                  <div className="chips">
+                  <div className="chips" role="group" aria-label="판매 단위">
                     {product.options.map((o) => (
                       <button
                         key={o}
                         type="button"
+                        aria-pressed={option === o}
                         className={`chip ${option === o ? 'is-active' : ''}`}
                         onClick={() => {
                           setOption(o)
@@ -360,7 +360,7 @@ export default function ProductDetailView({
                   disabled={soldOut || preview}
                   onClick={addToCart}
                 >
-                  장바구니
+                  장바구니 담기
                 </button>
                 <WishButton productId={product.id} name={product.name} variant="labeled" disabled={preview} />
                 <button type="button" className="btn btn--primary" disabled={soldOut || !ORDERING_OPEN || preview} onClick={buyNow}>
@@ -378,7 +378,7 @@ export default function ProductDetailView({
       </section>
 
       {/* ---------- 섹션 이동 메뉴 ---------- */}
-      <nav className="detail-nav" aria-label="상세 정보 바로가기">
+      <nav className="pdp detail-nav" aria-label="상세 정보 바로가기">
         <div className="container detail-nav__inner">
           {sections.map((s) => (
             <a key={s.id} href={`#${s.id}`} className={`detail-nav__link ${active === s.id ? 'is-active' : ''}`}>
@@ -388,7 +388,7 @@ export default function ProductDetailView({
         </div>
       </nav>
 
-      <div className="container detail-body">
+      <div className="pdp container detail-body">
         {/* ---------- 상품 설명 ---------- */}
         {sections.some((s) => s.id === 'desc') && (
           <section id="desc" className="detail-sec">
@@ -594,19 +594,19 @@ export default function ProductDetailView({
           <ProductQna productId={product.id} productName={product.name} preview={preview} />
           <div className="callout callout--compact">
             <div>
-              <h2>바로 답을 듣고 싶다면</h2>
+              <h3>바로 답을 듣고 싶다면</h3>
               <p>배송·보관 같은 질문은 AI 상담이 바로 답해드려요. 급한 일은 농가에 전화해 주세요.</p>
             </div>
             <div className="callout__actions">
               <button type="button" className="btn btn--primary" onClick={preview ? undefined : openChat}>AI 상담으로 문의하기</button>
-              <a href={`tel:${seller?.contactPhone || company.phone}`} className="btn btn--outline">농가에 직접 문의</a>
+              <a href={`tel:${seller?.contactPhone || company.phone}`} className="btn btn--outline">농가에 전화하기</a>
             </div>
           </div>
         </section>
       </div>
 
       {related.length > 0 && (
-        <section className="section section--tint">
+        <section className="pdp section section--tint">
           <div className="container">
             <div className="section__head">
               <h2>함께 보면 좋은 상품</h2>
@@ -631,7 +631,7 @@ export default function ProductDetailView({
       )}
 
       {toast && (
-        <div className="toast" role="status">
+        <div className="pdp toast" role="status">
           {toast}
         </div>
       )}

@@ -12,12 +12,14 @@ import { SproutIcon, TruckIcon, UserIcon } from '@/components/Icons.jsx'
 import { listRecipesWithPhoto, listShowcaseFarmers, listStoreProducts } from '@/lib/catalog/storefront.js'
 import { listHomeBanners, listHomePopups, listHomeSections } from '@/lib/content/home.js'
 import './market.css'
+import './home.css'
 
 // 메인 화면. 상품·농가·레시피는 모두 DB 값입니다. (src/lib/catalog/storefront.js)
 // 메인 배너와 섹션 순서·노출은 관리자 콘텐츠 관리에서 정합니다. (src/lib/content/home.js)
 // 배송 안내 띠는 관리자 설정의 배송 규칙에서 만듭니다. (src/lib/settings/site.js)
 // 생산자가 올리거나 품절로 바꾸면 바로 보여야 하므로 요청마다 새로 읽습니다.
 
+// 한 줄에 4장씩 두 줄. 더 보려면 '상품 전체 보기'로 갑니다.
 const MAX_CARDS = 8
 const inSeason = (p, month) => isInSeason({ season: p.season ?? '' }, month)
 
@@ -41,15 +43,10 @@ const CATEGORY_TILES = [
   { id: 'base', label: '가공식품' },
 ]
 
-// 큰 화면 바로 아래 띠: 이 장터가 지키는 것 네 가지
+// 큰 화면 바로 아래 띠: 이 장터가 지키는 것 네 가지 (메인 브랜치와 같은 디자인)
 const LeafIcon = (props) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
     <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c2-4 5-7 9-9" />
-  </svg>
-)
-const GiftIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-    <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z" />
   </svg>
 )
 const PROMISES = [
@@ -59,15 +56,19 @@ const PROMISES = [
   { icon: SproutIcon, title: '지역 농가와 함께', desc: '생산자가 직접 입점해 팔아요' },
 ]
 
-// 둥근 종류 바로가기: 과일 · 채소 · 곡류 · 선물세트 · 가공식품.
+// 종류 바로가기: 과일 · 채소 · 곡류 · 선물세트 · 가공식품.
 // 사진은 그 종류의 판매 중 상품 대표 사진(DB)이고, 이번 달 제철 상품을 먼저 씁니다.
 // 판매 중인 상품이 없는 종류(예: 곡류 상품이 아직 없을 때)는 빈 칸 대신 뺍니다.
-function shortcutTiles(products, month) {
+// used: 위쪽(소식 카드·상품 칸)에 이미 나온 사진. 같은 사진이 두 번 보이지 않게, 다른 상품 사진이 있으면 그것을 씁니다.
+function shortcutTiles(products, month, used = new Set()) {
   const kinds = [...PRODUCE_KINDS, ...CATEGORY_TILES.filter((c) => c.id !== 'produce')]
   return kinds
     .map((k) => {
-      const list = products.filter((p) => inCategory(p, k.id) && p.image && !p.soldOut)
+      const all = products.filter((p) => inCategory(p, k.id) && p.image && !p.soldOut)
+      const fresh = all.filter((p) => !used.has(p.image))
+      const list = fresh.length ? fresh : all
       const cover = list.find((p) => inSeason(p, month)) ?? list[0]
+      if (cover) used.add(cover.image)
       return cover ? { key: k.id, label: k.label, image: cover.image, href: `/products?category=${k.id}` } : null
     })
     .filter(Boolean)
@@ -134,101 +135,107 @@ export default async function HomePage() {
     .filter((t) => t.products.length > 0)
     .map((t) => ({ ...t, products: t.products.slice(0, MAX_CARDS) }))
 
-  const tiles = shortcutTiles(products, month)
+  const used = new Set((productTabs[0]?.products ?? []).map((p) => p.image))
+  const tiles = shortcutTiles(products, month, used)
+
   const slides = heroSlides(products, recipes, banners, month)
 
   // 관리자가 정한 순서대로, 노출을 켠 섹션만 보여 줍니다. 보여 줄 내용이 없는 섹션은 저절로 빠집니다.
   const sections = {
     season: (
-      <section id="season" className="mk-section mk-wrap">
-        <HomeProductTabs
-          title="지금 판매 중인 상품"
-          desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
-          tabs={productTabs}
-        />
+      <section id="season" className="mk hm hm-season" aria-labelledby="hm-season-h">
+        <div className="container">
+          <HomeProductTabs
+            title="지금 판매 중인 상품"
+            desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
+            tabs={productTabs}
+          />
+        </div>
       </section>
     ),
+    // 브랜드 띠: 페이지에서 하나뿐인 초록 바탕 구간
     processed: processed.length > 0 ? (
-      <section id="processed" className="mk-section mk-wrap">
-        <div className="mk-title">
-          <h2>
-            <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
-          </h2>
-          <p>천안 과일로 담근 농축액·과일즙</p>
-        </div>
-        <div className="mk-grid mk-grid--home">
-          {processed.slice(0, MAX_CARDS).map((p) => (
-            <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
-          ))}
-        </div>
-      </section>
-    ) : null,
-    // 왼쪽 소개 칸 + 오른쪽 농가 카드. 농가가 적어도 칸이 비어 보이지 않게 소개 칸을 함께 둡니다.
-    farmers: farmers.length > 0 ? (
-      <section className="mk-section mk-wrap">
-        <div className="mk-farmers">
-          <div className="mk-farmers__intro">
-            <p className="mk-farmers__eyebrow">생산자 {farmers.length}곳</p>
-            <h2>천안의 농부들</h2>
-            <p>농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
-            <Link href="/people" className="mk-btn mk-btn--green">
-              생산자 전체 보기
+      <section id="processed" className="mk hm hm-band" aria-labelledby="hm-processed-h">
+        <div className="container">
+          <div className="hm-head hm-head--row">
+            <div>
+              <h2 id="hm-processed-h">
+                <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
+              </h2>
+              <p className="hm-head__line">천안 과일로 담근 농축액·과일즙</p>
+            </div>
+            <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
+              가공식품 전체 보기
             </Link>
           </div>
-          <div className="mk-farmers__list">
-            {farmers.slice(0, 3).map((f) => (
-              <Link key={f.id} href={`/people/${f.id}`} className="mk-farmer">
-                {f.image ? <img src={f.image} alt="" loading="lazy" /> : <span className="mk-farmer__noimg" aria-hidden="true" />}
-                <span className="mk-farmer__body">
-                  {(f.region || f.years) && (
-                    <span className="mk-farmer__meta">{[f.region, f.years && `${f.years}년째 농사`].filter(Boolean).join(' · ')}</span>
-                  )}
-                  <strong className="mk-farmer__name">{f.name}</strong>
-                  {f.quote && <span className="mk-farmer__quote">“{f.quote}”</span>}
-                </span>
-              </Link>
+          <div className="hm-grid">
+            {processed.slice(0, MAX_CARDS).map((p) => (
+              <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
             ))}
           </div>
         </div>
       </section>
     ) : null,
-    // 초록 띠 두 칸. 왼쪽: 선물세트 상품이 있으면 선물세트, 없으면 생산자 소개. 오른쪽: 생산자 입점 안내.
-    // 맨 아래 섹션이면 푸터에 바로 붙입니다.
+    farmers: farmers.length > 0 ? (
+      <section id="farmers" className="mk hm hm-farmers" aria-labelledby="hm-farmers-h">
+        <div className="container">
+          <div className="hm-head hm-head--row">
+            <div>
+              <p className="hm-label">생산자 {farmers.length}곳</p>
+              <h2 id="hm-farmers-h">천안의 농부들</h2>
+            </div>
+            <div className="hm-head__aside">
+              <p className="hm-head__line">농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
+              <Link href="/people" className="hm-btn hm-btn--secondary">
+                생산자 전체 보기
+              </Link>
+            </div>
+          </div>
+          <ul className="hm-tiles hm-tiles--3">
+            {farmers.slice(0, 3).map((f) => (
+              <li key={f.id}>
+                <Link href={`/people/${f.id}`} className="hm-tile hm-tile--link">
+                  <span className="hm-tile__media hm-tile__media--wide">
+                    {f.image ? <img src={f.image} alt="" loading="lazy" /> : null}
+                  </span>
+                  {(f.region || f.years) && (
+                    <span className="hm-tile__label">{[f.region, f.years && `${f.years}년째 농사`].filter(Boolean).join(' · ')}</span>
+                  )}
+                  <h3 className="hm-tile__title">{f.name}</h3>
+                  {f.quote && <span className="hm-tile__line">“{f.quote}”</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ) : null,
+    // 마무리: 생산자 입점 안내 + 선물세트(있으면) 버튼, 그 아래 밭 사진.
     join: (
-      <section className={`mk-band ${sectionOrder.at(-1) === 'join' ? 'mk-band--last' : ''}`}>
-        <div className="mk-wrap mk-band__inner">
-          {sets.length > 0 ? (
-            <Link href="/products?category=set" className="mk-band__item">
-              <GiftIcon className="mk-band__icon" />
-              <span className="mk-band__text">
-                <strong>천안 농가 선물세트 {sets.length}종</strong>
-                <span>농가에서 직접 골라 담은 상자예요.</span>
-              </span>
-              <span className="mk-band__go" aria-hidden="true">
-                보러 가기 →
-              </span>
-            </Link>
-          ) : (
-            <Link href="/people" className="mk-band__item">
-              <UserIcon className="mk-band__icon" />
-              <span className="mk-band__text">
-                <strong>누가 길렀는지 보고 사는 장보기</strong>
-                <span>상점마다 농부가 쓴 이야기와 상품이 있어요.</span>
-              </span>
-              <span className="mk-band__go" aria-hidden="true">
-                보러 가기 →
-              </span>
-            </Link>
-          )}
-          <div className="mk-band__item">
-            <SproutIcon className="mk-band__icon" />
-            <span className="mk-band__text">
-              <strong>천안에서 농사짓고 계신가요?</strong>
-              <span>사진과 가격만 올리면 바로 판매 시작</span>
-            </span>
-            <Link href="/seller-apply" className="mk-btn mk-band__btn">
-              입점 신청하기
-            </Link>
+      <section id="join" className="mk hm hm-close" aria-labelledby="hm-join-h">
+        <div className="container">
+          <div className="hm-head hm-head--row">
+            <div>
+              <h2 id="hm-join-h">천안에서 농사짓고 계신가요?</h2>
+              <p className="hm-head__line">사진과 가격만 올리면 바로 판매를 시작할 수 있어요.</p>
+            </div>
+            <div className="hm-btns">
+              <Link href="/seller-apply" className="hm-btn hm-btn--primary">
+                입점 신청하기
+              </Link>
+              {sets.length > 0 ? (
+                <Link href="/products?category=set" className="hm-btn hm-btn--secondary">
+                  선물세트 {sets.length}종 보기
+                </Link>
+              ) : (
+                <Link href="/people" className="hm-btn hm-btn--secondary">
+                  생산자 둘러보기
+                </Link>
+              )}
+            </div>
+          </div>
+          <div className="hm-close__photo">
+            <img src="/images/harvest.jpg" alt="밭에서 갓 뽑은 당근을 거두는 손" loading="lazy" />
           </div>
         </div>
       </section>
@@ -236,45 +243,49 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="mk mk-home">
-      <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
-      {slides.length > 0 && (
-        <section className="mk-hero">
-          <HeroSlider slides={slides} />
-        </section>
-      )}
+    <>
+      {/* 큰 화면: 메인 브랜치와 같은 영상·배너 슬라이드 (market.css의 .mk-home .mk-hero) */}
+      <div className="mk mk-home">
+        <h1 className="sr-only">윤주(주)농업회사법인 로컬마켓</h1>
+        {slides.length > 0 && (
+          <section className="mk-hero">
+            <HeroSlider slides={slides} />
+          </section>
+        )}
 
-      <section className="mk-promise-band" aria-label="윤주 로컬마켓의 약속">
-        <ul className="mk-wrap mk-promise">
-          {PROMISES.map(({ icon: Icon, title, desc }) => (
-            <li key={title}>
-              <Icon className="mk-promise__icon" />
-              <span>
-                <strong>{title}</strong>
-                <small>{desc}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {tiles.length > 0 && (
-        <section className="mk-section mk-wrap">
-          <div className="mk-title">
-            <h2>종류별로 둘러보기</h2>
-          </div>
-          <ul className="mk-shortcuts">
-            {tiles.map((t) => (
-              <li key={t.key}>
-                <Link href={t.href} className="mk-shortcut">
-                  <img src={t.image} alt="" loading="lazy" />
-                  <span>{t.label}</span>
-                </Link>
+        {/* 바로 아래 붙는 약속 띠와 종류 바로가기 (메인 브랜치와 같은 디자인, 사이 여백 없음) */}
+        <section className="mk-promise-band" aria-label="윤주 로컬마켓의 약속">
+          <ul className="mk-wrap mk-promise">
+            {PROMISES.map(({ icon: Icon, title, desc }) => (
+              <li key={title}>
+                <Icon className="mk-promise__icon" />
+                <span>
+                  <strong>{title}</strong>
+                  <small>{desc}</small>
+                </span>
               </li>
             ))}
           </ul>
         </section>
-      )}
+
+        {tiles.length > 0 && (
+          <section className="mk-section mk-wrap">
+            <div className="mk-title">
+              <h2>종류별로 둘러보기</h2>
+            </div>
+            <ul className="mk-shortcuts">
+              {tiles.map((t) => (
+                <li key={t.key}>
+                  <Link href={t.href} className="mk-shortcut">
+                    <img src={t.image} alt="" loading="lazy" />
+                    <span>{t.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
 
       {sectionOrder.map((kind) => (
         <Fragment key={kind}>{sections[kind]}</Fragment>
@@ -282,6 +293,6 @@ export default async function HomePage() {
 
       {/* 관리자 → 콘텐츠 관리 → 팝업에서 켠 팝업 (없으면 아무것도 그리지 않음) */}
       {popups.length > 0 && <HomePopup popups={popups} />}
-    </div>
+    </>
   )
 }

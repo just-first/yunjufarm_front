@@ -34,3 +34,4 @@ out
 
 # 관리자 계정 (비밀번호 해시가 들어 있어 올리지 않습니다)
 data/admins.json
+.taste-skill/
