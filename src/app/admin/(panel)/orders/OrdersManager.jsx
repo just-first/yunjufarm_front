@@ -15,6 +15,7 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+import OrdersExport from './OrdersExport.jsx'
 
 // 주문 데이터·처리: src/lib/admin/orders.js (실제 DB + 토스 취소 API)
 const isDispute = (o) => o.status === 'refund_requested' || o.status === 'disputed'
@@ -113,6 +114,8 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
       />
 
       <Flash message={flash} />
+
+      <OrdersExport />
 
       <section className="admin-panel">
         <Toolbar>
