@@ -1,5 +1,6 @@
 import SellerOrders from './SellerOrders.jsx'
 import '../../market.css'
+import '../import/import.css' // 엑셀 발송 결과 표 (ShipExcel.jsx)
 
 export const metadata = {
   title: '주문 확인',
