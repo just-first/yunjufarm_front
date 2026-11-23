@@ -10,6 +10,7 @@ const MENU = [
   { label: '상품 관리', href: '/seller' },
   { label: '주문 확인', href: '/seller/orders' },
   { label: '정산 내역', href: '/seller/settlements' },
+  { label: '부가세 자료', href: '/seller/tax' },
   { label: '문의·구매 후기함', href: '/seller/inbox' },
   { label: '판매자 정보', href: '/seller/settings' },
 ]
