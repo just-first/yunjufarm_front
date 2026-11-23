@@ -40,13 +40,9 @@ export default async function AdminPanelLayout({ children }) {
         </div>
       </aside>
       <main className="admin-main">
-        {/* 맨 위 줄: 왼쪽 '이전 화면', 오른쪽 '사이트 보기' (사이드바 아래 링크를 못 찾는 분이 많아 위에도 둡니다) */}
+        {/* 맨 위 줄: '이전 화면'. 사이트 보기·로그아웃은 사이드바 아래에 모아 둡니다. */}
         <div className="admin-topbar">
           <AdminBackButton />
-          <Link href="/" className="admin-site-btn">
-            <HomeIcon />
-            사이트 보기
-          </Link>
         </div>
         {children}
       </main>
