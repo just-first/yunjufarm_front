@@ -18,6 +18,22 @@ export const CATEGORIES = [
   { value: 'base', label: '가공식품', hint: '배즙·농축액처럼 만들어서 파는 것' },
 ]
 
+// 부가세 구분(products.tax_type). 손질하지 않은 농산물은 면세, 주스·농축액 같은 가공품은 과세입니다.
+// 틀린 기본값은 신고 자료를 조용히 틀리게 하므로 미리 고르지 않습니다. 모르면 비워 두고(미지정) 관리자가 정합니다.
+export const TAX_TYPES = [
+  { value: 'tax_free', label: '면세' },
+  { value: 'taxable', label: '과세' },
+  { value: '', label: '잘 모르겠어요' },
+]
+const TAX_HINTS = {
+  produce: '거둔 그대로이거나 말리기·썰기·냉동처럼 간단히 손질만 한 농산물은 보통 면세예요.',
+  set: '면세 농산물만 담았으면 보통 면세예요. 가공식품이 섞였으면 과세일 수 있어요.',
+  base: '배즙·농축액·잼처럼 만든 식품은 보통 과세예요.',
+}
+export const taxHint = (category) => `${TAX_HINTS[category] ?? ''} 모르면 비워 두세요. 관리자가 확인해 정해요.`.trim()
+/** 'taxable' | 'tax_free' 말고는 모두 미지정(null)입니다. */
+export const toTaxType = (value) => (value === 'taxable' || value === 'tax_free' ? value : null)
+
 // 판매 단위(product_options). 한 상품을 3kg·5kg·10kg처럼 여러 단위로, 단위마다 가격·수량을 따로 팝니다.
 // 상품마다 기준은 하나(무게·개수·용량)만 고릅니다. 그래야 kg당·개당 가격을 비교할 수 있습니다.
 // 섞어 팔려면 상품을 따로 올립니다.
@@ -293,6 +309,7 @@ export const emptyValues = () => ({
   price_basis: DEFAULT_PRICE_BASIS,
   harvest_note: '',
   seller_note: '',
+  tax_type: '',
   variety: '',
   brix: '',
   production_year: '',

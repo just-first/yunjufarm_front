@@ -1,5 +1,5 @@
 import 'server-only'
-import { CATEGORIES, parseLabel } from '@/app/seller/productForm.js'
+import { CATEGORIES, parseLabel, toTaxType } from '@/app/seller/productForm.js'
 import { updateSellerProduct } from '@/lib/catalog/sellerProducts.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { getLatestMarketPrices } from '@/lib/prices/market.js'
@@ -53,8 +53,8 @@ async function soldLast30Days() {
   return sold
 }
 
-const PRODUCT_COLUMNS =
-  'id, slug, name, category, price, unit, stock, status, hidden_reason, produce_item, created_at, seller:seller_profiles(shop_name), farmer:farmers(name)'
+// tax_type은 0033에서 생긴 칸이라 이름으로 고르지 않고 *로 받습니다. 적용 전 DB에서도 목록이 열리게 합니다.
+const PRODUCT_COLUMNS = '*, seller:seller_profiles(shop_name), farmer:farmers(name)'
 
 /** 전체 상품. 최근에 올린 것이 앞입니다. */
 export async function listAdminProducts() {
@@ -77,6 +77,8 @@ export async function listAdminProducts() {
     stock: r.stock,
     status: r.status,
     hiddenReason: r.hidden_reason ?? undefined,
+    // '' 미지정 · undefined는 DB에 칸이 아직 없음(0033 적용 전)
+    taxType: 'tax_type' in r ? (r.tax_type ?? '') : undefined,
     sold30d: sold.get(r.id) ?? 0,
     priceCrawl: priceCheck(r, market.get(r.produce_item)),
   }))
@@ -128,6 +130,25 @@ export async function unhideProduct(id) {
 }
 
 /** 가격·재고 강제 수정. 판매자 센터의 수정과 같은 규칙(재고 0 → 품절)을 따릅니다. */
+/**
+ * 부가세 구분을 정합니다. 판매자가 '잘 모르겠어요'로 둔 상품을 관리자가 확인해 채웁니다.
+ * 이미 받은 주문의 구분(order_items.tax_type)은 바꾸지 않습니다. 지난 주문은 따로 채웁니다.
+ * @param {'taxable' | 'tax_free' | ''} value ''이면 미지정으로 되돌립니다
+ */
+export async function setProductTaxType(id, value) {
+  if (!['taxable', 'tax_free', ''].includes(value)) return { error: '부가세 구분은 과세·면세·미지정 중 하나입니다.' }
+  if (!(await productRow(id))) return { error: '상품을 찾을 수 없습니다.', status: 404 }
+  const { data, error } = await db()
+    .from('products')
+    .update({ tax_type: toTaxType(value), updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('id, status, stock, hidden_reason, tax_type')
+    .single()
+  if (error?.code === '42703') return { error: 'DB에 부가세 칸이 아직 없습니다. 0033 마이그레이션을 먼저 적용해 주세요.', status: 409 }
+  must({ error })
+  return { item: data }
+}
+
 export async function forceEditProduct(id, { price, stock }) {
   const result = await updateSellerProduct(id, { price, stock }, { admin: true })
   if (result.error) return result

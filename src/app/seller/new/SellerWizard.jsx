@@ -40,6 +40,7 @@ import {
   DETAIL_IMAGE_SLOT,
   MILLED_ON_ORDER,
   PRODUCE_KINDS,
+  TAX_TYPES,
   baseOfUnit,
   detailFields,
   emptyOption,
@@ -52,6 +53,7 @@ import {
   optionsValid,
   parseLabel,
   tagsFor,
+  taxHint,
   unitBases,
   yearChoices,
 } from '../productForm.js'
@@ -1070,6 +1072,19 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                         ))}
                       </div>
                       <span className="mk-field__hint">{CATEGORIES.find((c) => c.value === form.category)?.hint}</span>
+                    </div>
+                    <div className="mk-field">
+                      <span className="mk-field__label" id="sw-tax">
+                        부가세 구분
+                      </span>
+                      <div className="mk-choices" role="group" aria-labelledby="sw-tax">
+                        {TAX_TYPES.map((t) => (
+                          <button key={t.value || 'unknown'} type="button" className="mk-choice" aria-pressed={form.tax_type === t.value} onClick={() => setForm({ ...form, tax_type: t.value })}>
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                      <span className="mk-field__hint">{taxHint(form.category)}</span>
                     </div>
                     {produce && (
                       <div className="mk-field">
