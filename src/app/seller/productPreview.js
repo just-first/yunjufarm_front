@@ -76,7 +76,16 @@ export function previewPage({ form, legal, details, photos, copy, dishes, recipe
 
   const shown = recipes.filter((r) => dishes.includes(r.title) && r.steps.length)
   return {
-    ...toPage(row, { account: { farmer, profile }, recipeTitles: shown.map((r) => r.title) }),
+    ...toPage(row, {
+      account: { farmer, profile },
+      recipeCards: shown.map((r) => ({
+        title: r.title,
+        summary: r.summary || null,
+        minutes: r.cook_minutes || null,
+        difficulty: r.difficulty || null,
+        image: r.image_url || null,
+      })),
+    }),
     previewRecipes: shown,
   }
 }

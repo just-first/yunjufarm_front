@@ -3841,7 +3841,7 @@
 }
 
 /* 모바일 단계별 등록의 미리보기: 누를 수 있는 영역을 점선으로 보여 주고, 누르면 그 작성칸으로 갑니다. (ProductPreview editTargets) */
-.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #notice) {
+.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #shelf, #notice) {
   position: relative;
   cursor: pointer;
   outline: 2px dashed rgba(140, 198, 63, 0.85);
@@ -3849,7 +3849,7 @@
   border-radius: 6px;
 }
 
-.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #notice)::after {
+.mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #shelf, #notice)::after {
   content: '✎ 고치기';
   position: absolute;
   top: 8px;

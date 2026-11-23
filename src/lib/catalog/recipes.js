@@ -23,12 +23,32 @@ export const MAX_RECIPES = 3
 
 export const recipeKeyOf = (product) => product.produce_item || product.name
 
-/** 같은 원물로 저장된(손님에게 보이는) 레시피의 요리 이름. 상세 페이지는 이 요리만 누를 수 있게 합니다 */
-export async function recipeTitlesFor(product) {
+/**
+ * 같은 원물로 저장된(손님에게 보이는) 레시피를 카드로 보여 줄 만큼만 읽습니다. (요리 이름·한 줄 요약·시간·난이도·사진)
+ * 같은 요리가 여러 개면 관리자가 손본 것 → 먼저 저장된 것 하나만 남깁니다.
+ */
+export async function recipeCardsFor(product) {
   const saved = must(
-    await db().from('recipes').select('title').eq('produce_item', recipeKeyOf(product)).eq('published', true).limit(MAX_TITLES),
+    await db()
+      .from('recipes')
+      .select('title, summary, cook_minutes, difficulty, image_url, source, created_at')
+      .eq('produce_item', recipeKeyOf(product))
+      .eq('published', true)
+      .order('created_at', { ascending: true })
+      .limit(MAX_TITLES * 3),
   )
-  return [...new Set(saved.map((r) => r.title))]
+  const byTitle = new Map()
+  for (const r of saved) {
+    const kept = byTitle.get(r.title)
+    if (!kept || (kept.source !== 'admin' && r.source === 'admin')) byTitle.set(r.title, r)
+  }
+  return [...byTitle.values()].slice(0, MAX_TITLES).map((r) => ({
+    title: r.title,
+    summary: r.summary || null,
+    minutes: r.cook_minutes || null,
+    difficulty: r.difficulty || null,
+    image: r.image_url || null,
+  }))
 }
 
 /**

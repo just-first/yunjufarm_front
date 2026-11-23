@@ -117,7 +117,6 @@ const FOCUS = {
 // field가 없으면 그 단계 맨 위로 갑니다.
 const EDIT_TARGETS = [
   { selector: '.detail-blocks', step: 'photo', field: '#sw-cards' },
-  { selector: '.detail__badges', step: 'keep', field: '#sw-kind-fields' },
   { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
   { selector: '.tags', step: 'story', field: '#sw-tags' },
   { selector: '.detail__specs', step: 'keep' },
@@ -126,6 +125,7 @@ const EDIT_TARGETS = [
   { selector: '.detail__info', step: 'basic', field: '#sw-name' },
   { selector: '#desc', step: 'story', field: '#sw-description' },
   { selector: '#shipping', step: 'keep' },
+  { selector: '#shelf', step: 'keep' },
   { selector: '#notice', step: 'check' },
 ]
 
@@ -919,15 +919,18 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
             <p>법으로 손님께 알려야 하는 항목이에요. 맞을 때만 넣어 주세요.</p>
             {suggest.map((key) => (
               <div key={key} className="sw-voice-legal__row">
-                <span>
-                  {VOICE_LEGAL[key].label}: <b>{VOICE_LEGAL[key].show(voice.suggest[key])}</b>
-                </span>
-                <button type="button" className="mk-btn mk-btn--green" onClick={() => acceptSuggest(key)}>
-                  맞아요, 넣기
-                </button>
-                <button type="button" className="mk-link-btn" onClick={() => dropSuggest(key)}>
-                  아니에요
-                </button>
+                <p className="sw-voice-legal__item">
+                  <span>{VOICE_LEGAL[key].label}</span>
+                  <b>{VOICE_LEGAL[key].show(voice.suggest[key])}</b>
+                </p>
+                <div className="sw-voice-price__actions">
+                  <button type="button" className="mk-btn mk-btn--green" onClick={() => acceptSuggest(key)}>
+                    네, 맞아요
+                  </button>
+                  <button type="button" className="mk-btn mk-btn--outline" onClick={() => dropSuggest(key)}>
+                    아니에요
+                  </button>
+                </div>
               </div>
             ))}
           </div>
