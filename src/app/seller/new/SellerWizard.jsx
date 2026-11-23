@@ -15,7 +15,7 @@ import AiDraft from './AiDraft.jsx'
 import PhotoCards, { PhotoSlot } from './PhotoCards.jsx'
 import useDraftPhotos from './useDraftPhotos.js'
 import { droppedMessage, readVoice } from './readVoice.js'
-import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero } from './cards.js'
+import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero, placementOf } from './cards.js'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -404,7 +404,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   // 빠진 필수 항목은 다음 단계로 넘어가는 걸 막지 않고, 최종 확인에서 모아 보여 줍니다.
   const missing = [
-    !hasPhoto && { label: '상품 사진 1장', step: 'photo' },
+    !hasPhoto && { label: '맨 위 상품 사진 1장', step: 'photo' },
     !form.name.trim() && { label: '상품 이름', step: 'basic' },
     !optionsOk && { label: '판매 단위의 양·가격', step: 'basic' },
     produce && !form.kind && { label: '농산물 종류 (과일·채소·곡류)', step: 'photo' },
@@ -598,7 +598,14 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         const made = urls.map(({ id, url }, i) => {
           const s = picked.find((p) => p.id === id)
           const words = demo && !s.title && !s.text ? demoCardText(i) : s
-          return newCard({ image: url, hero: i === 0, title: words.title.slice(0, BLOCK_TITLE_MAX), text: words.text.slice(0, BLOCK_TEXT_MAX) })
+          // 보일 자리는 AI가 본 사진 종류로 정합니다(농장·밭 사진은 상품 설명에만). 판매자가 카드에서 바꿀 수 있습니다.
+          return newCard({
+            image: url,
+            hero: i === 0,
+            title: words.title.slice(0, BLOCK_TITLE_MAX),
+            text: words.text.slice(0, BLOCK_TEXT_MAX),
+            ...(i === 0 ? {} : placementOf(s.slot)),
+          })
         })
         cards.forEach((c) => dropUrl(c.image))
         setCards(() => made)

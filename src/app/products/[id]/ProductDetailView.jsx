@@ -431,18 +431,25 @@ export default function ProductDetailView({
               </div>
             )}
 
-            {/* 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓이고, 좁은 화면에서는 위아래로 쌓입니다. */}
+            {/* 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓이고, 좁은 화면에서는 위아래로 쌓입니다.
+                글 없이 사진만 있는 블록은 사진을 가운데 크게 둡니다(detail-block--photo). */}
             {has(detail.blocks) && (
               <div className="detail-blocks">
-                {detail.blocks.map((b, i) => (
-                  <figure key={i} className={`detail-block${b.image ? '' : ' detail-block--text'}`}>
-                    {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
-                    <figcaption>
-                      {b.title && <h3>{b.title}</h3>}
-                      {b.text && <p>{b.text}</p>}
-                    </figcaption>
-                  </figure>
-                ))}
+                {detail.blocks.map((b, i) => {
+                  const words = Boolean(b.title || b.text)
+                  const kind = !b.image ? ' detail-block--text' : words ? '' : ' detail-block--photo'
+                  return (
+                    <figure key={i} className={`detail-block${kind}`}>
+                      {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
+                      {words && (
+                        <figcaption>
+                          {b.title && <h3>{b.title}</h3>}
+                          {b.text && <p>{b.text}</p>}
+                        </figcaption>
+                      )}
+                    </figure>
+                  )
+                })}
               </div>
             )}
 

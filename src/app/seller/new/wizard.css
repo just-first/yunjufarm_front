@@ -863,6 +863,37 @@
   color: #9a5b00;
 }
 
+/* 카드가 보일 곳: [✓ 맨 위 사진] [✓ 상품 설명] [★ 대표] */
+.sw-pcard__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.sw-pcard__place label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sw-pcard__place input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mk-green);
+  cursor: pointer;
+}
+
+.sw-pcard__place label.is-off {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .sw-cards__add {
   display: flex;
   flex-direction: column;
