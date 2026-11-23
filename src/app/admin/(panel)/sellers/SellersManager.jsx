@@ -14,6 +14,7 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+import TossSellerField from './TossSellerField.jsx'
 
 // 입점 승인·반려, 판매 정지·해제는 PATCH /api/admin/sellers/:id로 DB(seller_profiles)에 저장됩니다.
 // 승인하면 그 계정에 생산자 센터가 바로 열리고, 정지하면 생산자 센터가 막히고 상품이 손님 화면에서 빠집니다.
@@ -38,7 +39,7 @@ async function patch(id, body) {
   return data.item
 }
 
-export default function SellersManager({ initialSellers, initialStatus, dbError }) {
+export default function SellersManager({ initialSellers, initialStatus, dbError, payoutEnabled = false }) {
   const [sellers, setSellers] = useState(initialSellers)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'all')
   const [query, setQuery] = useState('')
@@ -216,6 +217,7 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
                   ]}
                 />
                 <CommissionField key={open.id} seller={open} saving={saving} onSave={saveCommission} />
+                {payoutEnabled && open.status === 'active' && <TossSellerField key={`toss-${open.id}`} sellerId={open.id} />}
               </>
             )}
             {error && (

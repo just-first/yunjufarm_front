@@ -1,5 +1,6 @@
 import { connection } from 'next/server'
 import { getSettlements } from '@/lib/admin/repo.js'
+import { payoutEnabled } from '@/lib/payments/tossPayout.js'
 import SettlementsManager from './SettlementsManager.jsx'
 
 export const metadata = { title: '정산 관리' }
@@ -13,6 +14,7 @@ export default async function AdminSettlementsPage({ searchParams }) {
       initialSettlements={settlements}
       initialStatus={typeof status === 'string' ? status : 'scheduled'}
       dbError={dbError}
+      payoutEnabled={payoutEnabled()}
     />
   )
 }
