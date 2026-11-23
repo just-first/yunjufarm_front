@@ -2,6 +2,7 @@ import { connection } from 'next/server'
 import { getSellerUser } from '@/lib/auth/serverSession.js'
 import { getSellerAccountFor } from '@/lib/catalog/sellerAccount.js'
 import { listSellerProducts } from '@/lib/catalog/sellerProducts.js'
+import { getSellerScore } from '@/lib/seller/score.js'
 import SellerStudio from './SellerStudio.jsx'
 import '../market.css'
 
@@ -35,10 +36,17 @@ export default async function SellerPage({ searchParams }) {
   }
 
   // 한 판매자가 농가를 여럿 둘 수 있어(예: 윤주 = 성환 배 농가 + 윤주 가공품) 판매자의 상품을 모두 보여 줍니다.
-  const items = await listSellerProducts({ sellerId: user.id }).catch((error) => {
-    console.error('[seller] 저장된 상품을 읽지 못했습니다', error.message)
-    return []
-  })
+  const [items, score] = await Promise.all([
+    listSellerProducts({ sellerId: user.id }).catch((error) => {
+      console.error('[seller] 저장된 상품을 읽지 못했습니다', error.message)
+      return []
+    }),
+    // 내 운영 기록(발송 지연·문의 답변·취소·환불). 참고용이라 못 읽으면 그 칸만 숨깁니다.
+    getSellerScore(user.id).catch((error) => {
+      console.error('[seller] 운영 기록을 계산하지 못했습니다', error.message)
+      return null
+    }),
+  ])
 
   const { edit } = await searchParams
   return (
@@ -47,6 +55,7 @@ export default async function SellerPage({ searchParams }) {
       profile={account.profile}
       initialItems={items}
       initialEdit={typeof edit === 'string' ? edit : null}
+      score={score}
     />
   )
 }
