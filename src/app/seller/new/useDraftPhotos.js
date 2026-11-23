@@ -66,7 +66,7 @@ export default function useDraftPhotos({ demo, farmerId }) {
 
   const remove = (id) => setItems((prev) => prev.filter((p) => p.id !== id))
 
-  /** AI가 고른 사진 { selected: [{id, title, text}], excluded: [id] }. selected는 대표부터. 실패하면 Error */
+  /** AI가 고른 사진 { selected: [{id, slot, title, text}], excluded: [id] }. selected는 대표부터. slot은 사진 종류. 실패하면 Error */
   const layout = async (context) => {
     let result
     if (demo) {
@@ -85,7 +85,7 @@ export default function useDraftPhotos({ demo, farmerId }) {
     const seen = new Set()
     const selected = result.selected.filter((s) => known.has(s.id) && !seen.has(s.id) && seen.add(s.id))
     return {
-      selected: selected.map((s) => ({ id: s.id, title: s.title ?? '', text: s.text ?? '' })),
+      selected: selected.map((s) => ({ id: s.id, slot: s.slot ?? '', title: s.title ?? '', text: s.text ?? '' })),
       excluded: items.filter((p) => !seen.has(p.id)).map((p) => p.id),
     }
   }

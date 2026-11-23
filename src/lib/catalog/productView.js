@@ -98,17 +98,17 @@ function toDetail(row) {
  * @param {object} row 상품 행
  * @param {object} extra
  * @param {{farmer: object, profile: object} | null} extra.account 농가·판매자 정보 (getSellerAccount 결과 모양)
- * @param {string[]} [extra.recipeTitles] 저장된 레시피가 있어 누를 수 있는 요리
+ * @param {object[]} [extra.recipeCards] 저장된 레시피 카드 (recipeCardsFor). 이 요리만 누를 수 있습니다
  */
-export function toPage(row, { account, recipeTitles = [], reviews = [], related = [], market = null }) {
+export function toPage(row, { account, recipeCards = [], reviews = [], related = [], market = null }) {
   const farmer = account?.farmer
   return {
     product: toProduct(row),
-    // dishes: 상품 소개의 요리 + 같은 원물로 저장된 레시피의 요리. recipeTitles: 그중 저장된 레시피가 있어 누를 수 있는 요리
+    // dishes: 상품 소개의 요리 + 같은 원물로 저장된 레시피의 요리. recipeCards: 그중 저장된 레시피가 있어 누를 수 있는 요리
     detail: {
       ...toDetail(row),
-      dishes: [...new Set([...(row.copy?.dishes ?? []), ...recipeTitles])].slice(0, MAX_DISHES),
-      recipeTitles,
+      dishes: [...new Set([...(row.copy?.dishes ?? []), ...recipeCards.map((r) => r.title)])].slice(0, MAX_DISHES),
+      recipeCards,
     },
     // 농가 이야기 (생산자 센터 > 판매자 정보 > 농가 소개)
     farmer: farmer && { ...farmer, story: farmer.story?.length ? farmer.story : null },

@@ -12,6 +12,7 @@ import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
+import SeasonPicker from './SeasonPicker.jsx'
 import SellerScoreCard from './SellerScoreCard.jsx'
 import { previewPage } from './productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from './editForm.js'
@@ -973,8 +974,8 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                       <>
                         <div className="mk-field">
                           <label htmlFor="copy-season">제철</label>
-                          <input id="copy-season" maxLength={20} value={copy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
-                          <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
+                          <SeasonPicker id="copy-season" value={copy.season} onChange={(season) => editCopy({ season })} />
+                          <span className="mk-field__hint">메인 ‘이달의 제철’과 상추봇 추천에 써요. 비워 두면 저장할 때 AI가 채워요.</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="copy-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>

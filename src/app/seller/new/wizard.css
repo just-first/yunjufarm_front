@@ -365,8 +365,8 @@
 .sw-preview__page[data-focus='story'] .detail__summary,
 .sw-preview__page[data-focus='story'] #desc,
 .sw-preview__page[data-focus='keep'] .detail__specs,
-.sw-preview__page[data-focus='keep'] .detail__badges,
 .sw-preview__page[data-focus='keep'] #shipping,
+.sw-preview__page[data-focus='keep'] #shelf,
 .sw-preview__page[data-focus='check'] #notice {
   position: relative;
   outline: 4px solid var(--mk-lime);
@@ -383,6 +383,7 @@
   .sw-preview__page[data-focus='basic'] .detail__info,
   .sw-preview__page[data-focus='story'] #desc,
   .sw-preview__page[data-focus='keep'] #shipping,
+  .sw-preview__page[data-focus='keep'] #shelf,
   .sw-preview__page[data-focus='check'] #notice {
     animation: var(--sw-glow);
   }
@@ -755,11 +756,33 @@
   color: var(--mk-muted);
 }
 
+/* 항목 하나 = 카드 한 장. 값은 크게, 버튼 두 개는 같은 크기 (무게·가격 확인과 같은 모양) */
 .sw-voice-legal__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--mk-line);
+  background: #fff;
+}
+
+.sw-voice-legal__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sw-voice-legal__item span {
+  font-size: 0.9rem;
+  color: var(--mk-muted);
+}
+
+.sw-voice-legal__item b {
+  font-size: 1.25rem;
+  color: var(--forest-ink);
 }
 
 @media (max-width: 560px) {
@@ -861,6 +884,37 @@
 
 .sw-pcard__hidden {
   color: #9a5b00;
+}
+
+/* 카드가 보일 곳: [✓ 맨 위 사진] [✓ 상품 설명] [★ 대표] */
+.sw-pcard__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.sw-pcard__place label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sw-pcard__place input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mk-green);
+  cursor: pointer;
+}
+
+.sw-pcard__place label.is-off {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .sw-cards__add {

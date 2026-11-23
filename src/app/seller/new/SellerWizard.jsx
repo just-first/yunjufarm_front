@@ -13,9 +13,10 @@ import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
 import AiDraft from './AiDraft.jsx'
 import PhotoCards, { PhotoSlot } from './PhotoCards.jsx'
+import SeasonPicker from '../SeasonPicker.jsx'
 import useDraftPhotos from './useDraftPhotos.js'
 import { droppedMessage, readVoice } from './readVoice.js'
-import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero } from './cards.js'
+import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero, placementOf } from './cards.js'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { previewPage } from '../productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from '../editForm.js'
@@ -116,7 +117,6 @@ const FOCUS = {
 // field가 없으면 그 단계 맨 위로 갑니다.
 const EDIT_TARGETS = [
   { selector: '.detail-blocks', step: 'photo', field: '#sw-cards' },
-  { selector: '.detail__badges', step: 'keep', field: '#sw-kind-fields' },
   { selector: '.detail__summary', step: 'story', field: '#sw-summary' },
   { selector: '.tags', step: 'story', field: '#sw-tags' },
   { selector: '.detail__specs', step: 'keep' },
@@ -125,6 +125,7 @@ const EDIT_TARGETS = [
   { selector: '.detail__info', step: 'basic', field: '#sw-name' },
   { selector: '#desc', step: 'story', field: '#sw-description' },
   { selector: '#shipping', step: 'keep' },
+  { selector: '#shelf', step: 'keep' },
   { selector: '#notice', step: 'check' },
 ]
 
@@ -404,7 +405,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   // 빠진 필수 항목은 다음 단계로 넘어가는 걸 막지 않고, 최종 확인에서 모아 보여 줍니다.
   const missing = [
-    !hasPhoto && { label: '상품 사진 1장', step: 'photo' },
+    !hasPhoto && { label: '맨 위 상품 사진 1장', step: 'photo' },
     !form.name.trim() && { label: '상품 이름', step: 'basic' },
     !optionsOk && { label: '판매 단위의 양·가격', step: 'basic' },
     produce && !form.kind && { label: '농산물 종류 (과일·채소·곡류)', step: 'photo' },
@@ -598,7 +599,14 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         const made = urls.map(({ id, url }, i) => {
           const s = picked.find((p) => p.id === id)
           const words = demo && !s.title && !s.text ? demoCardText(i) : s
-          return newCard({ image: url, hero: i === 0, title: words.title.slice(0, BLOCK_TITLE_MAX), text: words.text.slice(0, BLOCK_TEXT_MAX) })
+          // 보일 자리는 AI가 본 사진 종류로 정합니다(농장·밭 사진은 상품 설명에만). 판매자가 카드에서 바꿀 수 있습니다.
+          return newCard({
+            image: url,
+            hero: i === 0,
+            title: words.title.slice(0, BLOCK_TITLE_MAX),
+            text: words.text.slice(0, BLOCK_TEXT_MAX),
+            ...(i === 0 ? {} : placementOf(s.slot)),
+          })
         })
         cards.forEach((c) => dropUrl(c.image))
         setCards(() => made)
@@ -911,15 +919,18 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
             <p>법으로 손님께 알려야 하는 항목이에요. 맞을 때만 넣어 주세요.</p>
             {suggest.map((key) => (
               <div key={key} className="sw-voice-legal__row">
-                <span>
-                  {VOICE_LEGAL[key].label}: <b>{VOICE_LEGAL[key].show(voice.suggest[key])}</b>
-                </span>
-                <button type="button" className="mk-btn mk-btn--green" onClick={() => acceptSuggest(key)}>
-                  맞아요, 넣기
-                </button>
-                <button type="button" className="mk-link-btn" onClick={() => dropSuggest(key)}>
-                  아니에요
-                </button>
+                <p className="sw-voice-legal__item">
+                  <span>{VOICE_LEGAL[key].label}</span>
+                  <b>{VOICE_LEGAL[key].show(voice.suggest[key])}</b>
+                </p>
+                <div className="sw-voice-price__actions">
+                  <button type="button" className="mk-btn mk-btn--green" onClick={() => acceptSuggest(key)}>
+                    네, 맞아요
+                  </button>
+                  <button type="button" className="mk-btn mk-btn--outline" onClick={() => dropSuggest(key)}>
+                    아니에요
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1419,8 +1430,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           <>
                             <div className="mk-field">
                               <label htmlFor="sw-season">제철</label>
-                              <input id="sw-season" maxLength={20} value={shownCopy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
-                              <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
+                              <SeasonPicker id="sw-season" value={shownCopy.season} onChange={(season) => editCopy({ season })} />
+                              <span className="mk-field__hint">메인 ‘이달의 제철’과 상추봇 추천에 써요. 비워 두면 저장할 때 AI가 채워요.</span>
                             </div>
                             <div className="mk-field">
                               <label htmlFor="sw-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
