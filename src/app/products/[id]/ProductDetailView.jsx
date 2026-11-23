@@ -42,6 +42,17 @@ const hasStory = (farmer) => Boolean(farmer && (farmer.image || farmer.quote || 
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
 
+// 카드 글 → 문단. 판매자가 줄을 바꿨으면 그대로, 아니면 두 문장씩 묶습니다.
+function paragraphs(text) {
+  const lines = text.split(/\n+/).map((t) => t.trim()).filter(Boolean)
+  if (lines.length > 1) return lines
+  // 마침표 뒤에 띄어쓰기가 있어야 문장 끝으로 봅니다. (7.5kg 같은 숫자는 나누지 않음)
+  const sentences = text.split(/(?<=[.!?。]["'”’)]?)\s+/).map((t) => t.trim()).filter(Boolean)
+  const out = []
+  for (let k = 0; k < sentences.length; k += 2) out.push(sentences.slice(k, k + 2).join(' '))
+  return out
+}
+
 export default function ProductDetailView({
   product,
   detail,
@@ -432,7 +443,8 @@ export default function ProductDetailView({
             )}
 
             {/* 생산자가 올린 사진·글 블록. 블록마다 제목 → 사진 → 글 순서로 세로로 쌓습니다.
-                사진은 자르지 않고 원래 비율 그대로(글자가 든 상세이미지도 읽히게), 없는 칸은 그리지 않습니다. */}
+                사진은 자르지 않고 원래 비율 그대로(글자가 든 상세이미지도 읽히게), 없는 칸은 그리지 않습니다.
+                긴 글은 두 문장씩 문단으로 나눠 읽기 쉽게 합니다(paragraphs). */}
             {has(detail.blocks) && (
               <div className="detail-blocks">
                 {detail.blocks.map((b, i) => (
@@ -441,7 +453,9 @@ export default function ProductDetailView({
                     {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
                     {b.text && (
                       <figcaption>
-                        <p>{b.text}</p>
+                        {paragraphs(b.text).map((t, k) => (
+                          <p key={k}>{t}</p>
+                        ))}
                       </figcaption>
                     )}
                   </figure>

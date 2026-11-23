@@ -701,6 +701,15 @@
   color: var(--p-text);
 }
 
+/* 카드 제목: 위의 .pdp.detail-body h3(가는 장식 글꼴)보다 굵고 크게, 본문 글꼴로 */
+.pdp.detail-body .detail-block h3 {
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
 .pdp .detail-long.is-folded::after {
   background: linear-gradient(to bottom, transparent, var(--page-bg, #fafaf8) 85%);
 }
