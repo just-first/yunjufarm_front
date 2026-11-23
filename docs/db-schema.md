@@ -666,6 +666,18 @@ order_groups   결제 단위   ← 고객이 보는 "주문 1건", 결제 금액
 
 `settlement_id` / `order_id` / `amount` / `commission`
 
+### 부가세 · 지급대행 · 판매자 알림 (0033)
+
+추가만 한 칸입니다. 비어 있어도 지금 기능은 그대로 돌아가고, 지난 데이터는 나중에 채웁니다.
+
+| 표 | 컬럼 | 설명 |
+|---|---|---|
+| `products` / `order_items` | `tax_type` | `taxable` 과세 · `tax_free` 면세 · null 미지정. 주문 상품은 주문 시점 값을 복사 |
+| `payments` | `cash_receipt_type` · `cash_receipt_amount` | 현금영수증 종류(소득공제·지출증빙)와 금액. 토스 응답에서 채움 |
+| `seller_profiles` | `toss_seller_id` · `payout_status` · `payout_registered_at` | 토스 지급대행 셀러 등록 정보 |
+| `settlements` | `payout_id` · `payout_status` · `payout_requested_at` · `payout_error` | 토스 송금 요청 기록. 직접 송금하면 비어 있음 |
+| `seller_profiles` | `notify_orders` | 판매자 알림 메일 받기 (기본 켬) |
+
 ## 리뷰·신고
 
 ### reviews
