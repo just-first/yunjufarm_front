@@ -2,6 +2,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import { CATEGORIES } from '@/app/seller/productForm.js'
 import { MARKET_ITEMS } from '@/data/marketItems.js'
+import { normalizeSeason } from '@/data/season.js'
 import { TAG_GUIDE, fitTags, tagsFor } from '@/data/tags.js'
 import { findBannedWords } from '@/lib/catalog/bannedWords.js'
 import { FEATURE_MODELS, resolveModel } from './models.js'
@@ -194,7 +195,8 @@ export function cleanCopy(raw, category, name = '') {
     // 등록 화면 태그 버튼과 같은 목록으로 거릅니다. (원물이 있으면 원물, 없으면 이름으로 과일·채소를 가림)
     tags: fitTags(list(raw?.tags), category, { produce, name }).slice(0, 5),
     seo_description: text(raw?.seo_description, LIMITS.seo_description),
-    season: base ? '' : text(raw?.season, LIMITS.season),
+    // 손으로 적은 '9~11월'도 '9월 ~ 11월'로 맞추고, 읽을 수 없는 글은 비웁니다(→ 저장 때 AI가 채움)
+    season: base ? '' : normalizeSeason(text(raw?.season, LIMITS.season)),
     produce_item: produce,
   }
 }

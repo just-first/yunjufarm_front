@@ -13,6 +13,7 @@ import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
 import AiDraft from './AiDraft.jsx'
 import PhotoCards, { PhotoSlot } from './PhotoCards.jsx'
+import SeasonPicker from '../SeasonPicker.jsx'
 import useDraftPhotos from './useDraftPhotos.js'
 import { droppedMessage, readVoice } from './readVoice.js'
 import { MAX_CARDS, cardsFrom, cardsToPage, hiddenCards, newCard, normalizeHero, placementOf } from './cards.js'
@@ -1426,8 +1427,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           <>
                             <div className="mk-field">
                               <label htmlFor="sw-season">제철</label>
-                              <input id="sw-season" maxLength={20} value={shownCopy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
-                              <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
+                              <SeasonPicker id="sw-season" value={shownCopy.season} onChange={(season) => editCopy({ season })} />
+                              <span className="mk-field__hint">메인 ‘이달의 제철’과 상추봇 추천에 써요. 비워 두면 저장할 때 AI가 채워요.</span>
                             </div>
                             <div className="mk-field">
                               <label htmlFor="sw-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
