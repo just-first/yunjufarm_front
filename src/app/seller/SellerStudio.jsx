@@ -12,6 +12,7 @@ import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
+import SellerScoreCard from './SellerScoreCard.jsx'
 import { previewPage } from './productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from './editForm.js'
 import {
@@ -114,7 +115,7 @@ function ChoiceInput({ id, label, required, choices, value, onChange, placeholde
 }
 
 // initialEdit: 예전 고치기 화면을 바로 열 상품 id (/seller?edit=id — 단계별 고치기 화면에 아직 없는 기능용)
-export default function SellerStudio({ farmer, profile, initialItems, initialEdit = null }) {
+export default function SellerStudio({ farmer, profile, initialItems, initialEdit = null, score = null }) {
   const [form, setForm] = useState(emptyValues)
   const [legal, setLegal] = useState({})
   const [details, setDetails] = useState({})
@@ -601,6 +602,8 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               + 상품 등록
             </Link>
           </header>
+
+          <SellerScoreCard score={score} />
 
           {done && (
             <div className="mk-done" role="status">
