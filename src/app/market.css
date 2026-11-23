@@ -3814,6 +3814,32 @@
   gap: 8px;
 }
 
+/* 판매자 센터 위쪽 알림 (src/app/seller/SellerNotices.jsx) · 알림 메일 켜기 (settings/NotifySetting.jsx) */
+.mk-seller-notice {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mk-notice__item.is-late strong {
+  color: #b3261e;
+}
+
+.mk-notify-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.mk-notify-toggle input {
+  width: 24px;
+  height: 24px;
+}
+
 /* 모바일 단계별 등록의 미리보기: 누를 수 있는 영역을 점선으로 보여 주고, 누르면 그 작성칸으로 갑니다. (ProductPreview editTargets) */
 .mk-pv--edit :is(.gallery, .detail__info, #desc, #shipping, #notice) {
   position: relative;

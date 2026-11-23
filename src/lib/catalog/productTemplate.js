@@ -32,6 +32,8 @@ export const COLUMNS = [
   { key: 'price', header: '가격(원)', required: true, group: 'option', width: 11 },
   { key: 'stock', header: '수량', group: 'option', width: 8 },
   { key: 'storage_type', header: '보관 방법', to: 'legal', width: 10, choices: STORAGE_TYPES },
+  // 비워 두면 미지정입니다. 관리자가 확인해 정합니다. (src/app/seller/productForm.js TAX_TYPES)
+  { key: 'tax_type', header: '부가세 (면세·과세)', width: 12, choices: ['면세', '과세'] },
   { key: 'harvest_note', header: '수확·선별 방식', width: 22 },
   { key: 'seller_note', header: '상품 메모', width: 30 },
   { key: 'composition', header: '세트 구성 (선물세트)', to: 'legal', width: 24 },
@@ -50,10 +52,10 @@ export const COLUMNS = [
 
 // 사진 칸은 비워 둡니다. 사진은 미리보기 화면에서 붙이는 게 기본이라, 예시가 주소 쓰기를 권하지 않게 합니다.
 const EXAMPLES = [
-  { name: '성환 배', category: '농산물', unit: '5kg', note: '8~10과', price: 39000, stock: 20, storage_type: '냉장', harvest_note: '발송 당일 아침 수확', seller_note: '봉지 씌워 키워 껍질이 깨끗해요', grade: '특' },
+  { name: '성환 배', category: '농산물', unit: '5kg', note: '8~10과', price: 39000, stock: 20, storage_type: '냉장', tax_type: '면세', harvest_note: '발송 당일 아침 수확', seller_note: '봉지 씌워 키워 껍질이 깨끗해요', grade: '특' },
   { name: '성환 배', category: '농산물', unit: '7.5kg', note: '11~13과', price: 52000, stock: 10 },
   { name: '배 사과 세트', category: '선물세트', unit: '1박스', price: 45000, stock: 15, storage_type: '냉장', composition: '배 3kg(5~6과) + 사과 2kg(7~8과)' },
-  { name: '유자 농축액', category: '가공식품', unit: '1L', price: 31000, stock: 30, storage_type: '실온', food_type: '과·채가공품', item_report_no: '20261234567890', ingredients: '유자 58%, 설탕, 정제수', consume_by_rule: '만든 날로부터 12개월' },
+  { name: '유자 농축액', category: '가공식품', unit: '1L', price: 31000, stock: 30, storage_type: '실온', tax_type: '과세', food_type: '과·채가공품', item_report_no: '20261234567890', ingredients: '유자 58%, 설탕, 정제수', consume_by_rule: '만든 날로부터 12개월' },
 ]
 
 const HELP = [
@@ -64,6 +66,7 @@ const HELP = [
   '   보관 방법·메모·사진처럼 상품마다 한 번만 적으면 되는 칸은 첫 줄에만 적어도 돼요.',
   '3. 꼭 적을 칸: 상품명, 종류(농산물·선물세트·가공식품), 판매 단위(예: 5kg, 10개, 1L), 가격',
   '   판매를 시작하려면 보관 방법과 사진 1장이 더 필요해요. 가공식품은 (가공식품) 칸도 모두 채워야 해요.',
+  '   부가세 칸: 거둔 그대로이거나 간단히 손질한 농산물은 보통 면세, 배즙·농축액 같은 가공식품은 보통 과세예요. 모르면 비워 두세요.',
   '4. 사진은 엑셀에 넣지 않아도 돼요. 파일을 올리면 나오는 미리보기 화면에서 상품마다 사진을 붙일 수 있어요.',
   '   엑셀 안에 붙여 넣은 사진은 가져오지 않아요.',
   '   이미 다른 쇼핑몰·블로그에 올려 둔 내 사진이 있으면, 그 사진 주소(https://로 시작)를 사진 칸에 적어도 가져와요.',

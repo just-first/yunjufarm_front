@@ -4,6 +4,7 @@ import { cancelPayment, confirmPayment, getPayment, toMethod, toPaymentStatus, T
 import { describeCartProducts } from './cartProducts.js'
 import { summarize } from './cartSummary.js'
 import { currentPayment, toBuyerOrder } from './orderView.js'
+import { notifyPaidOrdersLater } from '@/lib/seller/alerts.js'
 
 // 주문·결제 (토스페이먼츠). 흐름과 테스트 방법: docs/toss-payment.md
 // 비회원 주문은 비회원 구매자 계정을 만들어 같은 함수로 처리합니다. (src/lib/shop/guestOrders.js)
@@ -89,6 +90,7 @@ export async function createOrder(userId, body) {
     return fail('가격이나 배송비가 바뀌었어요. 화면을 새로고침한 뒤 다시 주문해 주세요.', 409)
   }
 
+  const taxTypes = await productTaxTypes(summary.lines.map((l) => l.product.uuid))
   const id = newOrderId()
   must(
     await db().from('order_groups').insert({
@@ -121,6 +123,8 @@ export async function createOrder(userId, body) {
               option_label: l.option,
               unit_price: l.unitPrice,
               qty: l.qty,
+              // 상품명·가격처럼 주문 시점의 부가세 구분을 고정합니다. 미지정이면 칸을 비워 둡니다.
+              ...(taxTypes.get(l.product.uuid) && { tax_type: taxTypes.get(l.product.uuid) }),
             })),
           ),
       )
@@ -189,6 +193,21 @@ export async function releaseOrders(group, orderIds) {
   return changed
 }
 
+/**
+ * 상품별 부가세 구분(products.tax_type). 미지정 상품은 빠집니다.
+ * 0033을 적용하기 전 DB에는 칸이 없어 조회가 실패하는데, 그때도 주문은 받아야 하므로 빈 값으로 둡니다.
+ * @param {string[]} ids 상품 uuid
+ * @returns {Promise<Map<string, 'taxable' | 'tax_free'>>}
+ */
+async function productTaxTypes(ids) {
+  const { data, error } = await db().from('products').select('id, tax_type').in('id', [...new Set(ids)])
+  if (error) {
+    console.warn('[orders] 부가세 구분을 읽지 못해 비워 둡니다:', error.message)
+    return new Map()
+  }
+  return new Map(data.filter((p) => p.tax_type).map((p) => [p.id, p.tax_type]))
+}
+
 // ---------------------------------------------------------------------------
 // 2) 결제 승인 · 토스 상태 반영
 // ---------------------------------------------------------------------------
@@ -224,7 +243,8 @@ const AFTER_SHIPPING = ['shipping', 'delivered', 'confirmed', 'refund_requested'
 export async function applyTossPayment(group, payment, toss) {
   const live = group.orders.filter((o) => o.status !== 'cancelled')
   if (toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED') {
-    must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending'))
+    const paid = must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending').select('id'))
+    notifyPaidOrdersLater(paid.map((o) => o.id)) // 판매자 새 주문 알림 (응답 뒤에 보내고, 실패해도 결제에는 영향 없음)
   } else if (toss.status === 'CANCELED' && payment.status !== 'failed') {
     // 전액 취소: 상점관리자에서 직접 환불했거나 입금 전 가상계좌를 취소한 경우.
     // 앱에서 취소한 주문은 이미 cancelled라 건너뜁니다.
@@ -235,6 +255,21 @@ export async function applyTossPayment(group, payment, toss) {
     await releaseOrders(group, live.map((o) => o.id))
   }
   must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
+  await saveCashReceipt(payment.id, toss)
+}
+
+/**
+ * 현금영수증 종류·금액을 따로 저장합니다(부가세 신고 자료). 원본은 payments.raw에도 있어 나중에 다시 채울 수 있으므로,
+ * 0033 적용 전이라 칸이 없거나 저장이 실패해도 결제 처리는 막지 않습니다.
+ */
+async function saveCashReceipt(paymentId, toss) {
+  const receipt = toss.cashReceipt
+  if (!receipt?.type) return
+  const { error } = await db()
+    .from('payments')
+    .update({ cash_receipt_type: receipt.type, cash_receipt_amount: receipt.amount ?? null })
+    .eq('id', paymentId)
+  if (error) console.warn('[orders] 현금영수증 정보를 저장하지 못했어요:', error.message)
 }
 
 /**
@@ -436,6 +471,7 @@ export async function getMyOrder(userId, id) {
 export async function cancelTossPayment(group, payment, { reason, amount = null, key }) {
   const toss = await cancelPayment(payment.provider_tx_id, { reason, amount, idempotencyKey: key })
   must(await db().from('payments').update(paymentPatch(toss)).eq('id', payment.id))
+  await saveCashReceipt(payment.id, toss)
   return toss
 }
 

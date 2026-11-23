@@ -80,6 +80,20 @@ export async function listSellerOrders(sellerId) {
   return rows.map(toSellerOrder)
 }
 
+/** 보낼 주문(결제 완료·상품 준비 중) 전부. 오래된 주문부터. (발송 엑셀 내려받기용, src/lib/seller/orderExcel.js) */
+export async function listSellerOrdersToShip(sellerId) {
+  const rows = must(
+    await db()
+      .from('orders')
+      .select(ORDER_SELECT)
+      .eq('seller_id', sellerId)
+      .in('status', ['paid', 'preparing'])
+      .order('created_at', { ascending: true })
+      .limit(1000),
+  )
+  return rows.map(toSellerOrder)
+}
+
 async function loadSellerOrder(sellerId, id) {
   const row = must(await db().from('orders').select(ORDER_SELECT).eq('id', id).eq('seller_id', sellerId).maybeSingle())
   return row ? toSellerOrder(row) : null

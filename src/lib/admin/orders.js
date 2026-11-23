@@ -123,6 +123,28 @@ export async function listAdminOrders() {
   return mapOrders(rows.filter(shown))
 }
 
+/**
+ * 주문 목록 엑셀용: 주문일(KST) 기간·상태로 거른 주문 전부 (src/lib/admin/orderExcel.js)
+ * @param {{ from: string, to: string, statuses: string[] | null }} filter from·to는 'YYYY-MM-DD'(KST, 둘 다 포함), statuses가 null이면 전체
+ * @param {number} max 최대 건수
+ */
+export async function listAdminOrdersForExport({ from, to, statuses }, max) {
+  const rows = []
+  const PAGE = 1000 // Supabase가 한 번에 돌려주는 최대 줄 수
+  while (rows.length < max) {
+    let query = db()
+      .from('orders')
+      .select(ORDER_SELECT)
+      .gte('order_groups.ordered_at', new Date(`${from}T00:00:00+09:00`).toISOString())
+      .lt('order_groups.ordered_at', kstDayEnd(to).toISOString())
+    if (statuses) query = query.in('status', statuses)
+    const page = must(await query.order('created_at', { ascending: true }).order('id').range(rows.length, rows.length + PAGE - 1))
+    rows.push(...page)
+    if (page.length < PAGE) break
+  }
+  return mapOrders(rows.slice(0, max).filter(shown))
+}
+
 async function loadAdminOrder(id) {
   const row = must(await db().from('orders').select(ORDER_SELECT).eq('id', id).maybeSingle())
   return row ? (await mapOrders([row]))[0] : null
