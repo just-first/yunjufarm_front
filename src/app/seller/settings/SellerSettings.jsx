@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import SellerBar from '../SellerBar.jsx'
+import NotifySetting from './NotifySetting.jsx'
 import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
 import { shrinkImage } from '../image.js'
 
@@ -285,6 +286,8 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
               {saving ? '저장하는 중…' : '저장하기'}
             </button>
           </form>
+
+          <NotifySetting />
         </div>
       </div>
     </div>
