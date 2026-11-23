@@ -1,4 +1,5 @@
 import { getSellers } from '@/lib/admin/repo.js'
+import { payoutEnabled } from '@/lib/payments/tossPayout.js'
 import { getSellerScores } from '@/lib/seller/score.js'
 import SellersManager from './SellersManager.jsx'
 
@@ -22,6 +23,7 @@ export default async function AdminSellersPage({ searchParams }) {
       initialSellers={sellers}
       initialStatus={typeof status === 'string' ? status : 'all'}
       dbError={dbError}
+      payoutEnabled={payoutEnabled()}
       scores={scores}
     />
   )

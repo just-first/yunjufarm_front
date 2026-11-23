@@ -598,6 +598,11 @@ function toSettlement(s) {
     holdReason: s.hold_reason,
     bank: p.settlement_bank ? `${p.settlement_bank} ${maskAccount(p.settlement_account)} (${p.settlement_holder ?? '-'})` : '등록 안 됨',
     itemCount: s.settlement_items?.[0]?.count ?? 0,
+    // 토스 지급대행 (src/lib/admin/payouts.js). 마이그레이션 0033 전에는 모두 null
+    payoutId: s.payout_id ?? null,
+    payoutStatus: s.payout_status ?? null,
+    payoutRequestedAt: s.payout_requested_at ? kst(s.payout_requested_at) : null,
+    payoutError: s.payout_error ?? null,
   }
 }
 
