@@ -3,7 +3,7 @@ import { cronAuthorized } from '@/lib/api/cron.js'
 import { runOrderJobs } from '@/lib/shop/orderJobs.js'
 import { pruneOldVisits } from '@/lib/visits.js'
 
-// 주문 자동 처리: 배송 완료 정리 · 결제 대기 만료 · 자동 구매 확정 · 구매 후기 요청 (src/lib/shop/orderJobs.js)
+// 주문 자동 처리: 배송 완료 정리 · 결제 대기 만료 · 자동 구매 확정 · 구매 후기 요청 · 판매자 발송 기한 알림 (src/lib/shop/orderJobs.js)
 // + 하루 한 번 도는 김에 90일 지난 방문 기록(site_visits)도 지웁니다. (src/lib/visits.js)
 // vercel.json crons가 하루 한 번 부릅니다.
 //

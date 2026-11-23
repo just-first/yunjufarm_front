@@ -4,6 +4,7 @@ import { cancelPayment, confirmPayment, getPayment, toMethod, toPaymentStatus, T
 import { describeCartProducts } from './cartProducts.js'
 import { summarize } from './cartSummary.js'
 import { currentPayment, toBuyerOrder } from './orderView.js'
+import { notifyPaidOrdersLater } from '@/lib/seller/alerts.js'
 
 // 주문·결제 (토스페이먼츠). 흐름과 테스트 방법: docs/toss-payment.md
 // 비회원 주문은 비회원 구매자 계정을 만들어 같은 함수로 처리합니다. (src/lib/shop/guestOrders.js)
@@ -224,7 +225,8 @@ const AFTER_SHIPPING = ['shipping', 'delivered', 'confirmed', 'refund_requested'
 export async function applyTossPayment(group, payment, toss) {
   const live = group.orders.filter((o) => o.status !== 'cancelled')
   if (toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED') {
-    must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending'))
+    const paid = must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending').select('id'))
+    notifyPaidOrdersLater(paid.map((o) => o.id)) // 판매자 새 주문 알림 (응답 뒤에 보내고, 실패해도 결제에는 영향 없음)
   } else if (toss.status === 'CANCELED' && payment.status !== 'failed') {
     // 전액 취소: 상점관리자에서 직접 환불했거나 입금 전 가상계좌를 취소한 경우.
     // 앱에서 취소한 주문은 이미 cancelled라 건너뜁니다.

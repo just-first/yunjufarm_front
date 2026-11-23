@@ -2,6 +2,7 @@ import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { getOrderRules } from '@/lib/settings/site.js'
 import { sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
+import { remindShipping } from '@/lib/seller/alerts.js'
 
 // 주문 자동 처리 (예약 작업 /api/cron/orders 가 한 시간마다 부릅니다)
 //
@@ -11,6 +12,7 @@ import { sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
 // 3) 자동 구매 확정: 배송 완료된 지 '자동 구매 확정(일)'이 지난 주문을 구매 확정합니다. 반품 신청 중인 주문은 그대로 둡니다.
 // 4) 구매 후기 요청: 배송 완료된 지 '구매 후기 요청(일)'이 지났는데 후기를 안 쓴 상품이 있으면 사이트 알림을 남기고,
 //    메일 설정(RESEND_API_KEY)이 있으면 메일도 보냅니다. 주문마다 한 번만 보냅니다.
+// 5) 판매자 발송 기한 알림: 오늘이 발송 기한이거나 기한이 지난 미발송 주문을 판매자에게 알립니다. (src/lib/seller/alerts.js)
 //
 // 모든 갱신은 '지금 상태가 그대로일 때만' 바꿔서(eq status) 손님·판매자 처리와 겹쳐도 안전합니다.
 
@@ -146,6 +148,7 @@ export async function runOrderJobs() {
     expired: () => expirePending(rules.pendingExpireMin),
     confirmed: () => autoConfirm(rules.autoConfirmDays),
     reviewRequests: () => requestReviews(rules.reviewRequestDays),
+    shipReminders: () => remindShipping(),
   }
   const result = {}
   for (const [key, run] of Object.entries(steps)) {
