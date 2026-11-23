@@ -1,4 +1,4 @@
-import { BLOCK_TITLE_MAX, PHOTO_SLOTS } from '@/app/seller/productForm.js'
+import { BLOCK_TEXT_MAX, BLOCK_TITLE_MAX, PHOTO_SLOTS } from '@/app/seller/productForm.js'
 import { CERT_WORDS, DEFAULT_WORDS, banCheckText, splitSentences, squash } from '@/lib/catalog/bannedWordList.js'
 
 // POST /api/products/photo-layout 의 요청·응답 계약과 검사·정리 함수입니다.
@@ -17,7 +17,8 @@ export const PHOTO_LAYOUT_LIMITS = {
   maxDimension: 640, // 썸네일 가로·세로 최대 픽셀 (화면은 480px, 크면 320px로 줄여 보냄)
   maxIdLength: 64,
   title: BLOCK_TITLE_MAX, // 미리보기 사진 블록 제목 칸과 같은 길이
-  text: 300,
+  text: BLOCK_TEXT_MAX, // 카드 글 칸과 같은 길이(400)
+  textAim: [150, 250], // 이만큼 쓰라고 합니다. 너무 짧으면 상세페이지가 비어 보입니다.
   reason: 120,
 }
 

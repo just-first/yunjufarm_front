@@ -431,25 +431,21 @@ export default function ProductDetailView({
               </div>
             )}
 
-            {/* 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓이고, 좁은 화면에서는 위아래로 쌓입니다.
-                글 없이 사진만 있는 블록은 사진을 가운데 크게 둡니다(detail-block--photo). */}
+            {/* 생산자가 올린 사진·글 블록. 블록마다 제목 → 사진 → 글 순서로 세로로 쌓습니다.
+                사진은 자르지 않고 원래 비율 그대로(글자가 든 상세이미지도 읽히게), 없는 칸은 그리지 않습니다. */}
             {has(detail.blocks) && (
               <div className="detail-blocks">
-                {detail.blocks.map((b, i) => {
-                  const words = Boolean(b.title || b.text)
-                  const kind = !b.image ? ' detail-block--text' : words ? '' : ' detail-block--photo'
-                  return (
-                    <figure key={i} className={`detail-block${kind}`}>
-                      {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
-                      {words && (
-                        <figcaption>
-                          {b.title && <h3>{b.title}</h3>}
-                          {b.text && <p>{b.text}</p>}
-                        </figcaption>
-                      )}
-                    </figure>
-                  )
-                })}
+                {detail.blocks.map((b, i) => (
+                  <figure key={i} className="detail-block">
+                    {b.title && <h3>{b.title}</h3>}
+                    {b.image && <img src={b.image} alt={b.title || `${product.name} 사진 ${i + 1}`} loading="lazy" />}
+                    {b.text && (
+                      <figcaption>
+                        <p>{b.text}</p>
+                      </figcaption>
+                    )}
+                  </figure>
+                ))}
               </div>
             )}
 

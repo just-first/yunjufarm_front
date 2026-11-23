@@ -54,6 +54,7 @@ export default function PhotoCards({ cards, hidden, uploading, photoError, onPic
       <span className="mk-field__hint">
         카드 하나에 사진 한 장과 짧은 글을 넣어요. 카드마다 <strong>맨 위 사진</strong>(손님이 처음 보는 사진 넘김)과{' '}
         <strong>상품 설명</strong>(아래쪽 사진·글) 중 보일 곳을 골라요. 둘 다 고르면 두 곳에 다 나와요.
+        맨 위 사진은 정사각형으로 잘려요. 글자가 많은 상세이미지는 <strong>상품 설명</strong>에만 넣으면 잘리지 않고 크게 나와요.
       </span>
 
       {cards.map((c, i) => (

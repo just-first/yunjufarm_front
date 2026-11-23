@@ -35,7 +35,12 @@ const SYSTEM = `농산물 쇼핑몰 판매자가 올린 상품 사진 여러 장
    - 모든 사진이 부적합하면 selected를 빈 배열로 둡니다.
 3) 설명: selected의 사진마다 (원재료·농장 사진은 그 사진에 보이는 모습을 상품과 이어서 씁니다)
    - title: ${L.title}자 안의 짧은 제목
-   - text: ${L.text}자 안의 손님용 설명. 자연스러운 '~요' 문장.
+   - text: 손님용 설명 3~4문장, 약 ${L.textAim[0]}~${L.textAim[1]}자 (최대 ${L.text}자). 자연스러운 '~요' 문장.
+     한두 문장으로 끝내지 않습니다. 아래를 엮어 씁니다.
+     · 사진에 보이는 모습을 구체적으로: 색·크기·모양·윤기·단면·담긴 모양·포장 상태
+     · 판매자 확인 정보(story 등)에서 이 사진과 이어지는 내용: 키우는 방법, 고르는 기준, 보내는 방법, 먹는 법, 보관법
+     · 손님이 받았을 때 무엇을 기대하면 되는지
+     카드끼리 같은 문장·같은 내용을 되풀이하지 않습니다. 정보가 부족하면 지어내지 말고 보이는 모습을 더 자세히 씁니다.
    - reason: ${L.reason}자 안으로 이 사진을 고른 이유
 4) 지어내지 않기 (가장 중요)
    - 사진에 보이는 모습(색·크기·모양·포장 상태 등)과, 아래 '판매자 확인 정보'에 적힌 사실만 씁니다.
@@ -112,7 +117,7 @@ export async function planPhotoLayout(images, context = '', { chat: chatImpl = c
     system: SYSTEM,
     model: FEATURE_MODELS.photoLayout,
     temperature: 0.2,
-    maxTokens: 4000,
+    maxTokens: 6000,
     responseFormat: schemaFor(aliases),
     signal: signal ?? AbortSignal.timeout(60_000),
     onFinish: (reason) => {
