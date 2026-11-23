@@ -1,6 +1,6 @@
 import { after } from 'next/server'
 import { requireAdmin } from '@/lib/admin/apiGuard.js'
-import { forceEditProduct, hideProduct, unhideProduct } from '@/lib/admin/products.js'
+import { forceEditProduct, hideProduct, setProductTaxType, unhideProduct } from '@/lib/admin/products.js'
 import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
 
@@ -9,7 +9,8 @@ import { handle } from '@/lib/api/handle.js'
 //   { action: 'hide', reason }        숨김 (사유는 생산자에게 보여 줄 말)
 //   { action: 'unhide' }              숨김 해제 — 재고가 있으면 판매 중, 없으면 품절
 //   { action: 'edit', price, stock }  가격·재고 강제 수정
-//   응답: { item: { id, status, price?, stock, hidden_reason } }
+//   { action: 'tax', taxType }        부가세 구분 ('taxable' · 'tax_free' · '' 미지정)
+//   응답: { item: { id, status, price?, stock, hidden_reason, tax_type? } }
 
 export const PATCH = handle(async (request, { params }) => {
   const denied = await requireAdmin(request)
@@ -27,7 +28,8 @@ export const PATCH = handle(async (request, { params }) => {
   if (body?.action === 'hide') result = await hideProduct(id, body.reason)
   else if (body?.action === 'unhide') result = await unhideProduct(id)
   else if (body?.action === 'edit') result = await forceEditProduct(id, { price: body.price, stock: body.stock })
-  else return Response.json({ error: 'action은 hide, unhide, edit 중 하나입니다.' }, { status: 400 })
+  else if (body?.action === 'tax') result = await setProductTaxType(id, body.taxType)
+  else return Response.json({ error: 'action은 hide, unhide, edit, tax 중 하나입니다.' }, { status: 400 })
 
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
   after(() => refreshKnowledge({ force: true })) // 상추봇이 숨긴 상품을 안내하지 않게

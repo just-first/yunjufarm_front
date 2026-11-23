@@ -43,6 +43,7 @@ export function formFrom(product) {
     price_basis: toPriceBasis(f.extra?.price_basis),
     harvest_note: f.harvest_note ?? '',
     seller_note: f.seller_note ?? '',
+    tax_type: product.tax_type ?? '',
     // 종류를 저장하기 전에 올린 상품은 원물(시세 비교 품목)로 짐작합니다.
     kind: product.category === 'produce' ? toKind(f.extra?.kind) || produceKind(product.produce_item) || '' : '',
     variety: f.extra?.variety ?? '',

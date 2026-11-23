@@ -17,6 +17,7 @@ import {
   toKind,
   toProductionYear,
   toPriceBasis,
+  toTaxType,
   unitBases,
 } from '@/app/seller/productForm.js'
 import { inheritedValues } from '@/data/sellerProfile.js'
@@ -256,6 +257,8 @@ export function toRows(body, account, { id = randomUUID() } = {}) {
     stock, // 단위 수량의 합. DB 트리거(sync_product_stock)도 같은 값으로 맞춥니다
     status: publish ? (stock > 0 ? 'active' : 'soldout') : 'draft',
     updated_at: now,
+    // 부가세 구분. 폼이 보낸 때만 넣어 엑셀·옛 화면처럼 안 보낸 저장이 지정된 값을 지우지 않게 합니다.
+    ...(body && 'tax_type' in body && { tax_type: toTaxType(body.tax_type) }),
   }
 
   const facts = {
@@ -469,7 +472,13 @@ export async function addSellerProduct(body, account) {
   // 중간에 실패하면 상품을 지워(cascade) 반쪽짜리 상품이 남지 않게 합니다.
   const { status } = rows.product
   const now = rows.product.updated_at
-  must(await db().from('products').insert({ ...rows.product, status: 'draft', created_at: now, price_updated_at: now }))
+  // 미지정(null)은 넣지 않습니다. 0033(tax_type 칸)을 적용하기 전 DB에서도 상품 등록이 되게 합니다.
+  const { tax_type: taxType, ...product } = rows.product
+  must(
+    await db()
+      .from('products')
+      .insert({ ...product, ...(taxType && { tax_type: taxType }), status: 'draft', created_at: now, price_updated_at: now }),
+  )
   try {
     await writeChildren(rows)
     must(await db().from('product_options').insert(rows.options.map((o) => ({ ...o, id: randomUUID() }))))
@@ -515,7 +524,9 @@ export async function editSellerProduct(id, body) {
   const recipes = await reviewRecipes(body, rows.facts, rows.copy?.dishes)
   if (recipes?.error) return recipes
 
-  const { seller_id: _seller, farmer_id: _farmer, slug: _slug, stock, status, ...fields } = rows.product
+  const { seller_id: _seller, farmer_id: _farmer, slug: _slug, stock, status, tax_type: taxType, ...fields } = rows.product
+  // 저장된 상품에 tax_type 칸이 있을 때(0033 적용 뒤)만 고칩니다. 칸이 없는 DB에 쓰면 저장 전체가 실패합니다.
+  if (taxType !== undefined && 'tax_type' in current) fields.tax_type = taxType
   if (current.hidden_reason && PUBLIC_STATUS.includes(status)) return { error: adminHiddenMessage(current) }
   const priceChanged = current.options.some((o) => !rows.options.some((r) => r.id === o.id && r.price === o.price))
   const patch = { ...fields, ...(priceChanged && { price_updated_at: fields.updated_at }) }
