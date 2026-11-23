@@ -16,6 +16,7 @@ import {
 } from '../_ui/ui.jsx'
 import { payoutActive } from '@/lib/payments/payoutLabels.js'
 import { PayoutBadge, TossPayoutBar, TossPayoutDetail } from './TossPayout.jsx'
+import SettlementDownloads from './SettlementDownloads.jsx'
 
 const TABS = [
   ['scheduled', '지급 예정'],
@@ -273,6 +274,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
             : '지급은 판매자 계좌로 직접 송금한 뒤 여기서 완료 처리합니다. 지급대행(자동 송금) 연동은 2차 오픈 예정입니다.'}
         </p>
       </section>
+
+      <SettlementDownloads />
 
       <Drawer
         open={Boolean(open)}
