@@ -11,11 +11,11 @@
   /* 색: 화면은 거의 무채색, 초록은 '행동'(바로 구매·선택·포커스·링크)에만 */
   --p-ink: #1f2621;
   --p-text: #2b322d;
-  --p-muted: #4a514b; /* 바탕 #f2f1ec 위에서도 7:1 */
+  --p-muted: #4a514b; /* 바탕 #edeff1 위에서도 7:1 */
   --p-line: rgba(31, 38, 33, 0.14);
   --p-line-strong: rgba(31, 38, 33, 0.32);
   --p-surface: #ffffff;
-  --p-alt: #f2f1ec;
+  --p-alt: #edeff1;
   --p-action: var(--forest, #2c5530);
   --p-action-hover: #24452a; /* 행동 색을 잉크 쪽으로 14% */
   --p-action-tint: #edf3e8;
@@ -450,20 +450,19 @@
   font-weight: 500;
 }
 
-/* 요약 표: 라벨 칸을 넉넉히 두어 '재배 방식'이 줄바꿈되지 않게 */
+/* 요약: 쇼핑몰 상세에서 흔한 모양. 줄마다 선을 긋지 않고 촘촘하게, 묶음 아래에만 선 하나 */
 .pdp .detail__meta {
   /* 위쪽 선은 바로 위 가격 묶음의 아래 선을 같이 씁니다 */
-  margin: 0 0 32px;
-  gap: 0;
-  font-size: 0.95rem;
+  margin: 0 0 28px;
+  padding: 16px 0;
+  gap: 10px;
+  font-size: 0.92rem;
+  border-bottom: 1px solid var(--p-line);
 }
 
-/* 한 줄: 이름 | 값(+ 아래 작은 안내). 줄마다 아래 선 */
 .pdp .detail__meta div {
-  grid-template-columns: 7em minmax(0, 1fr);
-  gap: 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--p-line);
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 12px;
 }
 
 .pdp .detail__meta dt {
@@ -591,7 +590,7 @@
 
 /* 섹션 이동 메뉴 */
 .pdp.detail-nav {
-  background: var(--page-bg, #fafaf8);
+  background: var(--page-bg, #f8f9fa);
   border-top: 1px solid var(--p-line);
   border-bottom: 1px solid var(--p-line);
 }
@@ -778,7 +777,7 @@ button.recipe-item {
 }
 
 .pdp .detail-long.is-folded::after {
-  background: linear-gradient(to bottom, transparent, var(--page-bg, #fafaf8) 85%);
+  background: linear-gradient(to bottom, transparent, var(--page-bg, #f8f9fa) 85%);
 }
 
 /* 농가 이야기 */

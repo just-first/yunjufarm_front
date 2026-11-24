@@ -5,7 +5,7 @@
   --mk-green: #2c5530;
   --mk-green-dark: #1f3d23;
   --mk-muted: #5b6657;
-  --mk-tint: #f7f7f5;
+  --mk-tint: #f5f6f7;
   --mk-line: #e8e8e8;
   --mk-red: #b42318;
   --mk-forest: #2c5530;
@@ -495,7 +495,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 6px;
   overflow: hidden;
-  background: #f5f5f3;
+  background: #f3f4f5;
 }
 
 .mk-card__media::after {
@@ -2904,7 +2904,7 @@
    다른 mk- 화면(생산자 상점·센터)에 번지지 않게 .mk-home 아래에서만 바꿉니다.
    ========================================================= */
 .mk-home {
-  --mk-cream: #f7f7f5;
+  --mk-cream: #f5f6f7;
   --mk-cream-line: #e8e8e8;
   --mk-forest: #2c5530;
   --mk-edge: max(16px, (100% - 1200px) / 2);
@@ -3153,8 +3153,8 @@
 
 /* ---------- 큰 화면 아래 약속 띠 ---------- */
 .mk-promise-band {
-  background: #f2f1ea;
-  border-bottom: 1px solid #e6e4da;
+  background: #eceef0;
+  border-bottom: 1px solid #dde0e3;
 }
 
 .mk-promise {
@@ -3270,7 +3270,7 @@
 /* 홈 상품 카드: 흰 카드 안에 정사각 사진 → 판매자·이름 → 가격, 담기는 가격 줄 오른쪽 작은 버튼 */
 .mk-home .mk-card {
   padding-bottom: 16px;
-  border: 1px solid #ebeae4;
+  border: 1px solid #e5e8ea;
   border-radius: 10px;
   overflow: hidden;
   background: var(--white);
@@ -3349,7 +3349,7 @@
 }
 
 .mk-home .mk-card .cart-add:disabled {
-  background: #ecebe6;
+  background: #e7e9eb;
   color: #999999;
 }
 
@@ -3427,7 +3427,7 @@
 .mk-home .mk-farmers {
   padding: 48px;
   border-radius: 14px;
-  background: #f2f1ea;
+  background: #eceef0;
   align-items: center;
 }
 
