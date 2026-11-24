@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useCart } from './cart.js'
+import { flyToCart } from './cartFly.js'
 
 const CartIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -37,8 +38,9 @@ export default function CartAddButton({ product, soldOut = false, onNavigate }) 
     )
   }
 
-  const add = () => {
+  const add = (e) => {
     cart.add({ productId: product.id, option: options[0], qty: 1 })
+    flyToCart(e.currentTarget) // 사진이 장바구니로 스르륵 들어갑니다 (src/components/cartFly.js)
     setDone(true)
     setTimeout(() => setDone(false), 1600)
   }

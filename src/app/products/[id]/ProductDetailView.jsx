@@ -1,5 +1,6 @@
 'use client'
 
+import { flyToCart } from '@/components/cartFly.js'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -182,9 +183,10 @@ export default function ProductDetailView({
     showToast(`${option} 판매 단위는 가격이 아직 정해지지 않았어요.`)
     return false
   }
-  const addToCart = () => {
+  const addToCart = (e) => {
     if (!canBuy()) return
     cart.add({ productId: product.id, option, qty })
+    flyToCart(e?.currentTarget, document.querySelector('.detail__media img')) // 큰 사진이 장바구니로 스르륵
     showToast(`${product.name} ${option} ${qty}개를 장바구니에 담았어요.`)
   }
   const buyNow = () => {

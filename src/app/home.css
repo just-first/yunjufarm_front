@@ -66,7 +66,7 @@
 .hm h1,
 .hm h2 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   color: var(--hm-ink);
   letter-spacing: -0.03em;
   word-break: keep-all;
@@ -685,8 +685,18 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   transform: translateY(1px) scale(0.985);
 }
 
-.hm .mk-card .cart-add.is-done {
-  border-color: var(--hm-action);
+.hm .mk-card .cart-add.is-done,
+.hm .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #388228;
+  background: #388228;
+  color: #ffffff;
+}
+
+/* 초록 띠(윤주가 직접 만든) 위에서는 초록이 묻히므로 흰 바탕에 초록 글자로 */
+.hm-band .mk-card .cart-add.is-done,
+.hm-band .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
   color: var(--hm-action);
 }
 
