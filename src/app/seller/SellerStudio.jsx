@@ -640,8 +640,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               <div>
                 <h2 className="mk-form__title">상품 고치기</h2>
                 <p className="mk-form__hint">
-                  <span className="mk-req">*</span> 표시만 채우면 바로 판매할 수 있어요. 여기 적은 내용만 상품 페이지에 나가요.
-                  다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고 나중에 이어서 하세요.
+                  <span className="mk-req">*</span> 필수 · 나머지는 나중에 채워도 됨
                 </p>
                 <button type="button" className="mk-link-btn" onClick={reset}>
                   고치기 그만두기
@@ -711,7 +710,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   ))}
                 </div>
                 {photoError && photoError.slot !== DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
-                <span className="mk-field__hint">1장은 꼭 넣어 주세요. 어느 칸이든 괜찮고, 넣은 사진만 상품 페이지에 보여요.</span>
+                <span className="mk-field__hint">1장 이상 필수</span>
               </div>
 
               <div className="mk-field">
@@ -743,7 +742,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                 </div>
                 {photoError?.slot === DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
                 <span className="mk-field__hint">
-                  세로로 긴 상품 설명 이미지가 있으면 넣어 주세요. 상품 설명 맨 위에 그대로 보여요. 없으면 비워 두세요.
+                  선택 · 상품 설명 맨 위에 표시
                 </span>
               </div>
 
@@ -799,7 +798,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   onChange={set('seller_note')}
                   placeholder="예) 올해는 비가 적어 당도가 높음. 봉지 씌워 키워 껍질이 깨끗함. 받으시면 바로 냉장고에 넣어 주세요"
                 />
-                <span className="mk-field__hint">편하게 적어 주세요. AI가 이 메모로 손님에게 보일 소개를 써요.</span>
+                <span className="mk-field__hint">AI가 이 메모로 소개 작성</span>
               </div>
 
               {/* 가공식품만 포장에 표시사항 표가 있습니다. 농산물에는 없어서 띄우지 않습니다. */}
@@ -886,7 +885,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                 <div className="mk-ai__head">
                   <div>
                     <strong id="ai-copy-title">손님에게 보일 소개</strong>
-                    <p>위 내용을 다 적고 ‘AI로 채우기’를 누르면 소개 문구·태그·제철과 요리 레시피를 채워 드려요. 읽어 보고 고쳐 주세요.</p>
+                    <p>소개 문구·태그·제철·레시피 자동 작성</p>
                   </div>
                   <button
                     type="button"
@@ -914,7 +913,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   </p>
                 )}
                 {copyStale && !copyLoading && (
-                  <p className="mk-field__hint">위 내용을 바꾸셨어요. 소개에도 반영하려면 ‘AI로 다시 쓰기’를 누르거나 직접 고쳐 주세요.</p>
+                  <p className="mk-field__hint">내용이 바뀜 · ‘AI로 다시 쓰기’로 반영</p>
                 )}
                 {copyMeta?.warnings?.length > 0 && (
                   <ul className="mk-ai__warn">
@@ -967,14 +966,14 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           </button>
                         ))}
                       </div>
-                      <span className="mk-field__hint">상품 페이지에 보이고, 상추봇이 상품을 추천할 때 써요.</span>
+                      <span className="mk-field__hint">상품 페이지·상추봇 추천에 사용</span>
                     </div>
                     {form.category !== 'base' && (
                       <>
                         <div className="mk-field">
                           <label htmlFor="copy-season">제철</label>
                           <SeasonPicker id="copy-season" value={copy.season} onChange={(season) => editCopy({ season })} />
-                          <span className="mk-field__hint">메인 ‘이달의 제철’과 상추봇 추천에 써요. 비워 두면 저장할 때 AI가 채워요.</span>
+                          <span className="mk-field__hint">비워 두면 AI가 채움</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="copy-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
@@ -1013,7 +1012,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   <div className="mk-ai__head">
                     <div>
                       <strong id="ai-recipe-title">요리 레시피 (선택 · {MAX_RECIPES}개까지)</strong>
-                      <p>‘이렇게 드세요’의 요리마다 레시피가 들어가요. 손님이 상품 페이지에서 요리를 누르면 보여요. 안 넣어도 판매할 수 있어요.</p>
+                      <p>선택 · 요리를 누르면 손님에게 표시</p>
                     </div>
                   </div>
 
@@ -1055,7 +1054,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                       {!dishes.includes(r.title) && (
                         <p className="mk-field__error">‘이렇게 드세요’에 없는 요리라 저장하지 않아요.</p>
                       )}
-                      {r.from && !r.edited && <p className="mk-field__hint">이미 저장된 레시피를 불러왔어요. 고치지 않으면 그대로 써요.</p>}
+                      {r.from && !r.edited && <p className="mk-field__hint">저장된 레시피</p>}
                       {r.own && (
                         <div className="mk-field">
                           <label htmlFor={`recipe-${i}-title`}>요리 이름</label>
@@ -1124,7 +1123,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           onChange={(e) => editRecipe(r.uid, { ingredients: e.target.value })}
                           placeholder={'예) 배 1개\n생강 약간'}
                         />
-                        <span className="mk-field__hint">한 줄에 하나씩 ‘재료 분량’으로 적어 주세요. 예) 배 1개</span>
+                        <span className="mk-field__hint">한 줄에 하나 · 예) 배 1개</span>
                       </div>
                       <div className="mk-field">
                         <label htmlFor={`recipe-${i}-steps`}>만드는 법</label>
@@ -1310,7 +1309,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               >
                 상품 페이지 미리보기
               </button>
-              {!canAskAI && <span className="mk-field__hint">상품 이름과 판매 단위·가격을 적으면 볼 수 있어요.</span>}
+              {!canAskAI && <span className="mk-field__hint">이름·판매 단위·가격 입력 후 표시</span>}
             </aside>
           </div>
           )}

@@ -8,7 +8,7 @@ import AdminBackButton from './AdminBackButton.jsx'
 import AdminLogoutButton from './AdminLogoutButton.jsx'
 
 const HomeIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />
   </svg>
 )

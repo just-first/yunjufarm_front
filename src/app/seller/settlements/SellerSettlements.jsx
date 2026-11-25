@@ -71,7 +71,7 @@ export default function SellerSettlements() {
                     <dd>{formatPrice(estimate)}</dd>
                   </div>
                 </dl>
-                <p className="mk-shop__hint">관리자가 정산을 만들면 아래 목록으로 옮겨져요. 지급 예정일은 정산 기간 끝 + 7일이에요.</p>
+                <p className="mk-shop__hint">지급 예정일: 정산 기간 끝 + 7일</p>
               </section>
 
               <section className="mk-panel">

@@ -222,7 +222,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
           <ol className="mk-import__steps">
             <li>
               <strong>1. 양식 받기</strong>
-              <span>칸 이름이 정해진 엑셀이에요. ‘작성 예시’와 ‘도움말’ 시트를 참고해 ‘상품’ 시트에 적어 주세요.</span>
+              <span>‘상품’ 시트에 작성 · ‘작성 예시’ 참고</span>
               <a className="mk-btn mk-btn--outline" href={templateHref} download={templateName}>
                 양식 엑셀 받기
               </a>
@@ -361,7 +361,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
               <span>
                 <strong>다 채워진 상품은 바로 판매 시작</strong>
                 <span className="mk-field__hint">
-                  끄면 모두 ‘작성 중’으로 저장돼 손님에게 안 보여요. 내 상품에서 ‘고치기’로 확인하고 AI 소개 문구를 채운 뒤 판매를 시작하는 걸 권해요.
+                  끄면 모두 ‘작성 중’(손님에게 안 보임)
                 </span>
               </span>
             </label>

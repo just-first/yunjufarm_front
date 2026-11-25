@@ -74,7 +74,7 @@ export default function SellerOrders() {
           <section className="mk-panel">
             <h1 className="mk-panel__title">주문 확인</h1>
             <p className="mk-shop__hint">
-              결제가 끝난 주문만 보여요. 주문을 열어 송장번호를 넣고 [발송 처리]를 누르면 바로 배송 완료로 바뀌고, 손님이 구매 후기를 쓸 수 있어요.
+              결제 완료 주문 · 송장 입력 → [발송 처리]
             </p>
             {flash && (
               <p className="mk-seller-flash" role="status">

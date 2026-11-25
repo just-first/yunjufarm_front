@@ -45,7 +45,7 @@ const CATEGORY_TILES = [
 
 // 큰 화면 바로 아래 띠: 이 장터가 지키는 것 네 가지 (메인 브랜치와 같은 디자인)
 const LeafIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
     <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c2-4 5-7 9-9" />
   </svg>
 )

@@ -20,7 +20,7 @@ export default function SearchBox({ id, defaultValue = '', className = '' }) {
       </label>
       <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder="예) 성환 배" autoComplete="off" />
       <button type="submit" aria-label="검색">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
