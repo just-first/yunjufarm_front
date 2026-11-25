@@ -146,7 +146,7 @@ export default function LogsTab({ logs, cached, setCached, setFlash }) {
                 <label className="admin-field">
                   <span>등록할 질문</span>
                   <input className="admin-input" value={question} onChange={(e) => setQuestion(e.target.value)} />
-                  <small>고객이 쓴 그대로 둬도 됩니다. 오타가 있으면 고쳐 주세요.</small>
+                  <small>오타만 고치기</small>
                 </label>
                 <label className="admin-field">
                   <span>답변</span>

@@ -76,11 +76,11 @@ import {
 // AI 문구는 예시로 만들고, 저장은 하지 않습니다.
 
 const STEPS = [
-  { key: 'photo', label: '사진·글', title: '사진과 글로 상품을 보여 주세요', desc: 'AI에게 한 번에 맡기거나, 사진 한 장에 글 한 칸씩 직접 채워요.' },
-  { key: 'basic', label: '이름·가격', title: '이름과 가격을 알려주세요', desc: '판매 단위(무게·개수)마다 가격과 수량을 적어 주세요.' },
-  { key: 'story', label: '소개·레시피', title: '한두 줄 소개와 레시피를 정해요', desc: '긴 이야기는 1단계 카드에 적고, 여기는 짧게 적어 주세요.', optional: true },
-  { key: 'keep', label: '보관·배송', title: '보관과 배송을 알려주세요', desc: '보관법은 꼭 알려야 해요. 나머지는 선택이에요.', optional: true },
-  { key: 'check', label: '최종 확인', title: '마지막으로 확인해 주세요', desc: '법으로 꼭 알려야 하는 항목과 빠진 곳을 확인해요.' },
+  { key: 'photo', label: '사진·글', title: '사진과 글', desc: '' },
+  { key: 'basic', label: '이름·가격', title: '이름과 가격', desc: '판매 단위별 가격·수량' },
+  { key: 'story', label: '소개·레시피', title: '소개와 레시피', desc: '', optional: true },
+  { key: 'keep', label: '보관·배송', title: '보관과 배송', desc: '보관법 필수 · 나머지 선택', optional: true },
+  { key: 'check', label: '최종 확인', title: '최종 확인', desc: '법정 표시 항목 · 빠진 곳' },
 ]
 const STEP_OF = Object.fromEntries(STEPS.map((s, i) => [s.key, i]))
 
@@ -220,7 +220,7 @@ function LegalField({ field: f, value, onChange }) {
 }
 
 const EyeIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
     <circle cx="12" cy="12" r="3" />
   </svg>
@@ -566,8 +566,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
       running: true,
       excluded: [],
       stages: {
-        read: text ? { state: 'run' } : { state: 'skip', msg: '이야기를 넣지 않았어요. 2단계에서 이름·가격을 적어 주세요.' },
-        photos: photosGiven ? { state: 'run' } : { state: 'skip', msg: '사진을 넣지 않았어요. 아래 카드에 직접 넣어 주세요.' },
+        read: text ? { state: 'run' } : { state: 'skip', msg: '이야기 없음 · 2단계에서 입력' },
+        photos: photosGiven ? { state: 'run' } : { state: 'skip', msg: '사진 없음 · 아래 카드에 직접' },
         copy: { state: 'wait' },
       },
     })
@@ -581,7 +581,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
         const { fields, dropped } = said.value
         applyVoice(fields)
         base = voiceForm(form, fields).next
-        stage('read', 'ok', `아래 확인 목록에서 맞는지 봐 주세요.${dropped.length ? ` ${droppedMessage(dropped)}` : ''}`)
+        stage('read', 'ok', `아래에서 확인${dropped.length ? ` ${droppedMessage(dropped)}` : ''}`)
       } else stage('read', 'fail', said.reason?.message)
     }
 
@@ -623,7 +623,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
       }
       stage('copy', 'run')
       const ok = await polish({ base, ask: false })
-      stage('copy', ok ? 'ok' : 'fail', ok ? '3단계에서 읽어 보고 고쳐 주세요.' : '3단계에서 다시 눌러 주세요.')
+      stage('copy', ok ? 'ok' : 'fail', ok ? '3단계에서 확인' : '3단계에서 다시 시도')
     }
     await Promise.all([makeCards(), writeCopy()])
     setDraftRun((r) => ({ ...r, running: false }))
@@ -870,7 +870,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
     if (!filled.length && !suggest.length && !price) return null
     return (
       <div className="sw-voice-review" role="status">
-        {!only && <strong className="sw-voice-review__title">말씀하신 내용으로 채웠어요. 맞는지 봐 주세요.</strong>}
+        {!only && <strong className="sw-voice-review__title">AI가 채운 내용 · 확인해 주세요</strong>}
         {filled.length > 0 && (
           <ul className="sw-voice-list">
             {filled.map((key) => {
@@ -1009,9 +1009,6 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
               {step + 1} / {STEPS.length}단계
             </span>
           </header>
-          {editing && (
-            <p className="sw-legacy">단계 이름을 눌러 고칠 곳으로 바로 갈 수 있어요.</p>
-          )}
           <ol className="sw-progress">
             {STEPS.map((s, i) => (
               <li key={s.key}>
@@ -1032,7 +1029,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
               <div className="sw-ask__fields" key={current.key}>
                 <div>
                   <h2 id="sw-title">{current.title}</h2>
-                  <p className="sw-ask__desc">{current.desc}</p>
+                  {current.desc && <p className="sw-ask__desc">{current.desc}</p>}
                 </div>
 
                 {current.key === 'photo' && (
@@ -1040,14 +1037,13 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     <div className="sw-mode" role="group" aria-label="만드는 방식">
                       <button type="button" className="sw-mode__btn" aria-pressed={mode === 'ai'} onClick={() => setMode('ai')} disabled={draftRun?.running}>
                         <strong>AI로 한 번에</strong>
-                        <span>사진 여러 장과 말 한마디면 AI가 카드·이름·가격·소개 문구 초안을 만들어요.</span>
+                        <span>사진 + 말 한마디 → 자동 완성</span>
                       </button>
                       <button type="button" className="sw-mode__btn" aria-pressed={mode === 'manual'} onClick={() => setMode('manual')} disabled={draftRun?.running}>
                         <strong>직접 하나씩</strong>
-                        <span>사진 한 장에 글 한 칸씩 직접 채워요. AI를 쓰지 않아요.</span>
+                        <span>사진·글 직접 입력</span>
                       </button>
                     </div>
-                    {!mode && <p className="mk-field__hint">어느 쪽으로 만들어도 결과는 같은 사진+글 카드예요. 나중에 바꿔도 돼요.</p>}
                   </>
                 )}
 
@@ -1117,7 +1113,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     )}
                     {/* 가공식품만 포장에 표시사항 표가 있습니다. */}
                     {form.category === 'base' && !demo && (
-                      <LabelScanner onRead={applyScan} desc="포장 뒷면의 표시사항 표를 찍으면 상품 이름·내용량과 법정 표시 항목을 채워 드려요. 채운 값은 다음 단계에서 확인해 주세요." />
+                      <LabelScanner onRead={applyScan} desc="포장 뒷면 표시사항 촬영 → 자동 입력" />
                     )}
                     <input ref={photoInput} type="file" accept="image/*" onChange={addPhoto} hidden />
                     {/* AI 방식은 초안을 만든 뒤(또는 고칠 때·카드가 있을 때) 카드를 보여 줍니다. */}
@@ -1151,7 +1147,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                         />
                       </div>
                       {photoError?.slot === DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
-                      <span className="mk-field__hint">세로로 긴 설명 이미지가 있으면 넣어 주세요. 상품 설명 맨 위에 보여요.</span>
+                      <span className="mk-field__hint">선택 · 상품 설명 맨 위에 표시</span>
                     </div>
                   </>
                 )}
@@ -1203,7 +1199,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           </svg>
                           {copyLoading ? 'AI가 쓰고 있어요…' : copy ? '소개 문구만 다시 쓰기' : '소개 문구 쓰기'}
                         </button>
-                        {!copyReady && <span className="mk-field__hint">2단계에서 상품 이름과 무게·가격을 채우면 AI가 소개 문구를 써요.</span>}
+                        {!copyReady && <span className="mk-field__hint">2단계 이름·가격 입력 후 사용</span>}
                       </>
                     )}
                     {copyLoading && !demo && (
@@ -1226,7 +1222,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
                     <div className="sw-copy">
                         <p className="sw-copy__note">
-                          {copy ? '오른쪽 미리보기에 바로 반영돼요. 읽어 보고 고쳐 주세요.' : '손님이 상품 이름 아래에서 먼저 읽는 글이에요. 짧게 적어 주세요.'}
+                          {copy ? '미리보기에 바로 반영' : '상품 이름 아래 한 줄'}
                         </p>
                         <div className="mk-field">
                           <label htmlFor="sw-summary">한 줄 소개</label>
@@ -1237,7 +1233,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           <label htmlFor="sw-description">상품 설명</label>
                           <VoiceButton onText={appendCopy('description', 900)} label="말로 적기 (마이크)" />
                           <textarea id="sw-description" rows={3} value={shownCopy.description} onChange={setCopyValue('description')} />
-                          <span className="mk-field__hint">한두 줄이면 충분해요. 긴 이야기는 1단계 카드에 사진과 함께 적어 주세요.</span>
+                          <span className="mk-field__hint">한두 줄</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="sw-taste">맛·특징</label>
@@ -1254,7 +1250,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                             placeholder="예) 그대로, 배숙"
                           />
                           <span className="mk-field__hint">
-                            {aiMode ? '쉼표(,)로 나눠 3개까지. 요리마다 레시피를 AI가 알아서 채워요.' : '쉼표(,)로 나눠 3개까지. 요리마다 레시피를 직접 쓰거나 저장된 레시피에서 골라요.'}
+                            {aiMode ? '쉼표로 구분 · 최대 3개 · 레시피 자동 작성' : '쉼표로 구분 · 최대 3개'}
                           </span>
                         </div>
                         <div className="sw-recipes" aria-live="polite" aria-busy={recipeBusy}>
@@ -1404,7 +1400,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           <span className="mk-field__hint">
                             {shownRecipes.length >= MAX_RECIPES
                               ? `레시피는 ${MAX_RECIPES}개까지예요. 다른 요리를 넣으려면 하나를 빼 주세요.`
-                              : '요리 이름을 누르면 펼쳐서 고칠 수 있어요.'}
+                              : ''}
                           </span>
                         </div>
                         <div className="mk-field">
@@ -1431,7 +1427,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                             <div className="mk-field">
                               <label htmlFor="sw-season">제철</label>
                               <SeasonPicker id="sw-season" value={shownCopy.season} onChange={(season) => editCopy({ season })} />
-                              <span className="mk-field__hint">메인 ‘이달의 제철’과 상추봇 추천에 써요. 비워 두면 저장할 때 AI가 채워요.</span>
+                              <span className="mk-field__hint">비워 두면 AI가 채움</span>
                             </div>
                             <div className="mk-field">
                               <label htmlFor="sw-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
@@ -1630,7 +1626,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                     {demo ? (
                       <p className="mk-field__hint">시안이라 눌러도 저장되지 않아요.</p>
                     ) : (
-                      <p className="mk-field__hint">다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고, 상품 관리의 ‘이어서 쓰기’로 이어서 하세요.</p>
+                      <p className="mk-field__hint">작성 중 저장 → 상품 관리에서 이어 쓰기</p>
                     )}
                     {saved && (
                       <div className="sw-demo" role="status">
@@ -1664,10 +1660,16 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
               </nav>
             </section>
 
-            <aside className="sw-preview" aria-label="고객용 상세페이지 미리보기">
+            <aside className={`sw-preview ${draftRun?.running || copyLoading ? 'is-generating' : ''}`} aria-label="고객용 상세페이지 미리보기">
               <div className="sw-preview__head">
                 <strong>고객용 미리보기</strong>
-                <span>지금 작성 중: {current.label}</span>
+                {draftRun?.running || copyLoading ? (
+                  <span className="sw-preview__live">
+                    <i aria-hidden="true" /> AI 작성 중
+                  </span>
+                ) : (
+                  <span>{current.label}</span>
+                )}
               </div>
               <div className="sw-preview__scroll" ref={panel}>
                 <div className="sw-preview__page" data-focus={current.key} style={{ width: PAGE_WIDTH, zoom }}>

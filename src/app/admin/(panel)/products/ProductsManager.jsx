@@ -318,7 +318,7 @@ function ProductList({ products, onUpdate, onFlash }) {
               ].filter(([, v]) => v != null && v !== false)}
             />
             {open.status === 'hidden' && !open.hiddenReason && (
-              <p className="admin-panel__note">생산자가 직접 숨긴 상품입니다. 숨김을 풀면 다시 판매됩니다.</p>
+              <p className="admin-panel__note">생산자가 숨긴 상품 · 풀면 다시 판매</p>
             )}
 
             {open.taxType !== undefined && (
@@ -383,7 +383,7 @@ function ProductList({ products, onUpdate, onFlash }) {
                 저장
               </button>
             </div>
-            <p className="admin-panel__note">가격은 대표 판매 단위에, 재고는 판매 중인 모든 단위에 들어갑니다. 재고를 0으로 두면 품절이 됩니다.</p>
+            <p className="admin-panel__note">가격: 대표 단위 · 재고: 모든 단위 · 0이면 품절</p>
 
             {open.status !== 'hidden' && (
               <label className="admin-field">
@@ -558,7 +558,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
               </>
             )}
             {open.target === 'review' && open.status === 'pending' && (
-              <p className="admin-panel__note">구매 후기는 지우지 않고 숨깁니다. 손님 화면에서만 빠지고 기록은 남습니다.</p>
+              <p className="admin-panel__note">숨김 처리 · 기록은 남음</p>
             )}
             {error && (
               <p className="admin-panel__note" role="alert">
