@@ -12,12 +12,12 @@
   /* 색: 화면은 거의 무채색, 초록은 행동(채운 버튼·고른 탭·포커스)과 브랜드 띠 하나에만 */
   --hm-ink: #1f2621;
   --hm-text: #2b322d;
-  --hm-muted: #4a514b; /* 바탕 #f2f1ec 위에서도 7:1 */
+  --hm-muted: #4a514b; /* 바탕 #edeff1 위에서도 7:1 */
   --hm-line: rgba(31, 38, 33, 0.14);
   --hm-line-strong: rgba(31, 38, 33, 0.32);
-  --hm-bg: var(--page-bg, #fafaf8);
+  --hm-bg: var(--page-bg, #f8f9fa);
   --hm-surface: #ffffff;
-  --hm-alt: #f2f1ec;
+  --hm-alt: #edeff1;
   --hm-action: var(--forest, #2c5530);
   --hm-action-hover: #24452a;
   --hm-band: var(--forest-ink, #1f3a28);
@@ -692,8 +692,18 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   transform: translateY(1px) scale(0.985);
 }
 
-:is(.hm, .hm-cards) .mk-card .cart-add.is-done {
-  border-color: var(--hm-action);
+:is(.hm, .hm-cards) .mk-card .cart-add.is-done,
+:is(.hm, .hm-cards) .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #388228;
+  background: #388228;
+  color: #ffffff;
+}
+
+/* 초록 띠(윤주가 직접 만든) 위에서는 초록이 묻히므로 흰 바탕에 초록 글자로 */
+.hm-band .mk-card .cart-add.is-done,
+.hm-band .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
   color: var(--hm-action);
 }
 

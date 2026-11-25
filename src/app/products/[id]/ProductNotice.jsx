@@ -76,6 +76,8 @@ export default function ProductNotice({ product, detail, farmer, seller }) {
           // 쌀은 도정연월일을 함께 표시합니다(양곡관리법). 곡류에서 받은 값이 있을 때만
           ...(detail.milledOn ? [{ label: '도정연월일', value: detail.milledOn }] : []),
           ...(detail.variety ? [{ label: '품종', value: detail.variety }] : []),
+          // 상단 요약에서 뺀 당도는 여기서 보여 줍니다. (생산자가 잰 값)
+          ...(detail.brix ? [{ label: '당도', value: `${detail.brix}°Bx (생산자 측정)` }] : []),
           { label: '소비기한 또는 품질유지기한', value: shelf },
           { label: '관련 법상 표시사항', value: detail.certification ?? '해당 없음' },
           { label: '등급', value: detail.grade ?? '해당 없음' },

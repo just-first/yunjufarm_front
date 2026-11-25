@@ -50,9 +50,13 @@ export default function RootLayout({ children }) {
       <head>
         {/* 손님이 고른 글자 크기(오른쪽 아래 '가가' 버튼)를 첫 화면부터 적용합니다. (src/components/FontSizeFab.jsx) */}
         <script dangerouslySetInnerHTML={{ __html: FONT_SIZE_BOOT }} />
-        {/* 제목·본문 모두 SUIT (SIL OFL 1.1, 상업적 사용 가능) 가변 글꼴. 굵기로만 제목을 구분합니다. */}
+        {/* 글꼴: 프리텐다드(Pretendard) 하나로 통일합니다. 제목은 굵게(700), 본문은 보통(400)으로 위계를 줍니다.
+            SIL OFL 1.1이라 상업적으로 써도 됩니다. 필요한 글자만 받아 오는 dynamic subset 판입니다. */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css" />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
       </head>
       <body>
         <AuthProvider>
