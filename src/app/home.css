@@ -804,6 +804,15 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     --hm-padb: 48px;
   }
 
+  /* 휴대폰: '종류별로 둘러보기' 동그라미 아래 빈 곳 줄이기 (위쪽 묶음의 아래 여백 + 다음 칸의 위 여백이 겹쳐 약 180px이던 것을 약 56px로) */
+  .mk-home {
+    padding-bottom: 0;
+  }
+
+  .mk-home + .hm {
+    padding-top: 56px;
+  }
+
   .hm-head {
     margin-bottom: 32px;
   }
