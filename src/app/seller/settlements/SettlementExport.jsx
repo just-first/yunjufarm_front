@@ -56,7 +56,7 @@ export default function SettlementExport() {
           {busy ? '만드는 중…' : '엑셀 받기'}
         </button>
       </div>
-      <p className="mk-shop__hint">날짜를 비우면 전체 기간이에요. 정산마다 한 줄인 ‘요약’과, 정산에 들어간 주문이 있는 ‘근거 주문’ 시트가 들어 있어요.</p>
+      <p className="mk-shop__hint">날짜를 비우면 전체 기간 · ‘요약’·‘근거 주문’ 시트</p>
     </section>
   )
 }

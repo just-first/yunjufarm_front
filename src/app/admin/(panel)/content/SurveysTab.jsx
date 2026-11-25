@@ -86,7 +86,7 @@ export default function SurveysTab({ surveys, setSurveys, act, busy, error }) {
           + 설문 추가
         </button>
       </div>
-      <p className="content-note">진행 중인 설문은 회원 마이페이지와 주문 완료 화면에 보입니다.</p>
+      <p className="content-note">마이페이지·주문 완료 화면에 표시</p>
 
       {surveys.length === 0 && <Empty>등록된 설문이 없습니다.</Empty>}
       <div className="content-surveys">

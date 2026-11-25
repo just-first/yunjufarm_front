@@ -39,7 +39,7 @@ export default function SellerRegisterPage() {
       <SellerBar />
       <div className="mk-wrap mk-register">
         <h1>상품 등록</h1>
-        <p className="mk-form__hint">어떻게 올릴까요? 올린 상품은 ‘상품 관리’에서 고치고 품절로 바꿀 수 있어요.</p>
+        <p className="mk-form__hint">등록 방법 선택</p>
         <div className="mk-register__choices">
           {CHOICES.map((c) => (
             <Link key={c.href} href={c.href} className="mk-register__card">

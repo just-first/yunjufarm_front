@@ -47,7 +47,7 @@ export default function NotifySetting() {
     <section className="mk-panel mk-form" aria-labelledby="sp-notify">
       <div>
         <h2 id="sp-notify">알림 메일</h2>
-        <p className="mk-form__hint">새 주문이 들어오거나, 보낼 날짜가 되었거나, 손님 문의가 오면 메일로 알려 드려요.</p>
+        <p className="mk-form__hint">새 주문 · 발송일 · 새 문의 메일 알림</p>
       </div>
       <label className="mk-notify-toggle">
         <input type="checkbox" checked={settings.notifyOrders} onChange={toggle} disabled={saving || !settings.ready} />

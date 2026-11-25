@@ -149,7 +149,7 @@ export default function OptionsEditor({ category, kind, options, onChange, tried
               </button>
             ))}
           </div>
-          <small>깻잎·나물처럼 가벼운 상품은 100g당이 보기 쉬워요.</small>
+          <small>가벼운 상품은 100g당 추천</small>
         </div>
       )}
 
@@ -168,7 +168,7 @@ export default function OptionsEditor({ category, kind, options, onChange, tried
         </div>
       )}
       <span className="mk-field__hint">
-        맨 위(대표) 단위가 상품 목록에 보여요. 뺀 단위에 배송 중인 주문이 있으면 판매중단으로 두었다가 배송이 끝나면 지워져요.
+        맨 위 단위가 대표
       </span>
     </div>
   )
