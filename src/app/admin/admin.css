@@ -867,6 +867,41 @@ a.admin-card:hover {
   font-variant-numeric: tabular-nums;
 }
 
+/* 줄 맞춤 표 (상품 관리): 칸마다 첫 줄이 한 줄에 서도록 위쪽 맞춤.
+   상품명은 남는 폭을 다 쓰고, 짧은 값(분류·상태·날짜)은 내용만큼 폭을 잡고 가운데, 숫자는 오른쪽. */
+.admin-table--aligned th,
+.admin-table--aligned td {
+  vertical-align: top;
+}
+
+.admin-table--aligned thead th {
+  vertical-align: bottom;
+  border-bottom-width: 2px;
+}
+
+.admin-table--aligned .admin-table__center {
+  width: 120px;
+  text-align: center;
+}
+
+.admin-table--aligned .admin-table__num {
+  width: 120px;
+}
+
+.admin-table--aligned td > strong {
+  display: block;
+}
+
+/* 배지가 글자 줄과 같은 높이에 오도록 */
+.admin-table--aligned td .admin-status {
+  vertical-align: top;
+  margin-top: 2px;
+}
+
+.admin-table--aligned tbody tr:nth-child(even) td {
+  background: rgba(0, 0, 0, 0.015);
+}
+
 .admin-table tbody tr.is-clickable {
   cursor: pointer;
 }
