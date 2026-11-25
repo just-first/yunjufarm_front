@@ -2247,6 +2247,49 @@
   text-align: right;
 }
 
+/* 표처럼 줄 맞춤: 왼쪽 항목 이름은 같은 폭, 오른쪽 값은 왼쪽 정렬 (값이 길어 줄바꿈돼도 가지런하게) — '내 운영 기록' */
+.mk-dl--table {
+  gap: 0;
+}
+
+.mk-dl.mk-dl--table div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--mk-line);
+}
+
+.mk-dl.mk-dl--table div:first-child {
+  border-top: 1px solid var(--mk-line);
+}
+
+.mk-dl.mk-dl--table dd {
+  text-align: left;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.mk-dl--table + .mk-shop__hint {
+  margin-top: 14px;
+}
+
+.mk-score__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .mk-dl.mk-dl--table div {
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    gap: 10px;
+    font-size: 0.92rem;
+  }
+}
+
 .mk-summary .mk-summary__total,
 .mk-dl .mk-summary__total {
   padding-top: 12px;
