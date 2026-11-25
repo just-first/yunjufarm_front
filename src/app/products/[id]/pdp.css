@@ -1185,6 +1185,80 @@ button.recipe-item {
   box-shadow: 0 12px 32px rgba(31, 38, 33, 0.18);
 }
 
+/* ---------- 가격 아래: 배송 상자 + 정보 칸 ---------- */
+
+.pdp .detail__ship {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--p-r-md);
+  background: var(--p-action-tint);
+}
+
+.pdp .detail__ship-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--p-action);
+}
+
+.pdp .detail__ship strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.pdp .detail__ship span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--p-small);
+  color: var(--p-muted);
+}
+
+/* 이름 위 · 값 아래, 두 칸씩 */
+.pdp .detail__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  margin: 0 0 28px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--p-line);
+}
+
+.pdp .detail__facts div {
+  padding: 10px 0;
+}
+
+.pdp .detail__facts dt {
+  font-size: var(--p-label);
+  color: var(--p-muted);
+}
+
+.pdp .detail__facts dd {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-ink);
+  line-height: 1.45;
+}
+
+.pdp .detail__facts dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--p-label);
+  font-weight: 400;
+  color: var(--p-muted);
+}
+
+.pdp .detail__facts dd small a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ---------- 좁은 화면 ---------- */
 
 @media (max-width: 960px) {

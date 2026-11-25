@@ -18,6 +18,7 @@ import ProductNotice from './ProductNotice.jsx'
 import RecipeDialog from './RecipeDialog.jsx'
 import SellerIdentity from './SellerIdentity.jsx'
 import ProductQna from './ProductQna.jsx'
+import { TruckIcon } from '@/components/Icons.jsx'
 import './pdp.css'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
@@ -214,13 +215,12 @@ export default function ProductDetailView({
   // 맛·재배·수확 같은 긴 설명은 '상품 설명' 맨 위 칸에 있습니다. 값이 없는 줄은 뺍니다.
   const rules = shipping ?? SHIPPING_RULES
   const closedDays = closedDaysLabel(rules.shipWeekdays)
+  // 배송은 표 대신 가격 아래 한 상자로 따로 보여 줍니다.
+  const shipLine = {
+    head: `${hourLabel(rules.cutoffHour)} 전 주문 시 당일 발송`,
+    sub: [`배송비 ${shippingFeeLabel(rules).replace(/^배송비 /, '')}`, closedDays && `${closedDays} 발송 없음`, '도서산간 추가'].filter(Boolean),
+  }
   const specs = [
-    {
-      label: '배송',
-      value: '택배배송',
-      sub: `${hourLabel(rules.cutoffHour)} 전 주문은 당일 발송${closedDays ? ` · ${closedDays} 발송 없음` : ''}`,
-    },
-    { label: '배송비', value: shippingFeeLabel(rules).replace(/^배송비 /, ''), sub: '제주·도서산간은 추가 배송비가 있어요' },
     // 가공식품은 제조원(고시의 생산자), 농산물은 농가 이름. 농가 한마디는 '농가 이야기'에 있습니다.
     base ? { label: '제조원', value: detail.producer } : { label: '생산자', value: farmer?.name ?? product.maker },
     // 가공식품은 만든 곳이 아니라 원재료의 원산지입니다.
@@ -320,8 +320,16 @@ export default function ProductDetailView({
                 )}
               </div>
 
+              <div className="detail__ship">
+                <TruckIcon className="detail__ship-icon" />
+                <div>
+                  <strong>{shipLine.head}</strong>
+                  <span>{shipLine.sub.join(' · ')}</span>
+                </div>
+              </div>
+
               {specs.length > 0 && (
-                <dl className="detail__meta detail__specs">
+                <dl className="detail__facts detail__specs">
                   {specs.map((s) => (
                     <div key={s.label}>
                       <dt>{s.label}</dt>
@@ -558,14 +566,14 @@ export default function ProductDetailView({
             구매 후기 <small>{reviewCount}</small>
           </h2>
           {reviews.length === 0 ? (
-            <p className="detail-sec__muted">아직 구매 후기가 없어요. 구매하신 분이 구매 후기를 남기면 여기에 보여요.</p>
+            <p className="detail-sec__muted">아직 후기가 없습니다.</p>
           ) : (
             <>
               <div className="review-summary">
                 <p className="review-summary__score">
                   <span aria-hidden="true">★</span> {average}
                 </p>
-                <p className="detail-sec__muted">구매하신 분만 구매 후기를 쓸 수 있어요. (마이페이지 → 구매 후기)</p>
+                <p className="detail-sec__muted">구매 고객 후기</p>
               </div>
               <ul className="reviews">
                 {reviews.map((r) => (
