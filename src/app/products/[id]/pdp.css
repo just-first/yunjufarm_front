@@ -1185,6 +1185,221 @@ button.recipe-item {
   box-shadow: 0 12px 32px rgba(31, 38, 33, 0.18);
 }
 
+/* ---------- 구매 안내 ---------- */
+
+.pdp .guide > * + * {
+  margin-top: 40px;
+}
+
+.pdp .guide-block h3 {
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.pdp .guide-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.pdp .guide-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* 단계 사이 잇는 선 */
+.pdp .guide-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--p-action-tint);
+  z-index: 0;
+}
+
+.pdp .guide-steps__no {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--p-action);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pdp .guide-steps strong {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.pdp .guide-steps small {
+  font-size: var(--p-label);
+  color: var(--p-muted);
+}
+
+.pdp .guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--p-small);
+}
+
+.pdp .guide-table th,
+.pdp .guide-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--p-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pdp .guide-table thead th {
+  border-top: 2px solid var(--p-ink);
+  background: var(--p-alt);
+  font-weight: 600;
+  color: var(--p-muted);
+}
+
+.pdp .guide-table tbody th {
+  width: 30%;
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.pdp .guide-table td:last-child {
+  width: 18%;
+  white-space: nowrap;
+}
+
+.pdp .guide-faq {
+  border-top: 2px solid var(--p-ink);
+}
+
+.pdp .guide-faq details {
+  border-bottom: 1px solid var(--p-line);
+}
+
+.pdp .guide-faq summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pdp .guide-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.pdp .guide-faq summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid var(--p-muted);
+  border-bottom: 2px solid var(--p-muted);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform var(--p-in) var(--p-ease);
+}
+
+.pdp .guide-faq details[open] summary::after {
+  transform: rotate(-135deg) translateY(-3px);
+}
+
+.pdp .guide-faq__q {
+  flex: none;
+  color: var(--p-action);
+  font-weight: 700;
+}
+
+.pdp .guide-faq p {
+  margin: 0;
+  padding: 0 4px 16px 28px;
+  font-size: var(--p-small);
+  color: var(--p-muted);
+  line-height: 1.6;
+}
+
+.pdp .guide-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: var(--p-r-md);
+  background: var(--p-alt);
+}
+
+.pdp .guide-contact__text strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.pdp .guide-contact__text span {
+  font-size: var(--p-label);
+  color: var(--p-muted);
+}
+
+.pdp .guide-contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pdp .guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--p-ctl);
+  padding: 0 16px;
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--p-r-sm);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  font-size: var(--p-small);
+  font-weight: 600;
+  transition: border-color var(--p-in) var(--p-ease), transform var(--p-in) var(--p-ease);
+}
+
+.pdp .guide-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.pdp .guide-btn--kakao {
+  border-color: #fee500;
+  background: #fee500;
+  color: #191600;
+}
+
+@media (hover: hover) {
+  .pdp .guide-btn:hover {
+    border-color: var(--p-action);
+    transform: translateY(-1px);
+  }
+}
+
 /* ---------- 좁은 화면 ---------- */
 
 @media (max-width: 960px) {
@@ -1275,5 +1490,21 @@ button.recipe-item {
   .pdp .qna__head {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+@media (max-width: 480px) {
+  .pdp .guide-table td:last-child {
+    white-space: normal;
+  }
+
+  .pdp .guide-contact {
+    padding: 18px 16px;
+  }
+
+  .pdp .guide-contact__actions,
+  .pdp .guide-btn {
+    width: 100%;
+    justify-content: center;
   }
 }

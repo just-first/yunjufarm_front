@@ -207,7 +207,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
           <img src={editing.image} alt="대표 사진" />
           <div>
             <b>대표 사진</b>
-            <small>영상이 뜨기 전, 움직임 줄이기를 켠 손님에게 보이고 배너 목록 썸네일로도 써요.</small>
+            <small>영상 로딩 전·동작 줄이기 손님·목록 썸네일에 표시</small>
             <button type="button" className="bmedia__link" disabled={busy} onClick={() => posterRef.current?.click()}>
               사진 직접 올리기
             </button>
@@ -258,8 +258,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
       )}
 
       <small>
-        사진(JPG·PNG·WEBP)이나 영상(MP4·WEBM)·GIF를 {MAX_VIDEO_MB}MB까지 올릴 수 있어요. 영상은 소리 없이 반복되니 10~15초 안팎 가로
-        영상(720p)이 좋아요. 왼쪽에 흰 글자가 올라가니 왼쪽이 너무 밝지 않은 화면이 좋아요.
+        사진·영상·GIF {MAX_VIDEO_MB}MB까지 · 영상은 10~15초 가로 720p 추천
       </small>
 
       {/* 자주 안 쓰는 방법은 접어 둡니다. */}
@@ -297,7 +296,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
             onChange={(e) => setEditing((x) => ({ ...x, video: e.target.value }))}
             placeholder="/videos/harvest.mp4 또는 https://…"
           />
-          <small>다른 사이트 영상은 대표 장면을 뽑을 수 없을 수 있어요. 그때는 위 사진 주소를 함께 넣어 주세요.</small>
+          <small>외부 영상은 위 사진 주소도 함께</small>
         </label>
       </details>
     </div>

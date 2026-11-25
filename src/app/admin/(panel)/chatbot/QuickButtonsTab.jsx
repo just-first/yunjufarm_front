@@ -224,7 +224,7 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                 onChange={(e) => setEditing({ ...editing, label: e.target.value })}
                 placeholder="예: 배송 조회"
               />
-              <small>짧을수록 한 줄에 많이 들어갑니다. (최대 10자)</small>
+              <small>최대 10자</small>
             </label>
             <label className="admin-field">
               <span>누르면 보내는 메시지</span>

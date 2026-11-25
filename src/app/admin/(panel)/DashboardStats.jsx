@@ -29,7 +29,7 @@ export default function DashboardStats({ stats }) {
           ) : (
             <>
               <h3 className="dash-subhead">설문 응답</h3>
-              <p className="admin-panel__note">진행 중인 설문이 없습니다. 콘텐츠 관리 → 설문에서 켜면 응답 수가 보입니다.</p>
+              <p className="admin-panel__note">진행 중인 설문 없음</p>
             </>
           )}
         </div>

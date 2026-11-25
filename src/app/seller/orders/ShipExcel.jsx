@@ -84,7 +84,7 @@ export default function ShipExcel({ toShipCount, onShipped }) {
     <section className="mk-panel">
       <h2 className="mk-panel__title">엑셀로 한꺼번에 발송</h2>
       <p className="mk-shop__hint">
-        보낼 주문이 많으면 엑셀로 받아 송장번호만 적어 올리세요. 올리면 먼저 확인 화면이 나오고, [발송 처리]를 눌러야 실제로 바뀌어요.
+        엑셀에 송장번호 입력 → 올리기 → 확인 후 [발송 처리]
       </p>
 
       <div className="mk-reviews__actions">

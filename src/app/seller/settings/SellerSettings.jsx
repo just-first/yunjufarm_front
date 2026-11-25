@@ -129,7 +129,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
               </span>
               <div className="mk-done__text">
                 <strong>저장했어요</strong>
-                <p>상품 페이지의 판매자 정보·농가 이야기에 바로 반영돼요.</p>
+                <p>상품 페이지에 바로 반영</p>
               </div>
               <button type="button" className="mk-btn mk-btn--outline" onClick={() => setSaved(false)}>
                 닫기
@@ -141,8 +141,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             <div>
               <h1>판매자 정보</h1>
               <p className="mk-form__hint">
-                상품마다 바뀌지 않는 정보예요. 여기 한 번만 적어두면
-                상품 올릴 때마다 다시 쓰지 않아도 돼요.
+                한 번 적으면 상품 등록 때 자동 입력
               </p>
             </div>
 
@@ -171,7 +170,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             <section className="mk-legal" aria-labelledby="sp-ship">
               <strong id="sp-ship">배송비</strong>
               <p className="mk-field__hint">
-                직접 발송하는 상품의 배송비예요. 장바구니에서 우리 농가 상품끼리 묶어 한 번만 받고, 상품 페이지 배송 안내에도 나가요.
+                우리 농가 상품끼리 묶어 한 번만 받음
                 {shippingDefaults && (
                   <>
                     {' '}
@@ -215,7 +214,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             {/* ---------- 농가 소개 ---------- */}
             <section className="mk-legal" aria-labelledby="sp-farm">
               <strong id="sp-farm">농가 소개</strong>
-              <p className="mk-field__hint">상품 페이지의 ‘농가 이야기’에 나가요. 비운 칸은 보이지 않아요.</p>
+              <p className="mk-field__hint">‘농가 이야기’에 표시 · 빈 칸은 숨김</p>
               <div className="mk-field__pair">
                 <div className="mk-field">
                   <label htmlFor="sp-farm-name">
@@ -266,7 +265,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             </section>
 
             <div className="mk-legal">
-              <p className="mk-field__hint">이 정보가 상품 등록 폼의 아래 항목으로 자동으로 들어갑니다.</p>
+              <p className="mk-field__hint">상품 등록 때 자동 입력</p>
               <dl className="mk-dl">
                 {INHERITED_FIELDS.map((f) => (
                   <div key={f.key}>
