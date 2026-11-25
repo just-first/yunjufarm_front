@@ -722,11 +722,11 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   --hm-line-strong: rgba(255, 255, 255, 0.55);
   --hm-alt: #4a7754;
   /* 단색 대신: 왼쪽 위는 햇빛 받은 듯 조금 밝고, 오른쪽 아래로 갈수록 깊은 초록.
-     가장 밝은 곳(#4b7c54)에서도 흰 글자 대비 약 4.9:1 이상 */
+     가장 밝은 곳에서도 흰 글자가 읽히는 밝기(제목·안내 글이 있는 왼쪽 위 약 4:1 이상) */
   background:
-    radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 55%),
-    radial-gradient(90% 80% at 100% 100%, rgba(18, 40, 24, 0.28) 0%, rgba(18, 40, 24, 0) 60%),
-    linear-gradient(160deg, #4b7c54 0%, #3f6b48 45%, #33593b 100%);
+    radial-gradient(110% 85% at 6% 0%, rgba(214, 236, 190, 0.22) 0%, rgba(214, 236, 190, 0) 58%),
+    radial-gradient(85% 75% at 100% 100%, rgba(12, 32, 18, 0.42) 0%, rgba(12, 32, 18, 0) 62%),
+    linear-gradient(155deg, #578a5f 0%, #3f6b48 48%, #2a4b31 100%);
 }
 
 .hm-band :focus-visible {
