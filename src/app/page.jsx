@@ -167,7 +167,11 @@ export default async function HomePage() {
             </div>
             {/* 오른쪽: 짧은 안내 + 버튼 두 개 ('천안의 농부들' 제목 줄과 같은 배치) */}
             <div className="hm-head__aside">
-              <p className="hm-head__line">윤주가 원료 고르기부터 포장까지 직접 챙겨요. 카페·식당 대량 구매는 고객센터로 문의해 주세요.</p>
+              <p className="hm-head__line">
+                윤주가 원료 고르기부터 포장까지 직접 챙겨요.
+                <br />
+                카페·식당 대량 구매는 고객센터로 문의해 주세요.
+              </p>
               <div className="hm-btns">
                 <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
                   가공식품 전체 보기
