@@ -50,7 +50,7 @@ export default function SellerInbox() {
         <div className="mk-studio__main">
           <section className="mk-panel">
             <h1 className="mk-panel__title">문의·구매 후기함</h1>
-            <p className="mk-shop__hint">답을 기다리는 문의가 위에 와요. 답한 내용은 손님의 상품 페이지와 마이페이지에 바로 보여요.</p>
+            <p className="mk-shop__hint">답변 대기 먼저 · 답변은 바로 공개</p>
 
             <div className="mk-tabs" role="tablist">
               {tabs.map((t) => (

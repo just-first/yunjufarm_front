@@ -136,7 +136,7 @@ export default function NoticesTab({ notices, setNotices, act, busy, error }) {
                 onChange={(e) => setEditing({ ...editing, body: e.target.value })}
                 placeholder="공지 내용을 입력하세요."
               />
-              {!editing.id && <small>등록하면 바로 쇼핑몰에 보입니다. 감추려면 목록에서 노출을 끄세요.</small>}
+              {!editing.id && <small>등록 즉시 공개 · 숨기기는 목록에서 노출 끄기</small>}
             </label>
             <DrawerError message={error} />
           </>
