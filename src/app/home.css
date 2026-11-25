@@ -729,6 +729,17 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     linear-gradient(155deg, #578a5f 0%, #3f6b48 48%, #2a4b31 100%);
 }
 
+/* 초록 띠 위쪽 여백: 다른 칸(PC 120px·휴대폰 96px)보다 짧게 */
+.hm.hm-band {
+  padding-top: 72px;
+}
+
+@media (max-width: 720px) {
+  .hm.hm-band {
+    padding-top: 48px;
+  }
+}
+
 .hm-band :focus-visible {
   outline-color: #ffffff;
 }
