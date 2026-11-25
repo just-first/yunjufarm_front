@@ -2701,6 +2701,72 @@ label.agree__row {
   font-size: 1.12rem;
   color: var(--forest-ink);
 }
+/* ==========================================================================
+   상품 카드 움직임 (멘토링 피드백: 사이트가 정적이다)
+   마우스가 있는 화면에서만 반응하고, 휴대폰·'동작 줄이기' 설정에서는 그대로 둡니다.
+   담기 버튼 색은 바꾸지 않습니다 — 초록은 '담았어요'(누른 뒤) 표시에만 씁니다.
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-card,
+  .product-card-wrap {
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-card:hover,
+  .product-card-wrap:hover {
+    transform: translateY(-8px);
+  }
+
+  .mk-card__media,
+  .product-card__media {
+    transition: box-shadow 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-card:hover .mk-card__media,
+  .product-card-wrap:hover .product-card__media {
+    box-shadow: 0 18px 36px rgba(31, 58, 40, 0.3);
+  }
+
+  .mk-card:hover .mk-card__media img,
+  .product-card-wrap:hover .product-card__media img {
+    transform: scale(1.08);
+  }
+
+  .product-card-wrap:hover .product-card h3,
+  .mk-card:hover h3 {
+    color: var(--forest);
+  }
+}
+
+/* 스크롤하면 상품 카드·사진 블록이 아래에서 떠오릅니다. 지원하는 브라우저에서만(그 밖에는 그냥 보임). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-card,
+    .product-card-wrap,
+    .detail-block,
+    .guide-steps li {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+/* transform 대신 translate·scale을 써서, 마우스를 올렸을 때의 transform(떠오르기)과 겹치지 않게 합니다. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+
 
 .farm-story__text + .farm-story__text {
   margin-top: 12px;
