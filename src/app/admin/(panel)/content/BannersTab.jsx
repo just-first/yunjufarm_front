@@ -198,7 +198,7 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
                   aria-label="노출 종료일"
                 />
               </span>
-              <small>비워 두면 기간 제한 없이 노출이 켜져 있는 동안 보입니다.</small>
+              <small>비우면 기간 제한 없음</small>
             </div>
             <DrawerError message={error} />
           </>

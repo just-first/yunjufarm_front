@@ -391,12 +391,12 @@ export default function SalesAnalytics({ data }) {
                 ))}
               </ol>
             )}
-            <p className="admin-panel__note">상점을 누르면 그 상점의 상품별 매출을 볼 수 있어요.</p>
+            <p className="admin-panel__note">상점을 누르면 상품별 매출</p>
           </div>
         ) : (
           <div>
             <h3 className="dash-subhead">{shopName[shop]}</h3>
-            <p className="admin-panel__note">위 그래프는 이 상점의 상품별 매출이에요. 옆 랭킹도 이 상점 상품만 보여 줘요.</p>
+            <p className="admin-panel__note">이 상점의 상품별 매출</p>
             <button type="button" className="admin-btn" onClick={() => setShop('all')}>
               모든 상점 비교로 돌아가기
             </button>
