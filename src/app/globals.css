@@ -24,7 +24,7 @@
   --shadow-lg: 0 14px 40px rgba(31, 58, 40, 0.16);
   --header-h: 72px;
 
-  --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-body: 'SUIT Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
   /* 제목도 본문과 같은 글꼴: 명조(마루부리)와 고딕이 섞여 어색하던 것을 한 글꼴로, 굵기로만 구분합니다. */
   --font-display: var(--font-body);
 }

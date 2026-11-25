@@ -50,13 +50,9 @@ export default function RootLayout({ children }) {
       <head>
         {/* 손님이 고른 글자 크기(오른쪽 아래 '가가' 버튼)를 첫 화면부터 적용합니다. (src/components/FontSizeFab.jsx) */}
         <script dangerouslySetInnerHTML={{ __html: FONT_SIZE_BOOT }} />
-        {/* 제목·본문 모두 IBM Plex Sans KR (SIL OFL 1.1, 상업적 사용 가능). 굵기로만 제목을 구분합니다. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
+        {/* 제목·본문 모두 SUIT (SIL OFL 1.1, 상업적 사용 가능) 가변 글꼴. 굵기로만 제목을 구분합니다. */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css" />
       </head>
       <body>
         <AuthProvider>

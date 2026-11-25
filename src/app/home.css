@@ -565,7 +565,7 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   padding: 0 0 14px;
   border: 1px solid var(--hm-line);
   border-radius: var(--hm-r);
-  background: none;
+  background: #ffffff; /* 상품명 칸은 늘 흰색 (초록 띠 위에서도) */
   transition: border-color 160ms var(--hm-ease);
 }
 
@@ -729,12 +729,25 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hm-band .hm-btn--secondary:hover,
-  .hm-band .mk-card .cart-add:hover:not(:disabled) {
+  .hm-band .hm-btn--secondary:hover {
     background: rgba(255, 255, 255, 0.08);
     border-color: #ffffff;
     color: #ffffff;
   }
+}
+
+/* 초록 띠 안의 상품 카드는 흰 바탕이라, 글자·선 색을 원래(진한 색)로 되돌립니다. */
+.hm-band .mk-card {
+  --hm-ink: #1f2621;
+  --hm-text: #2b322d;
+  --hm-muted: #4a514b;
+  --hm-line: rgba(31, 38, 33, 0.14);
+  --hm-line-strong: rgba(31, 38, 33, 0.32);
+  border-color: transparent;
+}
+
+.hm-band .mk-card :focus-visible {
+  outline-color: var(--forest, #2c5530);
 }
 
 .hm-band .mk-card__badge {
