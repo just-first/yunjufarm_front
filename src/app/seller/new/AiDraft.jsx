@@ -10,8 +10,8 @@ import { VOICE_EXAMPLE, VOICE_TEXT_MAX } from './readVoice.js'
 // 결과는 '직접 하나씩'과 같은 사진+글 카드로 들어가 그 자리에서 고칩니다.
 
 const STAGES = [
-  { key: 'read', label: '말씀 읽고 이름·가격 칸 채우기' },
-  { key: 'photos', label: '사진 고르고 카드 만들기' },
+  { key: 'read', label: '이름·가격 채우기' },
+  { key: 'photos', label: '사진 골라 카드 만들기' },
   { key: 'copy', label: '소개 문구·레시피 쓰기' },
 ]
 const MARK = { wait: '·', run: '…', ok: '✓', skip: '–', fail: '!' }
@@ -68,12 +68,8 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
     return (
       <div className="mk-scan sw-draft sw-draft--done">
         <div className="mk-scan__head">
-          <strong>{run ? 'AI 초안을 만들었어요' : 'AI로 한 번에 다시 만들 수 있어요'}</strong>
-          <p>
-            {run
-              ? '아래 카드와 다음 단계에서 고쳐 주세요. 무게·가격·보관 방법은 꼭 확인해 주세요.'
-              : '사진과 이야기를 새로 넣으면 지금 카드와 소개 문구를 새 초안으로 바꿔요.'}
-          </p>
+          <strong>{run ? 'AI 초안 완성' : 'AI로 한 번에'}</strong>
+          {run && <p>무게·가격·보관 방법은 꼭 확인</p>}
         </div>
         {progress}
         {excluded.length > 0 && (
@@ -101,7 +97,7 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
     <div className="mk-scan sw-draft">
       <div className="mk-scan__head">
         <strong>AI로 한 번에 만들기</strong>
-        <p>사진을 여러 장 넣고 상품 이야기를 편하게 말해 주세요. AI가 사진을 골라 카드로 만들고, 이름·가격·소개 문구까지 채워요.</p>
+        <p>사진 + 말 한마디 → 상품 페이지 초안</p>
       </div>
 
       <div className="sw-draft__part">
@@ -135,7 +131,7 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
             </button>
           )}
         </div>
-        <span className="mk-field__hint">휴대폰에 있는 사진을 한꺼번에 골라도 돼요. 흔들린 사진·같은 사진은 AI가 빼요.</span>
+        <span className="mk-field__hint">여러 장 한꺼번에 · 흔들린 사진은 AI가 뺌</span>
         {draft.notice && <span className="mk-field__error">{draft.notice}</span>}
       </div>
 
@@ -158,18 +154,17 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
           placeholder={`예) ${VOICE_EXAMPLE}`}
         />
         {interim && <p className="mk-scan__note" role="status">인식 중: {interim}</p>}
-        <span className="mk-field__hint">이름, 무게와 가격, 품종, 어떻게 키웠는지 편하게 말해 주세요. 사투리도 괜찮아요.</span>
+        <span className="mk-field__hint">이름 · 무게와 가격 · 품종 · 재배 방법</span>
       </div>
 
       <button type="button" className="sw-ai" onClick={start} disabled={running || listening || draft.adding || !ready}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
           <path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 3v4M16 5h4" />
         </svg>
-        {running ? 'AI가 초안을 만들고 있어요…' : 'AI로 초안 만들기'}
+        {running ? '만드는 중…' : 'AI로 초안 만들기'}
       </button>
-      {!ready && <span className="mk-field__hint">사진이나 이야기 중 하나는 넣어 주세요.</span>}
-      {running && !demo && <p className="mk-ai__status">20초쯤 걸려요. 그동안 아래 칸을 채워도 괜찮아요.</p>}
-      {demo && <p className="mk-scan__note">데모에서는 AI를 부르지 않고 예시 값으로 채워요.</p>}
+      {running && !demo && <p className="mk-ai__status">약 20초</p>}
+      {demo && <p className="mk-scan__note">데모: 예시 값으로 채움</p>}
       {progress}
     </div>
   )
