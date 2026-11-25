@@ -8,7 +8,7 @@ import { useCart } from '@/components/cart.js'
 import { ORDERING_OPEN } from '@/components/orders.js'
 import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
-import ProductCard from '@/components/ProductCard.jsx'
+import MarketCard from '@/components/MarketCard.jsx'
 import { openChat } from '@/components/chat.js'
 import { averageRating } from '@/lib/catalog/rating.js'
 import FarmerStory from './FarmerStory.jsx'
@@ -629,9 +629,9 @@ export default function ProductDetailView({
             <div className="section__head">
               <h2>함께 보면 좋은 상품</h2>
             </div>
-            <div className="product-grid">
+            <div className="product-grid hm-cards">
               {related.map((p) => (
-                <ProductCard key={p.id} product={p} />
+                <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
               ))}
             </div>
           </div>

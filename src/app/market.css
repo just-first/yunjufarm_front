@@ -489,6 +489,36 @@
   margin-inline: 0;
 }
 
+/* 카드 어디를 눌러도 상품으로: 상품명 링크(::after)가 카드 전체를 덮습니다. 찜·담기·판매자 링크는 그 위(z-index 2)에 둡니다. */
+.mk-card h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.mk-card .wish,
+.mk-card .cart-add,
+.mk-card a.mk-card__farmer {
+  position: relative;
+  z-index: 2;
+}
+
+.mk-card .wish--overlay,
+.mk-card .cart-add {
+  position: absolute;
+}
+
+.mk-card__rating {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: #666666;
+}
+
+.mk-card__rating > span:first-child {
+  color: #e8a33d;
+}
+
 .mk-card__media {
   position: relative;
   display: block;
@@ -560,7 +590,7 @@
   color: var(--mk-muted);
 }
 
-.mk .mk-card h3 {
+.mk-card h3 {
   margin-top: 4px;
   min-height: 2.9em;
   font-size: 0.97rem;
@@ -3268,7 +3298,7 @@
 }
 
 /* 홈 상품 카드: 흰 카드 안에 정사각 사진 → 판매자·이름 → 가격, 담기는 가격 줄 오른쪽 작은 버튼 */
-.mk-home .mk-card {
+.mk-card {
   padding-bottom: 16px;
   border: 1px solid #ebeae4;
   border-radius: 10px;
@@ -3278,32 +3308,32 @@
 }
 
 @media (hover: hover) {
-  .mk-home .mk-card:hover {
+  .mk-card:hover {
     box-shadow: 0 10px 24px rgba(28, 43, 26, 0.1);
     transform: translateY(-2px);
   }
 }
 
-.mk-home .mk-card__media {
+.mk-card__media {
   aspect-ratio: 1 / 1;
   border-radius: 0;
 }
 
-.mk-home .mk-card__media::after {
+.mk-card__media::after {
   border: 0;
 }
 
-.mk-home .mk-card > :not(.mk-card__media):not(.wish):not(.cart-add) {
+.mk-card > :not(.mk-card__media):not(.wish):not(.cart-add) {
   margin-inline: 16px;
 }
 
-.mk-home .mk-card h3 {
+.mk-card h3 {
   font-size: 0.97rem;
   font-weight: 500;
   color: var(--mk-ink);
 }
 
-.mk-home .mk-card__price {
+.mk-card__price {
   min-height: 34px;
   display: flex;
   align-items: center;
@@ -3311,7 +3341,7 @@
   font-size: 1.06rem;
 }
 
-.mk-home .mk-card .cart-add {
+.mk-card .cart-add {
   position: absolute;
   right: 14px;
   bottom: 16px;
@@ -3327,22 +3357,22 @@
   font-weight: 600;
 }
 
-.mk-home .mk-card .cart-add svg {
+.mk-card .cart-add svg {
   width: 16px;
   height: 16px;
 }
 
-.mk-home .mk-card .cart-add:hover {
+.mk-card .cart-add:hover {
   background: #1f3d23;
   color: var(--white);
 }
 
-.mk-home .mk-card .cart-add.is-done {
+.mk-card .cart-add.is-done {
   background: var(--green-500);
   color: var(--white);
 }
 
-.mk-home .mk-card .cart-add:disabled {
+.mk-card .cart-add:disabled {
   background: #ecebe6;
   color: #999999;
 }
@@ -3661,16 +3691,16 @@
     font-size: 0.92rem;
   }
 
-  .mk-home .mk-card > :not(.mk-card__media):not(.wish):not(.cart-add) {
+  .mk-card > :not(.mk-card__media):not(.wish):not(.cart-add) {
     margin-inline: 12px;
   }
 
-  .mk-home .mk-card {
+  .mk-card {
     padding-bottom: 12px;
   }
 
   /* 좁은 카드에서는 담기 버튼을 둥근 아이콘만 남깁니다. (품절은 글자 그대로) */
-  .mk-home .mk-card .cart-add:not(:disabled) {
+  .mk-card .cart-add:not(:disabled) {
     width: 34px;
     padding: 0;
     font-size: 0;
@@ -3678,13 +3708,13 @@
     bottom: 12px;
   }
 
-  .mk-home .mk-card .cart-add:disabled {
+  .mk-card .cart-add:disabled {
     right: 10px;
     bottom: 12px;
     font-size: 0.78rem;
   }
 
-  .mk-home .mk-card__price {
+  .mk-card__price {
     padding-right: 44px;
     font-size: 1rem;
   }
