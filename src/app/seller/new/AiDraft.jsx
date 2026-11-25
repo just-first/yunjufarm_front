@@ -14,7 +14,24 @@ const STAGES = [
   { key: 'photos', label: '사진 골라 카드 만들기' },
   { key: 'copy', label: '소개 문구·레시피 쓰기' },
 ]
-const MARK = { wait: '·', run: '…', ok: '✓', skip: '–', fail: '!' }
+
+// 단계 표시: 기다림(빈 원) · 진행(돌아가는 원) · 완료(초록 체크) · 건너뜀(–) · 실패(!)
+function StageMark({ state }) {
+  if (state === 'run') return <span className="sw-stage__mark sw-stage__mark--run" aria-hidden="true" />
+  if (state === 'ok')
+    return (
+      <span className="sw-stage__mark sw-stage__mark--ok" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.5 8.5l3 3 6-7" />
+        </svg>
+      </span>
+    )
+  return (
+    <span className={`sw-stage__mark sw-stage__mark--${state}`} aria-hidden="true">
+      {state === 'fail' ? '!' : state === 'skip' ? '–' : ''}
+    </span>
+  )
+}
 
 /**
  * @param {object} props
@@ -46,22 +63,38 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
   const ready = hasText || draft.items.length > 0
   const excluded = (run?.excluded ?? []).map((id) => draft.items.find((p) => p.id === id)).filter(Boolean)
 
+  const shown = run ? STAGES.filter((s) => run.stages[s.key]) : []
+  const finished = shown.filter((s) => ['ok', 'skip', 'fail'].includes(run.stages[s.key].state)).length
   const progress = run && (
-    <ul className="sw-draft__stages" aria-live="polite">
-      {STAGES.filter((s) => run.stages[s.key]).map((s) => {
-        const { state, msg } = run.stages[s.key]
-        return (
-          <li key={s.key} className={`is-${state}`}>
-            <span aria-hidden="true">{MARK[state]}</span>
-            <span>
-              {s.label}
-              {state === 'run' && ' 중…'}
-              {msg && <small>{msg}</small>}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
+    <div className={`sw-gen ${running ? 'is-running' : 'is-finished'}`} aria-live="polite">
+      {running && (
+        <div className="sw-gen__head">
+          <strong className="sw-gen__title">AI가 상품 페이지를 만드는 중</strong>
+          <span className="sw-gen__count">
+            {finished}/{shown.length}
+          </span>
+        </div>
+      )}
+      {running && (
+        <div className="sw-gen__bar" role="progressbar" aria-valuemin={0} aria-valuemax={shown.length} aria-valuenow={finished}>
+          <span style={{ width: `${Math.max(8, (finished / Math.max(1, shown.length)) * 100)}%` }} />
+        </div>
+      )}
+      <ul className="sw-draft__stages">
+        {shown.map((s) => {
+          const { state, msg } = run.stages[s.key]
+          return (
+            <li key={s.key} className={`is-${state}`}>
+              <StageMark state={state} />
+              <span>
+                {s.label}
+                {msg && <small>{msg}</small>}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 
   if (!open) {

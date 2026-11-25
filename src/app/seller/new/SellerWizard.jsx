@@ -220,7 +220,7 @@ function LegalField({ field: f, value, onChange }) {
 }
 
 const EyeIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
     <circle cx="12" cy="12" r="3" />
   </svg>
@@ -1660,10 +1660,16 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
               </nav>
             </section>
 
-            <aside className="sw-preview" aria-label="고객용 상세페이지 미리보기">
+            <aside className={`sw-preview ${draftRun?.running || copyLoading ? 'is-generating' : ''}`} aria-label="고객용 상세페이지 미리보기">
               <div className="sw-preview__head">
                 <strong>고객용 미리보기</strong>
-                <span>지금 작성 중: {current.label}</span>
+                {draftRun?.running || copyLoading ? (
+                  <span className="sw-preview__live">
+                    <i aria-hidden="true" /> AI 작성 중
+                  </span>
+                ) : (
+                  <span>{current.label}</span>
+                )}
               </div>
               <div className="sw-preview__scroll" ref={panel}>
                 <div className="sw-preview__page" data-focus={current.key} style={{ width: PAGE_WIDTH, zoom }}>

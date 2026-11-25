@@ -9,7 +9,6 @@ import { ORDERING_OPEN } from '@/components/orders.js'
 import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
 import ProductCard from '@/components/ProductCard.jsx'
-import { openChat } from '@/components/chat.js'
 import { averageRating } from '@/lib/catalog/rating.js'
 import FarmerStory from './FarmerStory.jsx'
 import ShippingSchedule, { ShelfLife } from './ShippingSchedule.jsx'
@@ -18,6 +17,7 @@ import ProductNotice from './ProductNotice.jsx'
 import RecipeDialog from './RecipeDialog.jsx'
 import SellerIdentity from './SellerIdentity.jsx'
 import ProductQna from './ProductQna.jsx'
+import PurchaseGuide from './PurchaseGuide.jsx'
 import './pdp.css'
 
 // 상품 상세. 저장된 값만 그립니다. 값이 없는 칸·섹션은 '입력 예정' 같은 자리 표시 없이 빠집니다.
@@ -153,6 +153,7 @@ export default function ProductDetailView({
     { id: 'farm', label: '농가 이야기', show: hasStory(farmer) },
     { id: 'shipping', label: '배송·보관', show: true },
     { id: 'notice', label: '상품 정보', show: true },
+    { id: 'guide', label: '구매 안내', show: true },
     { id: 'review', label: '구매 후기', show: true },
     { id: 'qna', label: '상품 문의', show: true },
   ].filter((s) => s.show)
@@ -526,10 +527,6 @@ export default function ProductDetailView({
         <section id="shipping" className="detail-sec">
           <h2 className="detail-sec__title">배송 안내</h2>
           <ShippingSchedule rules={shipping} />
-          <ul className="bullet detail-sec__muted">
-            <li>신선식품 특성상 단순 변심에 의한 교환·반품은 어려운 점 양해 부탁드립니다.</li>
-            <li>상품에 문제가 있다면 수령 후 24시간 이내 사진과 함께 고객센터로 연락해주세요.</li>
-          </ul>
         </section>
 
         {/* ---------- 소비기한·보관 ---------- */}
@@ -550,6 +547,12 @@ export default function ProductDetailView({
         <section id="seller" className="detail-sec" data-nav="notice">
           <h2 className="detail-sec__title">판매자 정보</h2>
           <SellerIdentity farmer={farmer} seller={seller} />
+        </section>
+
+        {/* ---------- 구매 안내: 진행 단계 · 취소·교환·반품 · 자주 묻는 질문 · 상담 ---------- */}
+        <section id="guide" className="detail-sec">
+          <h2 className="detail-sec__title">구매 안내</h2>
+          <PurchaseGuide rules={rules} phone={seller?.contactPhone || company.phone} preview={preview} />
         </section>
 
         {/* ---------- 구매 후기 (reviews 테이블) ---------- */}
@@ -610,16 +613,6 @@ export default function ProductDetailView({
         {/* ---------- 문의 (inquiries 테이블, 판매자가 답변) ---------- */}
         <section id="qna" className="detail-sec">
           <ProductQna productId={product.id} productName={product.name} preview={preview} />
-          <div className="callout callout--compact">
-            <div>
-              <h3>바로 답을 듣고 싶다면</h3>
-              <p>배송·보관 같은 질문은 AI 상담이 바로 답해드려요. 급한 일은 농가에 전화해 주세요.</p>
-            </div>
-            <div className="callout__actions">
-              <button type="button" className="btn btn--primary" onClick={preview ? undefined : openChat}>AI 상담으로 문의하기</button>
-              <a href={`tel:${seller?.contactPhone || company.phone}`} className="btn btn--outline">농가에 전화하기</a>
-            </div>
-          </div>
         </section>
       </div>
 
