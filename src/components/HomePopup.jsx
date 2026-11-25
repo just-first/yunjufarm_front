@@ -6,13 +6,17 @@ import Link from 'next/link'
 
 // 메인 화면 팝업. 관리자 → 콘텐츠 관리 → 팝업에서 켠 것만 서버가 넘깁니다. (src/lib/content/home.js listHomePopups)
 // 여러 개면 순서대로 하나씩 띄우고, 닫으면 다음 팝업이 뜹니다.
-// '오늘 하루 보지 않기'는 그 팝업을 한국 날짜로 오늘까지 이 브라우저에서만 숨깁니다. (서버에 남기지 않음)
+// '일주일 동안 보지 않기'는 그 팝업을 한국 날짜로 오늘부터 7일 동안 이 브라우저에서만 숨깁니다. (서버에 남기지 않음)
 
 const STORAGE_KEY = 'yunju-popup-hidden'
 const CHANGED = 'yunju-popup-hidden-change'
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+const HIDE_DAYS = 7
+const kstDate = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+const today = () => kstDate(Date.now())
+// 오늘 포함 7일째 되는 날(YYYY-MM-DD). 이 날까지 숨깁니다.
+const hideUntil = () => kstDate(Date.now() + (HIDE_DAYS - 1) * 86_400_000)
 
-// 숨김 기록 { 팝업 id: 'YYYY-MM-DD' }. 개인정보 보호 모드 등에서 저장소를 못 쓰면 숨김 없이 동작합니다.
+// 숨김 기록 { 팝업 id: '숨기는 마지막 날 YYYY-MM-DD' }. 개인정보 보호 모드 등에서 저장소를 못 쓰면 숨김 없이 동작합니다.
 function readRaw() {
   try {
     return localStorage.getItem(STORAGE_KEY) ?? '{}'
@@ -39,12 +43,12 @@ function subscribe(onChange) {
   }
 }
 
-function hideToday(id) {
+function hideForWeek(id) {
   try {
     const day = today()
-    // 지난 날짜 기록은 지우고 오늘 것만 남깁니다.
-    const kept = Object.fromEntries(Object.entries(parse(readRaw())).filter(([, d]) => d === day))
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...kept, [id]: day }))
+    // 기간이 지난 기록은 지우고 아직 숨기는 중인 것만 남깁니다.
+    const kept = Object.fromEntries(Object.entries(parse(readRaw())).filter(([, until]) => until >= day))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...kept, [id]: hideUntil() }))
   } catch {
     // 저장 못 해도 지금 화면에서는 닫힙니다(아래 closed).
   }
@@ -60,7 +64,8 @@ export default function HomePopup({ popups }) {
 
   const hidden = parse(raw)
   const day = today()
-  const current = popups.find((p) => !closed.includes(p.id) && hidden[p.id] !== day)
+  // 날짜는 YYYY-MM-DD 글자라 크기 비교가 곧 날짜 비교입니다. (예전 '오늘 하루' 기록도 그날까지로 그대로 동작)
+  const current = popups.find((p) => !closed.includes(p.id) && !(hidden[p.id] >= day))
   if (!current) return null
 
   const close = () => setClosed((c) => [...c, current.id])
@@ -71,15 +76,15 @@ export default function HomePopup({ popups }) {
       position={popups.indexOf(current) + 1}
       total={popups.length}
       onClose={close}
-      onHideToday={() => {
-        hideToday(current.id)
+      onHideWeek={() => {
+        hideForWeek(current.id)
         close()
       }}
     />
   )
 }
 
-function PopupDialog({ popup, position, total, onClose, onHideToday }) {
+function PopupDialog({ popup, position, total, onClose, onHideWeek }) {
   const closeRef = useRef(null)
 
   useEffect(() => {
@@ -103,9 +108,8 @@ function PopupDialog({ popup, position, total, onClose, onHideToday }) {
   return createPortal(
     <div className="popup-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="popup" role="dialog" aria-modal="true" aria-labelledby={`popup-title-${popup.id}`}>
-        {image && (popup.link ? <LinkTag {...linkProps} className="popup__image-link" tabIndex={-1} aria-hidden="true">{image}</LinkTag> : image)}
-
-        <div className="popup__body">
+        {/* 위: 제목(크게)·설명을 가운데에, 그 아래 사진. 사진은 눌러도 링크로 갑니다. */}
+        <div className="popup__hero">
           {total > 1 && (
             <p className="popup__count">
               {position} / {total}
@@ -113,16 +117,22 @@ function PopupDialog({ popup, position, total, onClose, onHideToday }) {
           )}
           <h2 id={`popup-title-${popup.id}`}>{popup.title}</h2>
           {popup.body && <p className="popup__text">{popup.body}</p>}
-          {popup.link && (
-            <LinkTag {...linkProps} className="popup__link" onClick={onClose}>
-              {popup.linkLabel || '자세히 보기'}
-            </LinkTag>
-          )}
+          {image && (popup.link ? <LinkTag {...linkProps} className="popup__image-link" tabIndex={-1} aria-hidden="true">{image}</LinkTag> : image)}
         </div>
 
+        {/* 가운데: 화면 폭을 꽉 채운 초록 버튼 띠 */}
+        {popup.link && (
+          <LinkTag {...linkProps} className="popup__cta" onClick={onClose}>
+            {popup.linkLabel || '자세히 보기'}
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </LinkTag>
+        )}
+
         <div className="popup__foot">
-          <button type="button" onClick={onHideToday}>
-            오늘 하루 보지 않기
+          <button type="button" onClick={onHideWeek}>
+            일주일 동안 보지 않기
           </button>
           <button type="button" ref={closeRef} onClick={onClose}>
             닫기

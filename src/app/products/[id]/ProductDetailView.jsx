@@ -1,5 +1,6 @@
 'use client'
 
+import { flyToCart } from '@/components/cartFly.js'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -183,9 +184,10 @@ export default function ProductDetailView({
     showToast(`${option} 판매 단위는 가격이 아직 정해지지 않았어요.`)
     return false
   }
-  const addToCart = () => {
+  const addToCart = (e) => {
     if (!canBuy()) return
     cart.add({ productId: product.id, option, qty })
+    flyToCart(e?.currentTarget, document.querySelector('.detail__media img')) // 큰 사진이 장바구니로 스르륵
     showToast(`${product.name} ${option} ${qty}개를 장바구니에 담았어요.`)
   }
   const buyNow = () => {
@@ -197,44 +199,23 @@ export default function ProductDetailView({
   // 가공식품은 산지 대신 식품 유형(음료베이스 등)을 제목 위에 둡니다. 원산지는 아래 요약 표에 있습니다.
   const eyebrow = base ? detail.foodType : product.origin
 
-  const shelf = detail.shelfLifeDays
-    ? (
-        <>
-          수령 후 {detail.storageType} <strong>{detail.shelfLifeDays}일</strong> 이내
-        </>
-      )
-    : known(detail.consumeBy)
-      ? (
-          <>
-            소비기한 <strong>{detail.consumeBy}</strong>
-          </>
-        )
-      : null
-
   // 가격 아래 요약 표(컬리처럼 한 줄에 이름 · 값 · 작은 안내): 사기 전에 확인할 것만 둡니다.
   // 맛·재배·수확 같은 긴 설명은 '상품 설명' 맨 위 칸에 있습니다. 값이 없는 줄은 뺍니다.
   const rules = shipping ?? SHIPPING_RULES
   const closedDays = closedDaysLabel(rules.shipWeekdays)
+  // 가격 아래 요약은 쇼핑몰에서 흔히 보는 네 줄(배송·배송비·생산자·원산지)만 둡니다.
+  // 보관·소비기한·등급·품종·도정일 같은 나머지는 아래 '상품정보 고시' 표와 상품 설명에 있습니다.
+  // (항목을 길게 나열하면 'AI가 만든 화면' 같다는 피드백으로 줄였습니다)
   const specs = [
     {
       label: '배송',
-      value: '택배배송',
-      sub: `${hourLabel(rules.cutoffHour)} 전 주문은 당일 발송${closedDays ? ` · ${closedDays} 발송 없음` : ''}`,
+      value: `택배 · ${hourLabel(rules.cutoffHour)} 전 주문 당일 발송${closedDays ? ` (${closedDays} 발송 없음)` : ''}`,
     },
-    { label: '배송비', value: shippingFeeLabel(rules).replace(/^배송비 /, ''), sub: '제주·도서산간은 추가 배송비가 있어요' },
+    { label: '배송비', value: shippingFeeLabel(rules).replace(/^배송비 /, '') },
     // 가공식품은 제조원(고시의 생산자), 농산물은 농가 이름. 농가 한마디는 '농가 이야기'에 있습니다.
     base ? { label: '제조원', value: detail.producer } : { label: '생산자', value: farmer?.name ?? product.maker },
     // 가공식품은 만든 곳이 아니라 원재료의 원산지입니다.
-    { label: base ? '원산지' : '산지', value: product.origin },
-    { label: '보관', value: detail.storageType || detail.storageTemp, sub: detail.storageType && detail.storageTemp },
-    { label: '구성', value: detail.quantity },
-    { label: '소비기한', value: shelf, sub: <a href="#shelf">보관 방법 보기</a> },
-    { label: '등급', value: detail.grade },
-    { label: '인증', value: detail.certification },
-    { label: '품종', value: detail.variety },
-    { label: '생산연도', value: detail.productionYear ? `${detail.productionYear}년` : null },
-    { label: '도정일', value: detail.milledOn },
-    { label: '당도', value: detail.brix ? `${detail.brix}°Bx (생산자 측정)` : null },
+    { label: '원산지', value: product.origin },
   ].filter((s) => (typeof s.value === 'string' ? known(s.value) : s.value))
 
   // 후기 수·평균은 전체 공개 후기 기준(reviewStats, 상품 카드와 같은 값). 미리보기처럼 없으면 받은 후기로 셉니다.

@@ -6,7 +6,7 @@ import { isGif } from '@/lib/content/media.js'
 import { openChat } from './chat.js'
 
 const INTERVAL = 5000
-const MAX_VIDEO_INTERVAL = 20000 // 영상 배너는 영상 길이만큼 보여 주되, 너무 길면 이만큼에서 넘깁니다.
+const VIDEO_INTERVAL = 3000 // 영상 배너는 영상 길이와 상관없이 3초 보여 주고 다음 장으로 넘깁니다.
 
 // 데이터 절약 모드면 영상·GIF 대신 대표 사진만 보여 줍니다. (서버 화면·첫 그리기는 사진부터, 브라우저에서 확인한 뒤 움직임)
 // 움직임 줄이기(prefers-reduced-motion)는 Windows '애니메이션 효과'를 끈 PC에서도 켜져 와서, 영상까지 막으면 많은 손님이
@@ -136,8 +136,8 @@ function BannerMedia({ banner, active, playing, onDuration }) {
       preload={active && moving ? 'auto' : 'none'}
       aria-hidden="true"
       onLoadedMetadata={(e) => {
-        const ms = e.currentTarget.duration * 1000
-        if (Number.isFinite(ms)) onDuration(Math.min(Math.max(ms, INTERVAL), MAX_VIDEO_INTERVAL))
+        // 영상이 열리면 그 장은 3초 뒤에 넘어갑니다. (영상을 못 열면 사진 장처럼 5초)
+        if (Number.isFinite(e.currentTarget.duration)) onDuration(VIDEO_INTERVAL)
       }}
     />
   )
