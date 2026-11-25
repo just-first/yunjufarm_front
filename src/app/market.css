@@ -1899,16 +1899,82 @@
   font-weight: 700;
 }
 
-/* 폰에서는 버튼을 상품 정보 아래 한 줄로 꽉 채웁니다. */
+/* 폰: 사진 | 글 두 칸을 위쪽에 맞추고, 버튼은 아래 한 줄에 같은 높이로 */
 @media (max-width: 560px) {
+  .mk-mine li {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px 14px;
+  }
+
+  /* 상태 표시는 늘 이름 위 한 줄 (이름 길이에 따라 옆·위로 오가지 않게) */
+  .mk-mine__name {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .mk-mine__name strong {
+    font-size: 1.02rem;
+    line-height: 1.35;
+  }
+
+  .mk-mine__info {
+    gap: 3px;
+  }
+
+  .mk-mine__info > span:not(.mk-mine__name) {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .mk-mine__actions,
+  .mk-mine__restock {
+    grid-column: 1 / -1;
+  }
+
+  /* 버튼 줄: 고치기 · 품절로 바꾸기는 같은 폭, 지우기는 오른쪽 끝 같은 높이의 칸 */
   .mk-mine__actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 8px;
     width: 100%;
     margin-left: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--mk-line);
   }
 
   .mk-mine__actions .mk-btn {
-    flex: 1 1 0;
     min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .mk-mine__delete {
+    justify-content: center;
+    min-height: 44px;
+    margin-left: 0;
+    padding: 0 10px;
+    border: 1px solid var(--mk-line);
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  /* 상태 탭은 한 줄로, 넘치면 옆으로 밀어서 */
+  .mk-mine__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .mk-mine__tabs button {
+    flex: none;
+    white-space: nowrap;
   }
 }
 
