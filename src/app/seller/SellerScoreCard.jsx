@@ -7,10 +7,10 @@ export default function SellerScoreCard({ score }) {
   if (!score) return null
   return (
     <section className="mk-panel" aria-labelledby="seller-score-title">
-      <h2 className="mk-panel__title" id="seller-score-title">
+      <h2 className="mk-panel__title mk-score__title" id="seller-score-title">
         내 운영 기록 (최근 {score.days}일) <span className={PILL[score.grade]}>{score.gradeLabel}</span>
       </h2>
-      <dl className="mk-dl">
+      <dl className="mk-dl mk-dl--table">
         <div>
           <dt>주문</dt>
           <dd>{score.text.orders}</dd>
@@ -28,9 +28,6 @@ export default function SellerScoreCard({ score }) {
           <dd>{score.text.claim}</dd>
         </div>
       </dl>
-      <p className="mk-shop__hint">
-        참고용 · 판매 제한 없음
-      </p>
     </section>
   )
 }

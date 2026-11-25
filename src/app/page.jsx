@@ -152,17 +152,38 @@ export default async function HomePage() {
       </section>
     ),
     processed: processed.length > 0 ? (
-      <section id="processed" className="mk-section mk-wrap">
-        <div className="mk-title">
-          <h2>
-            <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
-          </h2>
-          <p>천안 과일로 담근 농축액·과일즙</p>
-        </div>
-        <div className="mk-grid mk-grid--home">
-          {processed.slice(0, MAX_CARDS).map((p) => (
-            <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
-          ))}
+      <section id="processed" className="mk hm hm-band" aria-labelledby="hm-processed-h">
+        <div className="container">
+          <div className="hm-head hm-head--row">
+            <div>
+              <p className="hm-label">상품 {processed.length}종</p>
+              <h2 id="hm-processed-h">
+                <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
+              </h2>
+              <p className="hm-head__line">윤주가 직접 만들어 보내는 상품</p>
+            </div>
+            {/* 오른쪽: 짧은 안내 + 버튼 두 개 ('천안의 농부들' 제목 줄과 같은 배치) */}
+            <div className="hm-head__aside">
+              <p className="hm-head__line">
+                윤주가 원료 고르기부터 포장까지 직접 챙겨요.
+                <br />
+                카페·식당 대량 구매는 고객센터로 문의해 주세요.
+              </p>
+              <div className="hm-btns">
+                <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
+                  가공식품 전체 보기
+                </Link>
+                <Link href="/support" className="hm-btn hm-btn--secondary">
+                  대량 구매 문의
+                </Link>
+              </div>
+            </div>
+          </div>
+          <div className="hm-grid">
+            {processed.slice(0, MAX_CARDS).map((p) => (
+              <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
+            ))}
+          </div>
         </div>
       </section>
     ) : null,

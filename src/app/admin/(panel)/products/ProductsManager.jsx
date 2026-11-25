@@ -227,16 +227,16 @@ function ProductList({ products, onUpdate, onFlash }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>상품</th>
-                <th>카테고리</th>
-                {taxReady && <th>부가세</th>}
+                <th className="admin-table__center">카테고리</th>
+                {taxReady && <th className="admin-table__center">부가세</th>}
                 <th className="admin-table__num">가격</th>
                 <th className="admin-table__num">재고</th>
                 <th className="admin-table__num">30일 판매</th>
-                <th>상태</th>
+                <th className="admin-table__center">상태</th>
               </tr>
             </thead>
             <tbody>
@@ -246,15 +246,15 @@ function ProductList({ products, onUpdate, onFlash }) {
                     <strong>{p.name}</strong>
                     <span className="admin-table__sub">{p.sellerName}</span>
                   </td>
-                  <td>{p.category}</td>
-                  {taxReady && <td>{p.taxType !== undefined && <Badge tone={TAX[p.taxType][1]}>{TAX[p.taxType][0]}</Badge>}</td>}
+                  <td className="admin-table__center">{p.category}</td>
+                  {taxReady && <td className="admin-table__center">{p.taxType !== undefined && <Badge tone={TAX[p.taxType][1]}>{TAX[p.taxType][0]}</Badge>}</td>}
                   <td className="admin-table__num">
                     {won(p.price)}
                     <span className="admin-table__sub">{p.unit}</span>
                   </td>
                   <td className="admin-table__num">{num(p.stock)}</td>
                   <td className="admin-table__num">{num(p.sold30d)}</td>
-                  <td>
+                  <td className="admin-table__center">
                     <StatusBadge kind="product" value={p.status} />
                   </td>
                 </tr>
@@ -460,14 +460,14 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>대상</th>
                 <th>사유</th>
                 <th>신고자</th>
-                <th>신고일</th>
-                <th>상태</th>
+                <th className="admin-table__center">신고일</th>
+                <th className="admin-table__center">상태</th>
               </tr>
             </thead>
             <tbody>
@@ -479,8 +479,8 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                   </td>
                   <td>{r.reason}</td>
                   <td>{r.reporter}</td>
-                  <td>{r.createdAt}</td>
-                  <td>
+                  <td className="admin-table__center">{r.createdAt}</td>
+                  <td className="admin-table__center">
                     <StatusBadge kind="report" value={r.status} />
                   </td>
                 </tr>
@@ -601,15 +601,15 @@ function PriceCrawlList({ products }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>상품</th>
-                <th>시세</th>
+                <th className="admin-table__center">시세</th>
                 <th className="admin-table__num">판매가</th>
                 <th className="admin-table__num">KAMIS 소매가</th>
                 <th className="admin-table__num">차이(kg당)</th>
-                <th>조사일</th>
+                <th className="admin-table__center">조사일</th>
                 <th>비고</th>
               </tr>
             </thead>
@@ -625,7 +625,7 @@ function PriceCrawlList({ products }) {
                         {p.sellerName} · {p.unit}
                       </span>
                     </td>
-                    <td>
+                    <td className="admin-table__center">
                       <Badge tone={tone}>{label}</Badge>
                     </td>
                     <td className="admin-table__num">{won(p.price)}</td>
@@ -642,7 +642,7 @@ function PriceCrawlList({ products }) {
                     <td className="admin-table__num">
                       {c.diffPct == null ? '-' : `${c.diffPct > 0 ? '+' : ''}${c.diffPct}%`}
                     </td>
-                    <td>{c.checkedAt ?? '-'}</td>
+                    <td className="admin-table__center">{c.checkedAt ?? '-'}</td>
                     <td className="admin-table__wrap-cell">{c.error ? <Badge tone="orange">{c.error}</Badge> : '-'}</td>
                   </tr>
                 )

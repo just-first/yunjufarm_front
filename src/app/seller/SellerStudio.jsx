@@ -599,7 +599,6 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
           <header className="mk-studio__head">
             <div>
               <h1>상품 관리</h1>
-              <p className="mk-form__hint">다 팔리면 ‘품절로 바꾸기’</p>
             </div>
             <Link href="/seller/register" className="mk-btn mk-btn--green">
               + 상품 등록

@@ -3,6 +3,8 @@ import { connection } from 'next/server'
 import { getProductPage } from '@/lib/catalog/productPage.js'
 import { OPEN_GRAPH } from '@/lib/site.js'
 import ProductDetailView from './ProductDetailView.jsx'
+import '../../market.css' // 상품 카드(MarketCard) 모양
+import '../../home.css' // 홈과 같은 카드 모양(.hm-cards)
 
 // 상품 상세 (/products/{slug}). 생산자가 저장한 DB 값만 보여 줍니다. 비운 칸은 화면에서 빠집니다.
 // 재고·가격이 바뀌므로 요청 때마다 읽고, 제목(generateMetadata)과 본문은 cache()로 DB를 한 번만 읽습니다.
