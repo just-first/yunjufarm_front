@@ -749,16 +749,6 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   outline-color: var(--forest, #2c5530);
 }
 
-/* 이 띠의 상품은 모두 윤주 직영이라 카드마다 판매자 이름을 또 쓰지 않습니다 (카드 높이도 줄어듦) */
-.hm-band .mk-card__farmer {
-  display: none;
-}
-
-/* 판매자 줄이 빠진 만큼 사진과 상품명 사이 간격 (휴대폰 규칙보다 우선하도록 id로) */
-#processed .mk-card h3 {
-  margin-top: 12px;
-}
-
 .hm-band .hm-label {
   color: rgba(255, 255, 255, 0.85);
 }
