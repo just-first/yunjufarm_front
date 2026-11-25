@@ -28,10 +28,6 @@ export default function SellerScoreCard({ score }) {
           <dd>{score.text.claim}</dd>
         </div>
       </dl>
-      <p className="mk-shop__hint">
-        발송 요일 마감 시각 전에 결제된 주문은 그날, 이후는 다음 발송일 안에 보내면 제때 보낸 거예요. 문의는 하루 안에 답해 주세요.
-        관리자가 참고로 보는 숫자이고, 이 숫자 때문에 판매가 막히지는 않아요.
-      </p>
     </section>
   )
 }

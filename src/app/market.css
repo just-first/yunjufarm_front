@@ -2271,10 +2271,6 @@
   word-break: keep-all;
 }
 
-.mk-dl--table + .mk-shop__hint {
-  margin-top: 14px;
-}
-
 .mk-score__title {
   display: flex;
   flex-wrap: wrap;
