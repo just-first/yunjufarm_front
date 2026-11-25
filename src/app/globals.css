@@ -1,25 +1,3 @@
-/* 제목 글꼴: 마루부리(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 600;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 700;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff) format('woff');
-}
-
 :root {
   /* 초록 색감: 연한 바탕(50·100) → 선명한 잎(500) → 진한 브랜드(800) */
   --page-bg: #fafaf8; /* 페이지 바탕: 흰색보다 살짝 따뜻한 미색 (흰색이 눈부시다는 의견) */
@@ -47,7 +25,8 @@
   --header-h: 72px;
 
   --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'MaruBuri', 'IBM Plex Sans KR', serif;
+  /* 제목도 본문과 같은 글꼴: 명조(마루부리)와 고딕이 섞여 어색하던 것을 한 글꼴로, 굵기로만 구분합니다. */
+  --font-display: var(--font-body);
 }
 
 *,

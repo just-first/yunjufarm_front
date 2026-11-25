@@ -73,7 +73,7 @@
 .hm h1,
 .hm h2 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   color: var(--hm-ink);
   letter-spacing: -0.03em;
   word-break: keep-all;
@@ -714,12 +714,13 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 /* ---------- 7. 브랜드 띠 (윤주가 직접 만든) ---------- */
 
 .hm-band {
+  --hm-band: #3f6b48; /* 너무 진하던 #1f3a28보다 한결 연한 초록 */
   --hm-ink: #ffffff;
   --hm-text: rgba(255, 255, 255, 0.92);
   --hm-muted: rgba(255, 255, 255, 0.82);
   --hm-line: rgba(255, 255, 255, 0.2);
   --hm-line-strong: rgba(255, 255, 255, 0.55);
-  --hm-alt: #2a4a33;
+  --hm-alt: #4a7754;
   background: var(--hm-band);
 }
 

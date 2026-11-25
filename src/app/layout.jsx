@@ -50,10 +50,9 @@ export default function RootLayout({ children }) {
       <head>
         {/* 손님이 고른 글자 크기(오른쪽 아래 '가가' 버튼)를 첫 화면부터 적용합니다. (src/components/FontSizeFab.jsx) */}
         <script dangerouslySetInnerHTML={{ __html: FONT_SIZE_BOOT }} />
-        {/* 제목: 마루부리(globals.css @font-face), 본문: IBM Plex Sans KR. 둘 다 SIL OFL 1.1이라 상업적으로 써도 됩니다. */}
+        {/* 제목·본문 모두 IBM Plex Sans KR (SIL OFL 1.1, 상업적 사용 가능). 굵기로만 제목을 구분합니다. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="preconnect" href="https://hangeul.pstatic.net" crossOrigin="" />
         <link
           href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"
           rel="stylesheet"
