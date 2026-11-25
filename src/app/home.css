@@ -721,47 +721,12 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   --hm-line: rgba(255, 255, 255, 0.2);
   --hm-line-strong: rgba(255, 255, 255, 0.55);
   --hm-alt: #4a7754;
-  /* 위쪽(--hm-fade-in)은 비워 두고 그 아래부터 진한 초록. 비운 곳은 ::before 그라데이션이 칠합니다. */
-  background: linear-gradient(to bottom, transparent var(--hm-fade-in, 0px), var(--hm-band) var(--hm-fade-in, 0px));
-}
-
-/* 위 칸(밝은 바탕)에서 초록 띠로 자연스럽게: 길게(PC 약 210px, 휴대폰 약 150px), 천천히 시작해 천천히 끝나는 곡선(smoothstep)으로.
-   위 칸의 아래 빈 여백과 띠의 위쪽 빈 여백에만 칠하고, 띠 글자는 그라데이션이 끝난 진한 초록 위에 오도록 위 여백을 늘립니다. */
-.hm-band {
-  --hm-fade-in: 140px; /* 띠 안쪽으로 이어지는 길이 */
-  position: relative;
-  padding-top: calc(var(--hm-padt) + 80px);
-}
-
-.hm-band::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% - var(--hm-fade-in));
-  height: calc(var(--hm-padb) + var(--hm-fade-in));
-  background: linear-gradient(
-    in oklab to bottom,
-    rgb(63 107 72 / 0.000) 0%,
-    rgb(63 107 72 / 0.028) 10%,
-    rgb(63 107 72 / 0.104) 20%,
-    rgb(63 107 72 / 0.216) 30%,
-    rgb(63 107 72 / 0.352) 40%,
-    rgb(63 107 72 / 0.500) 50%,
-    rgb(63 107 72 / 0.648) 60%,
-    rgb(63 107 72 / 0.784) 70%,
-    rgb(63 107 72 / 0.896) 80%,
-    rgb(63 107 72 / 0.972) 90%,
-    rgb(63 107 72 / 1.000) 100%
-  );
-  pointer-events: none;
-}
-
-@media (max-width: 720px) {
-  .hm-band {
-    --hm-fade-in: 100px;
-    padding-top: calc(var(--hm-padt) + 48px);
-  }
+  /* 단색 대신: 왼쪽 위는 햇빛 받은 듯 조금 밝고, 오른쪽 아래로 갈수록 깊은 초록.
+     가장 밝은 곳(#4b7c54)에서도 흰 글자 대비 약 4.9:1 이상 */
+  background:
+    radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(90% 80% at 100% 100%, rgba(18, 40, 24, 0.28) 0%, rgba(18, 40, 24, 0) 60%),
+    linear-gradient(160deg, #4b7c54 0%, #3f6b48 45%, #33593b 100%);
 }
 
 .hm-band :focus-visible {
