@@ -749,6 +749,20 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   outline-color: var(--forest, #2c5530);
 }
 
+/* 이 띠의 상품은 모두 윤주 직영이라 카드마다 판매자 이름을 또 쓰지 않습니다 (카드 높이도 줄어듦) */
+.hm-band .mk-card__farmer {
+  display: none;
+}
+
+/* 판매자 줄이 빠진 만큼 사진과 상품명 사이 간격 (휴대폰 규칙보다 우선하도록 id로) */
+#processed .mk-card h3 {
+  margin-top: 12px;
+}
+
+.hm-band .hm-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+
 .hm-band .mk-card__badge {
   background: #ffffff;
   color: var(--hm-band);
@@ -900,6 +914,14 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     row-gap: 14px;
   }
 
+  /* 상품명이 길면(예: [윤주톡톡] 패션후르츠베이스 1.9kg) 두 줄까지만 */
+  :is(.hm.mk, .hm-cards) .mk-card h3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   /* 휴대폰: 상품 카드를 세로로 짧게 (약 370px → 250px)
      사진은 4:3, 판매자·상품명 여백을 줄이고, 담기는 가격 오른쪽 동그란 장바구니 버튼으로 */
   :is(.hm, .hm-cards) .mk-card__media {
@@ -913,7 +935,13 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   }
 
   :is(.hm.mk, .hm-cards) .mk-card h3 a {
-    padding: 2px 0;
+    display: inline; /* inline-block이면 두 줄 자르기가 안 먹어요 */
+    padding: 0;
+  }
+
+  :is(.hm.mk, .hm-cards) .mk-card h3 {
+    margin-top: 2px;
+    margin-bottom: 2px;
   }
 
   :is(.hm, .hm-cards) .mk-card__price {

@@ -159,14 +159,24 @@ export default async function HomePage() {
         <div className="container">
           <div className="hm-head hm-head--row">
             <div>
+              <p className="hm-label">윤주 직영 {processed.length}종</p>
               <h2 id="hm-processed-h">
                 <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
               </h2>
               <p className="hm-head__line">천안 과일로 담근 농축액·과일즙</p>
             </div>
-            <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
-              가공식품 전체 보기
-            </Link>
+            {/* 오른쪽: 짧은 안내 + 버튼 두 개 ('천안의 농부들' 제목 줄과 같은 배치) */}
+            <div className="hm-head__aside">
+              <p className="hm-head__line">음료·요리에 바로 쓰는 원액이에요. 카페·식당 대량 구매는 고객센터로 문의해 주세요.</p>
+              <div className="hm-btns">
+                <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
+                  가공식품 전체 보기
+                </Link>
+                <Link href="/support" className="hm-btn hm-btn--secondary">
+                  대량 구매 문의
+                </Link>
+              </div>
+            </div>
           </div>
           <div className="hm-grid">
             {processed.slice(0, MAX_CARDS).map((p) => (
