@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import VoiceButton from '../VoiceButton.jsx'
 import { DRAFT_PHOTO_MAX } from './useDraftPhotos.js'
 import { VOICE_EXAMPLE, VOICE_TEXT_MAX } from './readVoice.js'
+import { UploadProgress } from '@/components/Progress.jsx'
 
 // 'AI로 한 번에' 재료 칸: ① 사진 여러 장 ② 말(또는 글) 한마디 → 버튼 하나로 초안을 만듭니다.
 // 초안 만들기(말 읽기·사진 고르기·소개 문구)는 SellerWizard의 runDraft가 하고, 여기서는 재료와 진행 상황만 보여 줍니다.
@@ -159,8 +160,12 @@ export default function AiDraft({ draft, demo, run, open, onOpen, onRun, getText
             </span>
           ))}
           {draft.items.length < DRAFT_PHOTO_MAX && (
-            <button type="button" className="sw-draft__thumb sw-draft__thumb--add" onClick={() => picker.current?.click()} disabled={draft.adding || running}>
-              {draft.adding ? '읽는 중…' : '+ 사진'}
+            <button type="button" className="sw-draft__thumb sw-draft__thumb--add" onClick={() => picker.current?.click()} disabled={Boolean(draft.adding) || running}>
+              {draft.adding ? (
+                <UploadProgress progress={draft.adding.total ? draft.adding.done / draft.adding.total : null} label="사진 읽는 중" />
+              ) : (
+                '+ 사진'
+              )}
             </button>
           )}
         </div>

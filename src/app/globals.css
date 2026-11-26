@@ -5614,3 +5614,31 @@ html[data-font-size='xlarge'] {
   opacity: 1;
   cursor: progress;
 }
+
+/* 작은 사진 칸(88px 안팎) 안 진행 표시: 동그라미·막대를 줄여서 칸 안에 들어가게 */
+.sw-draft__thumb--add .ui-upload,
+.mk-photos__add .ui-upload {
+  gap: 4px;
+}
+
+.sw-draft__thumb--add .ui-spinner,
+.mk-photos__add .ui-spinner {
+  --size: 18px !important;
+}
+
+.sw-draft__thumb--add .ui-upload__bar,
+.mk-photos__add .ui-upload__bar {
+  width: 70%;
+  height: 4px;
+}
+
+.sw-draft__thumb--add .ui-upload__pct,
+.mk-photos__add .ui-upload__pct {
+  font-size: 0.72rem;
+}
+
+.sw-draft__thumb--add:disabled:has(.ui-upload),
+.mk-photos__add:has(.ui-upload) {
+  opacity: 1;
+  cursor: progress;
+}
