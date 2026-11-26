@@ -5,6 +5,8 @@ import SellerBar from '../SellerBar.jsx'
 import NotifySetting from './NotifySetting.jsx'
 import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
 import { shrinkImage } from '../image.js'
+import { Spinner, UploadProgress } from '@/components/Progress.jsx'
+import { uploadImage } from '../uploadImage.js'
 
 // 상품마다 바뀌지 않는 정보를 한 번만 적는 화면입니다.
 // 여기 적어두면 상품을 올릴 때마다 같은 내용을 다시 쓰지 않아도 됩니다.
@@ -66,16 +68,16 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    setUploading(true)
+    setUploading({ progress: null })
     setError('')
     try {
-      const body = new FormData()
-      body.append('file', new File([await shrinkImage(file)], 'farm.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmer.id))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setFarm((f) => ({ ...f, image: data.url }))
+      const url = await uploadImage({
+        blob: await shrinkImage(file),
+        farmerId: farmer.id,
+        name: 'farm.jpg',
+        onProgress: (progress) => setUploading({ progress }),
+      })
+      setFarm((f) => ({ ...f, image: url }))
       setSaved(false)
     } catch (err) {
       setError(err.message)
@@ -254,8 +256,8 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
                         </button>
                       </>
                     ) : (
-                      <button type="button" className="mk-photo-add" onClick={() => photoInput.current?.click()} disabled={uploading}>
-                        {uploading ? '올리는 중…' : '사진 넣기'}
+                      <button type="button" className="mk-photo-add" onClick={() => photoInput.current?.click()} disabled={Boolean(uploading)}>
+                        {uploading ? <UploadProgress progress={uploading.progress} /> : '사진 넣기'}
                       </button>
                     )}
                   </div>
@@ -282,7 +284,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
               </p>
             )}
             <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={saving}>
-              {saving ? '저장하는 중…' : '저장하기'}
+              {saving ? <Spinner label="저장 중" /> : '저장하기'}
             </button>
           </form>
 

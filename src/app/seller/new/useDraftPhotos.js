@@ -29,11 +29,14 @@ export default function useDraftPhotos({ demo, farmerId }) {
 
   const addFiles = async (files) => {
     if (adding) return
-    setAdding(true)
+    const list = Array.from(files)
+    // { done, total }: 몇 장 중 몇 장을 읽었는지 (화면에 진행 막대로)
+    setAdding({ done: 0, total: list.length })
     const added = []
     const warnings = []
     const signatures = new Set(items.map((p) => p.signature))
-    for (const file of Array.from(files)) {
+    for (const [i, file] of list.entries()) {
+      setAdding({ done: i, total: list.length })
       if (items.length + added.length >= DRAFT_PHOTO_MAX) {
         warnings.push(`사진은 ${DRAFT_PHOTO_MAX}장까지예요. 넘는 사진은 넣지 않았어요.`)
         break

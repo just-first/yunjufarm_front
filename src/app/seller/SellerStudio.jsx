@@ -47,6 +47,8 @@ import {
   taxHint,
   unitBases,
 } from './productForm.js'
+import { LoadingOverlay, Spinner, UploadProgress } from '@/components/Progress.jsx'
+import { uploadImage } from './uploadImage.js'
 
 // 상품 관리 목록의 상태 표시와 위쪽 탭. (상품 status 값은 DB 그대로: active·soldout·draft·hidden)
 const STATUS = {
@@ -228,16 +230,15 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
     const slot = photoSlot.current
     if (!file || !slot) return
     setPhotoError(null)
-    setUploading((u) => ({ ...u, [slot]: true }))
+    setUploading((u) => ({ ...u, [slot]: { progress: null } }))
     try {
       const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
-      const body = new FormData()
-      body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmer.id))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setPhotos((p) => ({ ...p, [slot]: data.url }))
+      const url = await uploadImage({
+        blob,
+        farmerId: farmer.id,
+        onProgress: (progress) => setUploading((u) => ({ ...u, [slot]: { progress } })),
+      })
+      setPhotos((p) => ({ ...p, [slot]: url }))
     } catch (err) {
       setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
     } finally {
@@ -593,6 +594,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
   return (
     <div className="mk mk-studio">
       <SellerBar farmer={farmer} />
+      <LoadingOverlay open={saving} label={editing ? '고친 내용을 저장하고 있어요' : '상품을 저장하고 있어요'} />
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">
@@ -697,12 +699,18 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           </button>
                         </>
                       ) : (
-                        <button type="button" className="mk-photo-add" onClick={() => pickPhoto(p.slot)} disabled={uploading[p.slot]}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-                            <circle cx="12" cy="13" r="3.5" />
-                          </svg>
-                          {uploading[p.slot] ? '올리는 중…' : '사진 넣기'}
+                        <button type="button" className="mk-photo-add" onClick={() => pickPhoto(p.slot)} disabled={Boolean(uploading[p.slot])}>
+                          {uploading[p.slot] ? (
+                            <UploadProgress progress={uploading[p.slot].progress} />
+                          ) : (
+                            <>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                                <circle cx="12" cy="13" r="3.5" />
+                              </svg>
+                              사진 넣기
+                            </>
+                          )}
                         </button>
                       )}
                       <span className="mk-photo__label">{p.label}</span>
@@ -729,13 +737,19 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                         type="button"
                         className="mk-photo-add"
                         onClick={() => pickPhoto(DETAIL_IMAGE_SLOT)}
-                        disabled={uploading[DETAIL_IMAGE_SLOT]}
+                        disabled={Boolean(uploading[DETAIL_IMAGE_SLOT])}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="6" y="3" width="12" height="18" rx="2" />
-                          <path d="M9 8h6M9 12h6M9 16h4" />
-                        </svg>
-                        {uploading[DETAIL_IMAGE_SLOT] ? '올리는 중…' : '이미지 넣기'}
+                        {uploading[DETAIL_IMAGE_SLOT] ? (
+                          <UploadProgress progress={uploading[DETAIL_IMAGE_SLOT].progress} />
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="6" y="3" width="12" height="18" rx="2" />
+                              <path d="M9 8h6M9 12h6M9 16h4" />
+                            </svg>
+                            이미지 넣기
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
@@ -1292,7 +1306,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   작성 중으로 저장
                 </button>
                 <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!canPublish || saving || recipeLoading === 'write'}>
-                  {saving ? '저장하는 중…' : editing ? '고친 내용으로 판매하기' : '판매 시작하기'}
+                  {saving ? <Spinner label="저장 중" /> : editing ? '고친 내용으로 판매하기' : '판매 시작하기'}
                 </button>
               </div>
             </form>

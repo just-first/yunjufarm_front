@@ -6,6 +6,7 @@ import { Badge, BarList, Drawer, Empty, Switch } from '../_ui/ui.jsx'
 import { send } from './api.js'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { newId } from './reorder.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 const TYPES = { single: '단일 선택', multiple: '복수 선택' }
 const MAX_OPTIONS = 8
@@ -133,7 +134,7 @@ export default function SurveysTab({ surveys, setSurveys, act, busy, error }) {
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }

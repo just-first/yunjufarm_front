@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { shrinkImage, toDataUrl } from './image.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 가공식품 포장 뒷면의 '표시사항'을 찍으면 AI(Claude Sonnet)가 읽어 아래 칸을 채웁니다. (/api/products/label)
 //
@@ -61,8 +62,16 @@ export default function LabelScanner({ onRead, desc = '포장 뒷면의 표시�
 
       <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={pick} hidden />
       <button type="button" className="mk-btn mk-btn--dark" onClick={() => inputRef.current?.click()} disabled={busy}>
-        {busy ? '읽는 중… (10초쯤 걸려요)' : '포장 뒷면 찍기'}
+        {busy ? <Spinner label="사진 읽는 중" /> : '포장 뒷면 찍기'}
       </button>
+      {/* AI가 사진을 읽는 동안(10초쯤): 끝을 모르니 오가는 진행 막대 */}
+      {busy && (
+        <span className="ui-bulk" role="progressbar" aria-label="포장 사진 읽는 중">
+          <span className="ui-upload__bar is-indeterminate">
+            <span />
+          </span>
+        </span>
+      )}
 
       {error && (
         <p className="mk-scan__warn" role="alert">

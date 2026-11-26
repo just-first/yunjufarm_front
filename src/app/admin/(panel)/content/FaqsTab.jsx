@@ -5,6 +5,7 @@ import { matches } from '../_ui/format.js'
 import { Badge, Drawer, Empty, SearchInput, Tabs, Toolbar } from '../_ui/ui.jsx'
 import { send } from './api.js'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 const CATEGORIES = ['배송', '주문', '환불', '회원', '판매자']
 
@@ -115,7 +116,7 @@ export default function FaqsTab({ faqs, setFaqs, act, busy, error }) {
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { UploadProgress } from '@/components/Progress.jsx'
 import VoiceButton from '../VoiceButton.jsx'
 import { BLOCK_TEXT_MAX, BLOCK_TITLE_MAX, BLOCK_TOPICS } from '../productForm.js'
 import { MAX_CARDS } from './cards.js'
@@ -21,12 +22,18 @@ export function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploadin
           </button>
         </>
       ) : (
-        <button type="button" className="mk-photo-add" onClick={() => onPick(slot)} disabled={uploading}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
-          {uploading ? '올리는 중…' : '사진 넣기'}
+        <button type="button" className="mk-photo-add" onClick={() => onPick(slot)} disabled={Boolean(uploading)}>
+          {uploading ? (
+            <UploadProgress progress={uploading.progress ?? null} />
+          ) : (
+            <>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              사진 넣기
+            </>
+          )}
         </button>
       )}
       {!detail && label && <span className="mk-photo__label">{label}</span>}
@@ -38,7 +45,7 @@ export function PhotoSlot({ slot, label, url, onPick, onRemove, detail, uploadin
  * @param {object} props
  * @param {Array} props.cards 카드 목록 (cards.js의 newCard 모양)
  * @param {Set<string>} props.hidden 손님에게 안 보이는 카드 id
- * @param {Record<string, boolean>} props.uploading 올리는 중인 자리('card:<id>')
+ * @param {Record<string, false | {progress: number | null}>} props.uploading 올리는 중인 자리('card:<id>')와 진행률
  * @param {{slot: string, message: string} | null} props.photoError
  */
 export default function PhotoCards({ cards, hidden, uploading, photoError, onPick, onAddFiles, onChange, onAdd, onMove, onRemove, onRemoveImage, onHero }) {
