@@ -58,6 +58,8 @@ import {
   unitBases,
   yearChoices,
 } from '../productForm.js'
+import { LoadingOverlay, Spinner } from '@/components/Progress.jsx'
+import { uploadImage } from '../uploadImage.js'
 
 // 단계별 상품 등록·고치기(디자인 A). 왼쪽은 한 단계씩 질문, 오른쪽은 실제 상품 상세페이지(ProductDetailView)를
 // 저장 전 값으로 그려 스크롤을 따라오게 둡니다. 지금 단계에 해당하는 영역은 wizard.css가 강조합니다.
@@ -476,16 +478,16 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
       return
     }
     setPhotoError(null)
-    setUploading((u) => ({ ...u, [slot]: true }))
+    // { progress: null } = 사진 줄이는 중(준비 중), 0~1 = 올린 양. 사진 칸에 진행 막대로 보입니다.
+    setUploading((u) => ({ ...u, [slot]: { progress: null } }))
     try {
       const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
-      const body = new FormData()
-      body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmer.id))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      put(data.url)
+      const url = await uploadImage({
+        blob,
+        farmerId: farmer.id,
+        onProgress: (progress) => setUploading((u) => ({ ...u, [slot]: { progress } })),
+      })
+      put(url)
     } catch (err) {
       setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
     } finally {
@@ -988,6 +990,8 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   return (
     <div className="mk mk-studio sw-page">
       <SellerBar farmer={farmer} />
+      {/* 저장하는 동안 화면 전체 로딩 창 (두 번 누르거나 다른 걸 고치지 않게) */}
+      <LoadingOverlay open={saving} label={editing ? '고친 내용을 저장하고 있어요' : '상품을 저장하고 있어요'} />
 
       <div className="mk-wrap sw">
         {demo && (
@@ -1620,7 +1624,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                         작성 중으로 저장 {demo && '(시안)'}
                       </button>
                       <button type="button" className="mk-btn mk-btn--green" disabled={saving || missing.length > 0} onClick={() => save(true)}>
-                        {saving ? '저장하는 중…' : editing ? '고친 내용으로 판매하기' : `판매 시작${demo ? ' (시안)' : ''}`}
+                        {saving ? <Spinner label="저장 중" /> : editing ? '고친 내용으로 판매하기' : `판매 시작${demo ? ' (시안)' : ''}`}
                       </button>
                     </div>
                     {demo ? (
