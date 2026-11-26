@@ -7,6 +7,7 @@ import { send, uploadBannerImage } from './api.js'
 import Arrows from './Arrows.jsx'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { byOrder, move } from './reorder.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 관리자 → 콘텐츠 관리 → 팝업. 메인 화면에 뜨는 팝업을 만들고 고칩니다. (src/components/HomePopup.jsx)
 // 제목은 꼭 넣고, 사진·본문은 둘 중 하나 이상. 링크는 고르는 대로입니다. 사진은 배너와 같은 저장소에 올립니다.
@@ -25,10 +26,10 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
   // 고른 사진을 줄여 올리고, 받은 주소를 이미지 칸에 넣습니다. (저장 버튼을 눌러야 팝업에 반영)
   const upload = async (file) => {
     if (!file) return
-    setUploading(true)
+    setUploading({ progress: null })
     setUploadError('')
     try {
-      const url = await uploadBannerImage(await shrinkImage(file, POPUP_MAX_SIDE))
+      const url = await uploadBannerImage(await shrinkImage(file, POPUP_MAX_SIDE), (progress) => setUploading({ progress }))
       setEditing((e) => (e ? { ...e, image: url } : e))
     } catch (err) {
       setUploadError(err.message)
@@ -158,7 +159,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy && !uploading}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }
@@ -188,11 +189,18 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
               <span>사진</span>
               <span className="content-inline">
                 <label className={`admin-btn content-upload ${uploading ? 'is-busy' : ''}`}>
-                  {uploading ? '올리는 중…' : '내 컴퓨터에서 사진 고르기'}
+                  {uploading ? (
+                    <span className="ui-inline-progress">
+                      <Spinner size={16} label="사진 올리는 중" />
+                      {uploading.progress == null ? '' : `${Math.round(uploading.progress * 100)}%`}
+                    </span>
+                  ) : (
+                    '내 컴퓨터에서 사진 고르기'
+                  )}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    disabled={uploading}
+                    disabled={Boolean(uploading)}
                     onChange={(e) => {
                       upload(e.target.files?.[0])
                       e.target.value = ''

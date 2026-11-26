@@ -11,7 +11,7 @@ export function Spinner({ size = 18, label }) {
   )
 }
 
-export function UploadProgress({ progress = null, label = '사진 올리는 중' }) {
+export function UploadProgress({ progress = null, label = '사진 올리는 중', caption }) {
   const pct = progress == null ? null : Math.round(Math.min(1, Math.max(0, progress)) * 100)
   return (
     <span
@@ -27,7 +27,7 @@ export function UploadProgress({ progress = null, label = '사진 올리는 중'
         <span style={pct == null ? undefined : { width: `${pct}%` }} />
       </span>
       <span className="ui-upload__pct" aria-hidden="true">
-        {pct == null ? '준비 중' : `${pct}%`}
+        {caption ?? (pct == null ? '준비 중' : `${pct}%`)}
       </span>
     </span>
   )

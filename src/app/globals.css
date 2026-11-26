@@ -5642,3 +5642,16 @@ html[data-font-size='xlarge'] {
   opacity: 1;
   cursor: progress;
 }
+
+/* 버튼 안 작은 동그라미 + % (관리자 팝업 사진 등) */
+.ui-inline-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-btn .ui-spinner,
+.admin-btn--primary .ui-spinner {
+  vertical-align: middle;
+}

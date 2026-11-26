@@ -5,6 +5,7 @@ import { matches } from '../_ui/format.js'
 import { Badge, Drawer, Empty, SearchInput, Switch, Toolbar } from '../_ui/ui.jsx'
 import { send } from './api.js'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 const EMPTY = { id: null, title: '', pinned: false, body: '' }
 
@@ -104,7 +105,7 @@ export default function NoticesTab({ notices, setNotices, act, busy, error }) {
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Drawer, Empty, Switch } from '../_ui/ui.jsx'
 import { createItem, deleteItem, updateItem } from './api.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 export default function KnowledgeTab({ knowledge, setKnowledge, setFlash }) {
   // editing: null(닫힘) 또는 { id(새 항목이면 null), title, body }
@@ -137,7 +138,7 @@ export default function KnowledgeTab({ knowledge, setKnowledge, setFlash }) {
                 disabled={!valid || !changed || saving}
                 onClick={save}
               >
-                {saving ? '저장 중…' : '저장'}
+                {saving ? <Spinner size={16} label="저장 중" /> : '저장'}
               </button>
             </>
           )

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import SellerBar from '../SellerBar.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 판매자 센터 → 문의·구매 후기함.
 // - 문의: 내 상품에 온 손님 문의. 답변을 달면 손님 화면(상품 문의·마이페이지)에 바로 보입니다.
@@ -244,7 +245,7 @@ function ReplyForm({ initial = '', label, placeholder, submitLabel, allowEmpty =
           </button>
         )}
         <button type="submit" className="mk-btn mk-btn--green" disabled={sending}>
-          {sending ? '저장 중…' : submitLabel}
+          {sending ? <Spinner size={16} label="저장 중" /> : submitLabel}
         </button>
       </div>
     </form>

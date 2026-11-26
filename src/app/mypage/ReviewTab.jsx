@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import PhotoPicker from '@/components/PhotoPicker.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 마이페이지 → 구매 후기. 받은 주문(배송 완료·구매 확정)의 상품에 구매 후기를 쓰고, 쓴 구매 후기를 고칩니다. (/api/reviews)
 
@@ -192,7 +193,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
           취소
         </button>
         <button type="submit" className="mk-btn mk-btn--green" disabled={sending || uploading}>
-          {sending ? '저장 중…' : initial ? '고친 구매 후기 저장' : '구매 후기 올리기'}
+          {sending ? <Spinner size={16} label="저장 중" /> : initial ? '고친 구매 후기 저장' : '구매 후기 올리기'}
         </button>
       </div>
     </form>

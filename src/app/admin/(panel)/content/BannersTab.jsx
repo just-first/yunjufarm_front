@@ -8,6 +8,7 @@ import Arrows from './Arrows.jsx'
 import BannerMediaField from './BannerMediaField.jsx'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { byOrder, move } from './reorder.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 배너 사진·영상은 한 칸(BannerMediaField)에서 올립니다. 영상(mp4·webm)이나 GIF를 올리면 대표 사진을 자동으로 뽑아
 // 함께 저장하고, 메인에서는 소리 없이 반복 재생합니다. public/images의 준비된 사진이나 주소로도 넣을 수 있습니다.
@@ -144,7 +145,7 @@ export default function BannersTab({ banners, setBanners, act, busy, error }) {
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy && !mediaBusy}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }
