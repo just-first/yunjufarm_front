@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 /* 레이아웃: 1600×900 무대 한 장을 화면에 맞춰 키우고, 손그림 이중 테두리 안에 한 장 한 메시지.
    발표장 프로젝터용으로 밝은 종이 한 가지 테마로 고정합니다. */
@@ -24,7 +24,7 @@
   --line: #c9ccc0;
   --f-display: "Gowun Dodum", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   --f-body: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  --f-hand: "Gaegu", "Gowun Dodum", "Malgun Gothic", sans-serif;
+  --f-hand: "Gowun Dodum", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
 }
@@ -425,6 +425,28 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
 /* 구석 인물 · 시연 장 작은 인물 */
 .corner { position: absolute; right: 52px; bottom: 112px; width: 130px; z-index: 6; }
 .demo .p.mini { width: 120px; height: 132px; }
+
+/* 보기 편하게: 손글씨체 대신 또렷한 글꼴, 내용은 가운데에 */
+.slide { justify-content: center; }
+.slide > h2, .slide > .eyebrow, .slide > .lead { flex: none; }
+.eyebrow { font-size: 34px; font-weight: 400; letter-spacing: 0; }
+.cover .kicker { font-size: 42px; }
+.say { font-weight: 400; font-size: 36px; line-height: 1.35; text-align: center; padding: 16px 22px 18px; }
+.actor b { font-weight: 400; font-size: 32px; }
+.mark i { font-weight: 400; font-size: 32px; }
+.vs-cell.old, .vs-cell.new { text-align: center; }
+.steptext { align-items: center; text-align: center; }
+.tile { align-items: center; text-align: center; }
+.tile .pic { place-items: center; }
+.flow3 figcaption { text-align: center; }
+.flow3 figcaption b { font-weight: 400; }
+.checks { width: auto; grid-template-columns: auto auto; column-gap: 90px; justify-content: center; }
+.checks li { white-space: nowrap; font-size: 40px; }
+.todo { width: auto; grid-template-columns: auto auto; justify-content: center; gap: 30px 90px; }
+.sales-list li { text-align: left; }
+.story .say { left: 960px; width: 380px; font-size: 33px; }
+.story .admin-scene .say { left: 0; width: 330px; }
+.steptext h3 { font-size: 48px; }
 </style>
 
 
@@ -470,8 +492,8 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
           <div class="oldgrid" id="oldgrid"></div>
         </div>
         <div class="say s1" data-step="2">글씨가 너무 작아서<br>잘 안 보여요…</div>
-        <div class="say s2" data-step="3">적을 게 왜 이렇게 많아…<br>원산지 코드가 뭐야?</div>
-        <div class="say s3" data-step="4">다 적어도 내 깻잎이 손님한테<br>어떻게 보일지 모르겠어요</div>
+        <div class="say s2" data-step="3">적을 게 왜 이리 많아…<br>원산지 코드가 뭐야?</div>
+        <div class="say s3" data-step="4">손님한테 어떻게<br>보일지 모르겠어요</div>
       </div>
     </section>
 
@@ -596,9 +618,9 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
           <b>박지은 씨</b>
         </div>
         <div class="phone sketch"><img src="img/perilla_detail.jpg" alt="병천 깻잎 상품 상세 화면: 5,500원 / 200g, 생산자 병천 깻잎농장"></div>
-        <div class="say s1" data-step="1">누가, 어디서 키운 거지?</div>
+        <div class="say s1" data-step="1">누가, 어디서<br>키운 거지?</div>
         <div class="say s2" data-step="2">이걸로 저녁에<br>뭘 해 먹지?</div>
-        <div class="say s3" data-step="3">물어볼 사람도 없고…<br>그냥 다른 데서 살까?</div>
+        <div class="say s3" data-step="3">물어볼 데도 없고…<br>다른 데서 살까?</div>
       </div>
     </section>
 
@@ -678,7 +700,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
           <span class="mark" style="left:45%; top:38%; width:56%; height:12%"></span>
         </div>
         <ul class="adminlist" data-step="1"><li>입점 승인 · 판매자 관리</li><li>주문 · 환불 · 문의 처리</li><li>매출 · 정산 한눈에</li></ul>
-        <div class="say s3" data-step="2">할 일이 맨 위에 모이니<br>빠뜨릴 걱정이 없어요</div>
+        <div class="say s3" data-step="2">할 일이 맨 위에<br>모여서 안심이에요</div>
       </div>
     </section>
 
@@ -725,8 +747,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
           <li><span class="box">✓</span>Vercel + Supabase로 무료 시작</li>
         </ul>
       </div>
-      <img class="char" src="img/pear2.webp" alt="" style="right:30px; bottom:-70px; width:190px">
-    </section>
+      </section>
 
     <!-- 15 세 사람 다시 -->
     <section class="slide" data-sec="마무리" data-title="세 사람의 오늘">
@@ -762,7 +783,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
         <li><span class="box">✓</span>탄소절감 정보 표시</li>
         <li><span class="box">✓</span>교환·환불·마케팅 정책 확정</li>
       </ul>
-      <img class="char" src="img/carrot.webp" alt="" style="right:150px; bottom:110px; width:170px">
+      <img class="char" src="img/carrot.webp" alt="" style="right:100px; bottom:100px; width:140px">
     </section>
 
     <!-- 18 감사 -->
@@ -900,7 +921,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
     if (mood === 'squint') extra = L('M168 96 q6 -7 12 0 t12 0', 3.5, '#8a8f84') + L('M170 114 q6 -7 12 0 t12 0', 3.5, '#8a8f84') + L('M8 104 q6 -7 12 0 t12 0', 3.5, '#8a8f84');
     if (mood === 'headache') extra = L('M138 30 c12 -16 30 -6 22 8 c-7 13 -27 4 -18 -7 c9 -11 25 -2 20 9', 3.5) + `<path d="M162 86 C155 100 157 108 164 108 C171 108 173 100 162 86 Z" fill="#8ec5e8" ${S.replace('5', '3')}/>`;
     if (mood === 'busy') extra = `<path d="M160 84 C153 98 155 106 162 106 C169 106 171 98 160 84 Z" fill="#8ec5e8" ${S.replace('5', '3')}/>` + L('M24 70 L40 78', 3.5) + L('M20 92 L38 94', 3.5) + L('M176 66 L162 76', 3.5);
-    if (mood === 'confused') extra = `<text x="160" y="62" font-family="Gaegu, sans-serif" font-weight="700" font-size="56" fill="#2f5d36">?</text>`;
+    if (mood === 'confused') extra = `<text x="160" y="62" font-family="Gowun Dodum, sans-serif" font-weight="700" font-size="56" fill="#2f5d36">?</text>`;
     return `<svg viewBox="0 0 200 232" role="img" aria-label="${{ grandma: '김영숙 할머니', jieun: '박지은 씨', staff: '윤주 담당자' }[kind]}">${back}${body}${face}${front}${glasses}${brows}${eyes}${mouth}${blush}${extra}</svg>`;
   }
   stage.querySelectorAll('.p[data-p]').forEach(el => { const [k, m] = el.dataset.p.split(':'); el.innerHTML = persona(k, m); });
