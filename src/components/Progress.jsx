@@ -1,3 +1,5 @@
+import './progress.css'
+
 // 글자('올리는 중…') 대신 보이는 진행 표시.
 //  - Spinner: 끝을 모르는 짧은 기다림 (버튼 안)
 //  - UploadProgress: 사진 칸 안 진행 막대. progress가 null이면 준비 중(사진 줄이는 중)이라 막대가 오가고, 0~1이면 그만큼 찹니다.
