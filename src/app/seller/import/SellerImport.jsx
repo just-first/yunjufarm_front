@@ -235,7 +235,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                 화면에서 상품마다 붙여 주세요.
               </span>
               <button type="button" className="mk-btn mk-btn--dark" onClick={() => fileInput.current?.click()} disabled={reading || running}>
-                {reading ? '읽는 중…' : '엑셀·CSV 파일 고르기'}
+                {reading ? <Spinner label="파일 읽는 중" /> : '엑셀·CSV 파일 고르기'}
               </button>
               <input ref={fileInput} type="file" accept=".xlsx,.csv" hidden onChange={readFile} />
               {fileName && !reading && <span className="mk-field__hint">고른 파일: {fileName}</span>}
