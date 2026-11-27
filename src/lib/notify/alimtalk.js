@@ -73,9 +73,16 @@ export const TEMPLATES = [
 
 const BY_KEY = new Map(TEMPLATES.map((t) => [t.key, t]))
 
+/** 연결에 꼭 필요한 값 (이름 → 어디서 받는지). 관리자 화면에 '채울 값'으로 보여 줍니다. */
+const BASE_KEYS = [
+  { env: 'SOLAPI_API_KEY', where: '솔라피 콘솔 → API Key' },
+  { env: 'SOLAPI_API_SECRET', where: '솔라피 콘솔 → API Key' },
+  { env: 'SOLAPI_SENDER', where: '솔라피에 등록한 발신번호 (숫자만)' },
+  { env: 'KAKAO_PFID', where: '솔라피 → 카카오 채널 연동 후 나오는 채널 ID (KA01PF…)' },
+]
+
 /** 키·발신번호·채널이 다 있는지 */
-export const alimtalkEnabled = () =>
-  Boolean(process.env.SOLAPI_API_KEY && process.env.SOLAPI_API_SECRET && process.env.SOLAPI_SENDER && process.env.KAKAO_PFID)
+export const alimtalkEnabled = () => BASE_KEYS.every((k) => Boolean(process.env[k.env]))
 
 const templateId = (key) => process.env[BY_KEY.get(key)?.env ?? ''] || null
 
@@ -83,6 +90,8 @@ const templateId = (key) => process.env[BY_KEY.get(key)?.env ?? ''] || null
 export function alimtalkStatus() {
   return {
     connected: alimtalkEnabled(),
+    // 비어 있는 값의 이름만 (값은 내보내지 않음)
+    missing: BASE_KEYS.filter((k) => !process.env[k.env]),
     templates: TEMPLATES.map(({ key, env, audience, label, text, sample }) => ({
       key,
       env,

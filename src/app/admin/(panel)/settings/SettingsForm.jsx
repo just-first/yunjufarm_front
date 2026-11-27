@@ -461,6 +461,15 @@ function AlimtalkSection({ section, status }) {
   const [open, setOpen] = useState(status.templates[0]?.key)
   const toggle = (key, on) => section.setDraft(on ? off.filter((k) => k !== key) : [...off, key])
   const shown = status.templates.find((t) => t.key === open)
+  const [copied, setCopied] = useState(null)
+  async function copy(t) {
+    try {
+      await navigator.clipboard.writeText(t.text)
+      setCopied(t.key)
+    } catch {
+      setCopied(null)
+    }
+  }
   return (
     <Section
       title="알림톡"
@@ -471,6 +480,21 @@ function AlimtalkSection({ section, status }) {
       }
       section={section}
     >
+      {!status.connected && status.missing?.length > 0 && (
+        <div className="settings-alimtalk__setup">
+          <p>
+            <strong>연결하려면 서버 환경변수(Railway Variables)에 아래 값을 넣고 다시 배포하세요.</strong> 그다음 템플릿별 ID를 넣으면
+            그 알림부터 나갑니다.
+          </p>
+          <ul>
+            {status.missing.map((k) => (
+              <li key={k.env}>
+                <code>{k.env}</code> {k.where}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="settings-alimtalk">
         <ul className="settings-alimtalk__list">
           {status.templates.map((t) => {
@@ -484,7 +508,7 @@ function AlimtalkSection({ section, status }) {
                   </span>
                 </label>
                 <span className={`settings-alimtalk__state${status.connected && t.ready ? ' is-ready' : ''}`}>
-                  {!status.connected ? '연결 전' : t.ready ? (on ? '발송 중' : '꺼짐') : `템플릿 ID 필요 (${t.env})`}
+                  {status.connected && t.ready ? (on ? '발송 중' : '꺼짐') : t.ready ? '템플릿 ID 있음' : `템플릿 ID 필요 (${t.env})`}
                 </span>
                 <button type="button" className="admin-btn" onClick={() => setOpen(t.key)} aria-pressed={open === t.key}>
                   미리보기
@@ -497,6 +521,15 @@ function AlimtalkSection({ section, status }) {
           <figure className="settings-alimtalk__preview" aria-label={`${shown.label} 미리보기`}>
             <figcaption>{shown.label} · 예시</figcaption>
             <p>{shown.preview}</p>
+            <div className="settings-alimtalk__register">
+              <span>
+                카카오 검수에 등록할 문구 → 통과 후 나온 ID를 <code>{shown.env}</code>에
+              </span>
+              <button type="button" className="admin-btn" onClick={() => copy(shown)}>
+                {copied === shown.key ? '복사했어요' : '문구 복사'}
+              </button>
+            </div>
+            <pre>{shown.text}</pre>
           </figure>
         )}
       </div>
