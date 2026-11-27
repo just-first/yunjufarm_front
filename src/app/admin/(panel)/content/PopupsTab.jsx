@@ -7,6 +7,7 @@ import { send, uploadBannerImage } from './api.js'
 import Arrows from './Arrows.jsx'
 import EditorFooter, { DrawerError } from './EditorFooter.jsx'
 import { byOrder, move } from './reorder.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 관리자 → 콘텐츠 관리 → 팝업. 메인 화면에 뜨는 팝업을 만들고 고칩니다. (src/components/HomePopup.jsx)
 // 제목은 꼭 넣고, 사진·본문은 둘 중 하나 이상. 링크는 고르는 대로입니다. 사진은 배너와 같은 저장소에 올립니다.
@@ -25,10 +26,10 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
   // 고른 사진을 줄여 올리고, 받은 주소를 이미지 칸에 넣습니다. (저장 버튼을 눌러야 팝업에 반영)
   const upload = async (file) => {
     if (!file) return
-    setUploading(true)
+    setUploading({ progress: null })
     setUploadError('')
     try {
-      const url = await uploadBannerImage(await shrinkImage(file, POPUP_MAX_SIDE))
+      const url = await uploadBannerImage(await shrinkImage(file, POPUP_MAX_SIDE), (progress) => setUploading({ progress }))
       setEditing((e) => (e ? { ...e, image: url } : e))
     } catch (err) {
       setUploadError(err.message)
@@ -102,8 +103,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
         </button>
       </div>
       <p className="content-note">
-        노출이 켜진 팝업이 노출 기간 동안 메인 화면에 들어오면 이 순서대로 하나씩 뜹니다. 손님이 &lsquo;오늘 하루 보지 않기&rsquo;를
-        누르면 그 브라우저에서는 그날 다시 뜨지 않습니다. (켜짐 {activeIds.length}개)
+        이 순서대로 뜸 · 켜짐 {activeIds.length}개
       </p>
 
       {dbError ? (
@@ -159,7 +159,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
               onDelete={original && !busy && remove}
               onSave={save}
               canSave={valid && changed && !busy && !uploading}
-              saveLabel={busy ? '저장 중…' : '저장'}
+              saveLabel={busy ? <Spinner size={16} label="저장 중" /> : '저장'}
             />
           )
         }
@@ -182,18 +182,25 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
                 onChange={(e) => setEditing({ ...editing, body: e.target.value })}
                 placeholder="예) 설 연휴 배송 안내: 2월 14일 주문분까지 연휴 전 발송합니다."
               />
-              <small>사진과 본문 중 하나 이상 넣어 주세요. 줄바꿈은 그대로 보입니다.</small>
+              <small>사진·본문 중 하나 이상</small>
             </label>
 
             <div className="admin-field">
               <span>사진</span>
               <span className="content-inline">
                 <label className={`admin-btn content-upload ${uploading ? 'is-busy' : ''}`}>
-                  {uploading ? '올리는 중…' : '내 컴퓨터에서 사진 고르기'}
+                  {uploading ? (
+                    <span className="ui-inline-progress">
+                      <Spinner size={16} label="사진 올리는 중" />
+                      {uploading.progress == null ? '' : `${Math.round(uploading.progress * 100)}%`}
+                    </span>
+                  ) : (
+                    '내 컴퓨터에서 사진 고르기'
+                  )}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    disabled={uploading}
+                    disabled={Boolean(uploading)}
                     onChange={(e) => {
                       upload(e.target.files?.[0])
                       e.target.value = ''
@@ -213,7 +220,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
                 placeholder="/images/harvest.jpg 또는 https://… (비워 두면 글만 있는 팝업)"
                 aria-label="사진 주소"
               />
-              <small>팝업 폭은 약 400px입니다. 세로가 너무 긴 사진은 아래가 잘릴 수 있어요.</small>
+              <small>폭 약 400px · 너무 긴 사진은 아래가 잘림</small>
               {uploadError && (
                 <small className="content-upload__error" role="alert">
                   {uploadError}
@@ -240,7 +247,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
                 placeholder="자세히 보기"
                 disabled={!editing.link.trim()}
               />
-              <small>비워 두면 &lsquo;자세히 보기&rsquo;로 나옵니다.</small>
+              <small>비우면 &lsquo;자세히 보기&rsquo;</small>
             </label>
 
             <div className="admin-field">
@@ -264,7 +271,7 @@ export default function PopupsTab({ popups, setPopups, dbError, act, busy, error
                   aria-label="노출 종료일"
                 />
               </span>
-              <small>비워 두면 노출이 켜져 있는 동안 계속 뜹니다. 날짜는 한국 시간 기준입니다.</small>
+              <small>비우면 기간 제한 없음 · 한국 시간</small>
             </div>
             <DrawerError message={error} />
           </>
@@ -281,7 +288,7 @@ function PopupPreview({ popup }) {
     <div className="admin-field">
       <span>미리보기</span>
       {empty ? (
-        <p className="content-popup__empty">제목·본문·사진을 넣으면 손님에게 보일 모양이 여기에 나옵니다.</p>
+        <p className="content-popup__empty">미리보기</p>
       ) : (
         <div className="popup content-popup__preview" aria-hidden="true">
           {popup.image && <img className="popup__image" src={popup.image} alt="" />}

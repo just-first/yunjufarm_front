@@ -2,6 +2,8 @@ import { connection } from 'next/server'
 import PageHero from '@/components/PageHero.jsx'
 import { listStoreProducts } from '@/lib/catalog/storefront.js'
 import ProductFilter from './ProductFilter.jsx'
+import '../market.css' // 상품 카드(MarketCard) 모양
+import '../home.css' // 홈과 같은 카드 모양(.hm-cards)
 
 export const metadata = {
   title: '상품',

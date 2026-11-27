@@ -29,11 +29,14 @@ export default function useDraftPhotos({ demo, farmerId }) {
 
   const addFiles = async (files) => {
     if (adding) return
-    setAdding(true)
+    const list = Array.from(files)
+    // { done, total }: 몇 장 중 몇 장을 읽었는지 (화면에 진행 막대로)
+    setAdding({ done: 0, total: list.length })
     const added = []
     const warnings = []
     const signatures = new Set(items.map((p) => p.signature))
-    for (const file of Array.from(files)) {
+    for (const [i, file] of list.entries()) {
+      setAdding({ done: i, total: list.length })
       if (items.length + added.length >= DRAFT_PHOTO_MAX) {
         warnings.push(`사진은 ${DRAFT_PHOTO_MAX}장까지예요. 넘는 사진은 넣지 않았어요.`)
         break
@@ -66,7 +69,7 @@ export default function useDraftPhotos({ demo, farmerId }) {
 
   const remove = (id) => setItems((prev) => prev.filter((p) => p.id !== id))
 
-  /** AI가 고른 사진 { selected: [{id, title, text}], excluded: [id] }. selected는 대표부터. 실패하면 Error */
+  /** AI가 고른 사진 { selected: [{id, slot, title, text}], excluded: [id] }. selected는 대표부터. slot은 사진 종류. 실패하면 Error */
   const layout = async (context) => {
     let result
     if (demo) {
@@ -85,7 +88,7 @@ export default function useDraftPhotos({ demo, farmerId }) {
     const seen = new Set()
     const selected = result.selected.filter((s) => known.has(s.id) && !seen.has(s.id) && seen.add(s.id))
     return {
-      selected: selected.map((s) => ({ id: s.id, title: s.title ?? '', text: s.text ?? '' })),
+      selected: selected.map((s) => ({ id: s.id, slot: s.slot ?? '', title: s.title ?? '', text: s.text ?? '' })),
       excluded: items.filter((p) => !seen.has(p.id)).map((p) => p.id),
     }
   }

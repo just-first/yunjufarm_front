@@ -16,6 +16,7 @@ import {
   Toolbar,
 } from '../_ui/ui.jsx'
 import { INQUIRIES_CHANGED } from '../AdminNav.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 const TABS = [
   ['site', '사이트 문의'],
@@ -290,7 +291,7 @@ function InquiryActions({ inquiry, answer, saving, onAnswer }) {
       title={needAnswer ? '답변 내용을 입력하세요.' : undefined}
       onClick={() => onAnswer(inquiry)}
     >
-      {saving ? '저장 중…' : inquiry.scope === 'seller' ? '관리자가 대신 답변' : '답변 등록'}
+      {saving ? <Spinner size={16} label="저장 중" /> : inquiry.scope === 'seller' ? '관리자가 대신 답변' : '답변 등록'}
     </button>
   )
 }

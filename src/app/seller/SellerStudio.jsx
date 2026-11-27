@@ -12,6 +12,8 @@ import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { shrinkDetailImage, shrinkImage } from './image.js'
 import OptionsEditor from './OptionsEditor.jsx'
 import ProductPreview from './ProductPreview.jsx'
+import SeasonPicker from './SeasonPicker.jsx'
+import SellerScoreCard from './SellerScoreCard.jsx'
 import { previewPage } from './productPreview.js'
 import { EMPTY_COPY, formFrom, toEditable, toSaved } from './editForm.js'
 import {
@@ -31,6 +33,7 @@ import {
   CATEGORIES,
   DETAIL_IMAGE_SLOT,
   PHOTO_SLOTS,
+  TAX_TYPES,
   baseOfUnit,
   detailFields,
   emptyOption,
@@ -41,8 +44,11 @@ import {
   optionsValid,
   parseLabel,
   tagsFor,
+  taxHint,
   unitBases,
 } from './productForm.js'
+import { LoadingOverlay, Spinner, UploadProgress } from '@/components/Progress.jsx'
+import { uploadImage } from './uploadImage.js'
 
 // 상품 관리 목록의 상태 표시와 위쪽 탭. (상품 status 값은 DB 그대로: active·soldout·draft·hidden)
 const STATUS = {
@@ -114,7 +120,7 @@ function ChoiceInput({ id, label, required, choices, value, onChange, placeholde
 }
 
 // initialEdit: 예전 고치기 화면을 바로 열 상품 id (/seller?edit=id — 단계별 고치기 화면에 아직 없는 기능용)
-export default function SellerStudio({ farmer, profile, initialItems, initialEdit = null }) {
+export default function SellerStudio({ farmer, profile, initialItems, initialEdit = null, score = null }) {
   const [form, setForm] = useState(emptyValues)
   const [legal, setLegal] = useState({})
   const [details, setDetails] = useState({})
@@ -224,16 +230,15 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
     const slot = photoSlot.current
     if (!file || !slot) return
     setPhotoError(null)
-    setUploading((u) => ({ ...u, [slot]: true }))
+    setUploading((u) => ({ ...u, [slot]: { progress: null } }))
     try {
       const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
-      const body = new FormData()
-      body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmer.id))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setPhotos((p) => ({ ...p, [slot]: data.url }))
+      const url = await uploadImage({
+        blob,
+        farmerId: farmer.id,
+        onProgress: (progress) => setUploading((u) => ({ ...u, [slot]: { progress } })),
+      })
+      setPhotos((p) => ({ ...p, [slot]: url }))
     } catch (err) {
       setPhotoError({ slot, message: err.message || '사진을 올리지 못했어요. 다시 눌러 주세요.' })
     } finally {
@@ -589,18 +594,20 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
   return (
     <div className="mk mk-studio">
       <SellerBar farmer={farmer} />
+      <LoadingOverlay open={saving} label={editing ? '고친 내용을 저장하고 있어요' : '상품을 저장하고 있어요'} />
 
       <div className="mk-wrap mk-studio__layout">
         <div className="mk-studio__main">
           <header className="mk-studio__head">
             <div>
               <h1>상품 관리</h1>
-              <p className="mk-form__hint">다 팔리면 ‘품절로 바꾸기’만 누르세요. 내용을 바꾸려면 ‘고치기’를 누르세요.</p>
             </div>
             <Link href="/seller/register" className="mk-btn mk-btn--green">
               + 상품 등록
             </Link>
           </header>
+
+          <SellerScoreCard score={score} />
 
           {done && (
             <div className="mk-done" role="status">
@@ -635,8 +642,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               <div>
                 <h2 className="mk-form__title">상품 고치기</h2>
                 <p className="mk-form__hint">
-                  <span className="mk-req">*</span> 표시만 채우면 바로 판매할 수 있어요. 여기 적은 내용만 상품 페이지에 나가요.
-                  다 못 채우셨으면 ‘작성 중으로 저장’을 눌러 두고 나중에 이어서 하세요.
+                  <span className="mk-req">*</span> 필수 · 나머지는 나중에 채워도 됨
                 </p>
                 <button type="button" className="mk-link-btn" onClick={reset}>
                   고치기 그만두기
@@ -664,6 +670,20 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               </div>
 
               <div className="mk-field">
+                <span className="mk-field__label" id="sell-tax">
+                  부가세 구분
+                </span>
+                <div className="mk-choices" role="group" aria-labelledby="sell-tax">
+                  {TAX_TYPES.map((t) => (
+                    <button key={t.value || 'unknown'} type="button" className="mk-choice" aria-pressed={form.tax_type === t.value} onClick={() => setForm({ ...form, tax_type: t.value })}>
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="mk-field__hint">{taxHint(form.category)}</span>
+              </div>
+
+              <div className="mk-field">
                 <span className="mk-field__label">
                   상품 사진 <span className="mk-req">*</span>
                 </span>
@@ -679,12 +699,18 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           </button>
                         </>
                       ) : (
-                        <button type="button" className="mk-photo-add" onClick={() => pickPhoto(p.slot)} disabled={uploading[p.slot]}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-                            <circle cx="12" cy="13" r="3.5" />
-                          </svg>
-                          {uploading[p.slot] ? '올리는 중…' : '사진 넣기'}
+                        <button type="button" className="mk-photo-add" onClick={() => pickPhoto(p.slot)} disabled={Boolean(uploading[p.slot])}>
+                          {uploading[p.slot] ? (
+                            <UploadProgress progress={uploading[p.slot].progress} />
+                          ) : (
+                            <>
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                                <circle cx="12" cy="13" r="3.5" />
+                              </svg>
+                              사진 넣기
+                            </>
+                          )}
                         </button>
                       )}
                       <span className="mk-photo__label">{p.label}</span>
@@ -692,7 +718,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   ))}
                 </div>
                 {photoError && photoError.slot !== DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
-                <span className="mk-field__hint">1장은 꼭 넣어 주세요. 어느 칸이든 괜찮고, 넣은 사진만 상품 페이지에 보여요.</span>
+                <span className="mk-field__hint">1장 이상 필수</span>
               </div>
 
               <div className="mk-field">
@@ -711,20 +737,26 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                         type="button"
                         className="mk-photo-add"
                         onClick={() => pickPhoto(DETAIL_IMAGE_SLOT)}
-                        disabled={uploading[DETAIL_IMAGE_SLOT]}
+                        disabled={Boolean(uploading[DETAIL_IMAGE_SLOT])}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <rect x="6" y="3" width="12" height="18" rx="2" />
-                          <path d="M9 8h6M9 12h6M9 16h4" />
-                        </svg>
-                        {uploading[DETAIL_IMAGE_SLOT] ? '올리는 중…' : '이미지 넣기'}
+                        {uploading[DETAIL_IMAGE_SLOT] ? (
+                          <UploadProgress progress={uploading[DETAIL_IMAGE_SLOT].progress} />
+                        ) : (
+                          <>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="6" y="3" width="12" height="18" rx="2" />
+                              <path d="M9 8h6M9 12h6M9 16h4" />
+                            </svg>
+                            이미지 넣기
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
                 </div>
                 {photoError?.slot === DETAIL_IMAGE_SLOT && <span className="mk-field__error">{photoError.message}</span>}
                 <span className="mk-field__hint">
-                  세로로 긴 상품 설명 이미지가 있으면 넣어 주세요. 상품 설명 맨 위에 그대로 보여요. 없으면 비워 두세요.
+                  선택 · 상품 설명 맨 위에 표시
                 </span>
               </div>
 
@@ -780,7 +812,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   onChange={set('seller_note')}
                   placeholder="예) 올해는 비가 적어 당도가 높음. 봉지 씌워 키워 껍질이 깨끗함. 받으시면 바로 냉장고에 넣어 주세요"
                 />
-                <span className="mk-field__hint">편하게 적어 주세요. AI가 이 메모로 손님에게 보일 소개를 써요.</span>
+                <span className="mk-field__hint">AI가 이 메모로 소개 작성</span>
               </div>
 
               {/* 가공식품만 포장에 표시사항 표가 있습니다. 농산물에는 없어서 띄우지 않습니다. */}
@@ -867,7 +899,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                 <div className="mk-ai__head">
                   <div>
                     <strong id="ai-copy-title">손님에게 보일 소개</strong>
-                    <p>위 내용을 다 적고 ‘AI로 채우기’를 누르면 소개 문구·태그·제철과 요리 레시피를 채워 드려요. 읽어 보고 고쳐 주세요.</p>
+                    <p>소개 문구·태그·제철·레시피 자동 작성</p>
                   </div>
                   <button
                     type="button"
@@ -895,7 +927,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   </p>
                 )}
                 {copyStale && !copyLoading && (
-                  <p className="mk-field__hint">위 내용을 바꾸셨어요. 소개에도 반영하려면 ‘AI로 다시 쓰기’를 누르거나 직접 고쳐 주세요.</p>
+                  <p className="mk-field__hint">내용이 바뀜 · ‘AI로 다시 쓰기’로 반영</p>
                 )}
                 {copyMeta?.warnings?.length > 0 && (
                   <ul className="mk-ai__warn">
@@ -948,14 +980,14 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           </button>
                         ))}
                       </div>
-                      <span className="mk-field__hint">상품 페이지에 보이고, 상추봇이 상품을 추천할 때 써요.</span>
+                      <span className="mk-field__hint">상품 페이지·상추봇 추천에 사용</span>
                     </div>
                     {form.category !== 'base' && (
                       <>
                         <div className="mk-field">
                           <label htmlFor="copy-season">제철</label>
-                          <input id="copy-season" maxLength={20} value={copy.season} onChange={setCopyValue('season')} placeholder="예) 9월 ~ 11월" />
-                          <span className="mk-field__hint">상추봇이 ‘제철 상품’을 고를 때 써요.</span>
+                          <SeasonPicker id="copy-season" value={copy.season} onChange={(season) => editCopy({ season })} />
+                          <span className="mk-field__hint">비워 두면 AI가 채움</span>
                         </div>
                         <div className="mk-field">
                           <label htmlFor="copy-produce">{SHOW_MARKET_PRICE ? '시세 비교할 농산물' : '농산물 종류'}</label>
@@ -994,7 +1026,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   <div className="mk-ai__head">
                     <div>
                       <strong id="ai-recipe-title">요리 레시피 (선택 · {MAX_RECIPES}개까지)</strong>
-                      <p>‘이렇게 드세요’의 요리마다 레시피가 들어가요. 손님이 상품 페이지에서 요리를 누르면 보여요. 안 넣어도 판매할 수 있어요.</p>
+                      <p>선택 · 요리를 누르면 손님에게 표시</p>
                     </div>
                   </div>
 
@@ -1036,7 +1068,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                       {!dishes.includes(r.title) && (
                         <p className="mk-field__error">‘이렇게 드세요’에 없는 요리라 저장하지 않아요.</p>
                       )}
-                      {r.from && !r.edited && <p className="mk-field__hint">이미 저장된 레시피를 불러왔어요. 고치지 않으면 그대로 써요.</p>}
+                      {r.from && !r.edited && <p className="mk-field__hint">저장된 레시피</p>}
                       {r.own && (
                         <div className="mk-field">
                           <label htmlFor={`recipe-${i}-title`}>요리 이름</label>
@@ -1105,7 +1137,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                           onChange={(e) => editRecipe(r.uid, { ingredients: e.target.value })}
                           placeholder={'예) 배 1개\n생강 약간'}
                         />
-                        <span className="mk-field__hint">한 줄에 하나씩 ‘재료 분량’으로 적어 주세요. 예) 배 1개</span>
+                        <span className="mk-field__hint">한 줄에 하나 · 예) 배 1개</span>
                       </div>
                       <div className="mk-field">
                         <label htmlFor={`recipe-${i}-steps`}>만드는 법</label>
@@ -1274,7 +1306,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
                   작성 중으로 저장
                 </button>
                 <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={!canPublish || saving || recipeLoading === 'write'}>
-                  {saving ? '저장하는 중…' : editing ? '고친 내용으로 판매하기' : '판매 시작하기'}
+                  {saving ? <Spinner label="저장 중" /> : editing ? '고친 내용으로 판매하기' : '판매 시작하기'}
                 </button>
               </div>
             </form>
@@ -1291,7 +1323,7 @@ export default function SellerStudio({ farmer, profile, initialItems, initialEdi
               >
                 상품 페이지 미리보기
               </button>
-              {!canAskAI && <span className="mk-field__hint">상품 이름과 판매 단위·가격을 적으면 볼 수 있어요.</span>}
+              {!canAskAI && <span className="mk-field__hint">이름·판매 단위·가격 입력 후 표시</span>}
             </aside>
           </div>
           )}

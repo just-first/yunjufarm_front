@@ -4,6 +4,7 @@ import { findSellerProduct } from '@/lib/catalog/sellerProducts.js'
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH, SITE_CATEGORIES } from './inquiryOptions.js'
 import { maskName, profileNames, sellerNames } from './names.js'
 import { cleanInquiryImages, signInquiryImages } from '@/lib/storage/userImages.js'
+import { notifyNewInquiryLater } from '@/lib/seller/alerts.js'
 
 // 문의(inquiries)와 답변(inquiry_messages).
 // - 상품 문의(scope 'seller'): 상품 상세 Q&A. 그 상품의 판매자가 답합니다. 비밀글은 쓴 사람만 봅니다.
@@ -109,6 +110,7 @@ export async function createProductInquiry(userId, { productId, body, secret }) 
       .select('id')
       .single(),
   )
+  notifyNewInquiryLater(row.id) // 판매자에게 새 문의 알림 (실패해도 문의 저장에는 영향 없음)
   return { id: row.id }
 }
 

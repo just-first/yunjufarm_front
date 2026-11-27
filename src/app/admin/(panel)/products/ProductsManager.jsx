@@ -27,7 +27,22 @@ const PRODUCT_TABS = [
   ['soldout', '품절'],
   ['hidden', '숨김'],
   ['draft', '작성 중'],
+  ['no_tax', '부가세 미지정'],
 ]
+
+// 부가세 구분(products.tax_type). '' 미지정 · undefined는 DB에 칸이 아직 없음(0033 적용 전)
+const TAX = {
+  tax_free: ['면세', 'green'],
+  taxable: ['과세', 'blue'],
+  '': ['미지정', 'red'],
+}
+const TAX_CHOICES = [
+  ['tax_free', '면세'],
+  ['taxable', '과세'],
+  ['', '미지정'],
+]
+const noTax = (p) => p.taxType === ''
+const countProducts = (list, value) => (value === 'no_tax' ? list.filter(noTax).length : countBy(list, 'status', value))
 
 const REPORT_TABS = [
   ['all', '전체'],
@@ -73,6 +88,7 @@ const productPatch = (item) => ({
   stock: item.stock,
   ...(item.price !== undefined && { price: item.price }),
   hiddenReason: item.hidden_reason ?? undefined,
+  ...(item.tax_type !== undefined && { taxType: item.tax_type ?? '' }),
 })
 
 export default function ProductsManager({ initialProducts, initialReports, initialView, dbError }) {
@@ -157,8 +173,9 @@ function ProductList({ products, onUpdate, onFlash }) {
 
   const open = products.find((p) => p.id === openId)
   const visible = products
-    .filter((p) => status === 'all' || p.status === status)
+    .filter((p) => status === 'all' || (status === 'no_tax' ? noTax(p) : p.status === status))
     .filter((p) => matches(p, query, ['name', 'sellerName', 'category']))
+  const taxReady = products.some((p) => p.taxType !== undefined)
 
   const openProduct = (p) => {
     setOpenId(p.id)
@@ -197,7 +214,11 @@ function ProductList({ products, onUpdate, onFlash }) {
           label="상품 상태"
           value={status}
           onChange={setStatus}
-          tabs={PRODUCT_TABS.map(([value, label]) => ({ value, label, count: countBy(products, 'status', value) }))}
+          tabs={PRODUCT_TABS.filter(([value]) => value !== 'no_tax' || taxReady).map(([value, label]) => ({
+            value,
+            label,
+            count: countProducts(products, value),
+          }))}
         />
         <SearchInput value={query} onChange={setQuery} placeholder="상품명·판매자·카테고리 검색" />
       </Toolbar>
@@ -206,15 +227,16 @@ function ProductList({ products, onUpdate, onFlash }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>상품</th>
-                <th>카테고리</th>
+                <th className="admin-table__center">카테고리</th>
+                {taxReady && <th className="admin-table__center">부가세</th>}
                 <th className="admin-table__num">가격</th>
                 <th className="admin-table__num">재고</th>
                 <th className="admin-table__num">30일 판매</th>
-                <th>상태</th>
+                <th className="admin-table__center">상태</th>
               </tr>
             </thead>
             <tbody>
@@ -224,14 +246,15 @@ function ProductList({ products, onUpdate, onFlash }) {
                     <strong>{p.name}</strong>
                     <span className="admin-table__sub">{p.sellerName}</span>
                   </td>
-                  <td>{p.category}</td>
+                  <td className="admin-table__center">{p.category}</td>
+                  {taxReady && <td className="admin-table__center">{p.taxType !== undefined && <Badge tone={TAX[p.taxType][1]}>{TAX[p.taxType][0]}</Badge>}</td>}
                   <td className="admin-table__num">
                     {won(p.price)}
                     <span className="admin-table__sub">{p.unit}</span>
                   </td>
                   <td className="admin-table__num">{num(p.stock)}</td>
                   <td className="admin-table__num">{num(p.sold30d)}</td>
-                  <td>
+                  <td className="admin-table__center">
                     <StatusBadge kind="product" value={p.status} />
                   </td>
                 </tr>
@@ -279,6 +302,7 @@ function ProductList({ products, onUpdate, onFlash }) {
                 ['판매자', open.sellerName],
                 ['농가', open.farmerName],
                 ['카테고리', open.category],
+                ['부가세', open.taxType !== undefined && TAX[open.taxType][0]],
                 ['가격', `${won(open.price)} / ${open.unit}`],
                 ['재고', num(open.stock)],
                 ['30일 판매', `${num(open.sold30d)}개`],
@@ -294,7 +318,29 @@ function ProductList({ products, onUpdate, onFlash }) {
               ].filter(([, v]) => v != null && v !== false)}
             />
             {open.status === 'hidden' && !open.hiddenReason && (
-              <p className="admin-panel__note">생산자가 직접 숨긴 상품입니다. 숨김을 풀면 다시 판매됩니다.</p>
+              <p className="admin-panel__note">생산자가 숨긴 상품 · 풀면 다시 판매</p>
+            )}
+
+            {open.taxType !== undefined && (
+              <>
+                <h3>부가세 구분</h3>
+                <div className="admin-inline-form">
+                  {TAX_CHOICES.map(([value, label]) => (
+                    <button
+                      key={value || 'none'}
+                      type="button"
+                      className={`admin-btn ${open.taxType === value ? 'admin-btn--primary' : ''}`}
+                      disabled={saving || open.taxType === value}
+                      onClick={() => run({ action: 'tax', taxType: value }, () => `${open.name} 부가세 구분을 ‘${label}’(으)로 바꿨습니다.`)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="admin-panel__note">
+                  거둔 그대로이거나 간단히 손질한 농산물은 보통 면세, 가공식품은 보통 과세입니다. 이미 받은 주문의 구분은 바뀌지 않습니다.
+                </p>
+              </>
             )}
 
             <h3>강제 수정</h3>
@@ -337,7 +383,7 @@ function ProductList({ products, onUpdate, onFlash }) {
                 저장
               </button>
             </div>
-            <p className="admin-panel__note">가격은 대표 판매 단위에, 재고는 판매 중인 모든 단위에 들어갑니다. 재고를 0으로 두면 품절이 됩니다.</p>
+            <p className="admin-panel__note">가격: 대표 단위 · 재고: 모든 단위 · 0이면 품절</p>
 
             {open.status !== 'hidden' && (
               <label className="admin-field">
@@ -414,14 +460,14 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>대상</th>
                 <th>사유</th>
                 <th>신고자</th>
-                <th>신고일</th>
-                <th>상태</th>
+                <th className="admin-table__center">신고일</th>
+                <th className="admin-table__center">상태</th>
               </tr>
             </thead>
             <tbody>
@@ -433,8 +479,8 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
                   </td>
                   <td>{r.reason}</td>
                   <td>{r.reporter}</td>
-                  <td>{r.createdAt}</td>
-                  <td>
+                  <td className="admin-table__center">{r.createdAt}</td>
+                  <td className="admin-table__center">
                     <StatusBadge kind="report" value={r.status} />
                   </td>
                 </tr>
@@ -512,7 +558,7 @@ function ReportList({ reports, products, onResolve, onUpdateProduct }) {
               </>
             )}
             {open.target === 'review' && open.status === 'pending' && (
-              <p className="admin-panel__note">구매 후기는 지우지 않고 숨깁니다. 손님 화면에서만 빠지고 기록은 남습니다.</p>
+              <p className="admin-panel__note">숨김 처리 · 기록은 남음</p>
             )}
             {error && (
               <p className="admin-panel__note" role="alert">
@@ -555,15 +601,15 @@ function PriceCrawlList({ products }) {
         <Empty />
       ) : (
         <div className="admin-table-wrap">
-          <table className="admin-table">
+          <table className="admin-table admin-table--aligned">
             <thead>
               <tr>
                 <th>상품</th>
-                <th>시세</th>
+                <th className="admin-table__center">시세</th>
                 <th className="admin-table__num">판매가</th>
                 <th className="admin-table__num">KAMIS 소매가</th>
                 <th className="admin-table__num">차이(kg당)</th>
-                <th>조사일</th>
+                <th className="admin-table__center">조사일</th>
                 <th>비고</th>
               </tr>
             </thead>
@@ -579,7 +625,7 @@ function PriceCrawlList({ products }) {
                         {p.sellerName} · {p.unit}
                       </span>
                     </td>
-                    <td>
+                    <td className="admin-table__center">
                       <Badge tone={tone}>{label}</Badge>
                     </td>
                     <td className="admin-table__num">{won(p.price)}</td>
@@ -596,7 +642,7 @@ function PriceCrawlList({ products }) {
                     <td className="admin-table__num">
                       {c.diffPct == null ? '-' : `${c.diffPct > 0 ? '+' : ''}${c.diffPct}%`}
                     </td>
-                    <td>{c.checkedAt ?? '-'}</td>
+                    <td className="admin-table__center">{c.checkedAt ?? '-'}</td>
                     <td className="admin-table__wrap-cell">{c.error ? <Badge tone="orange">{c.error}</Badge> : '-'}</td>
                   </tr>
                 )

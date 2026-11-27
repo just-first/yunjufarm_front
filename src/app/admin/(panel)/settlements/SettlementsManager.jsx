@@ -14,6 +14,9 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+import { payoutActive } from '@/lib/payments/payoutLabels.js'
+import { PayoutBadge, TossPayoutBar, TossPayoutDetail } from './TossPayout.jsx'
+import SettlementDownloads from './SettlementDownloads.jsx'
 
 const TABS = [
   ['scheduled', '지급 예정'],
@@ -37,7 +40,7 @@ async function call(method, body) {
 /** 어제(KST) 'YYYY-MM-DD' */
 const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
-export default function SettlementsManager({ initialSettlements, initialStatus, dbError }) {
+export default function SettlementsManager({ initialSettlements, initialStatus, dbError, payoutEnabled = false }) {
   const [settlements, setSettlements] = useState(initialSettlements)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'scheduled')
   const [query, setQuery] = useState('')
@@ -94,6 +97,10 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
       setSaving(false)
     }
   }
+
+  // 토스 지급대행 응답(송금 칸만 담긴 정산)을 화면 목록에 덮어씁니다.
+  const mergeItems = (items) => setSettlements((list) => list.map((s) => ({ ...s, ...items.find((it) => it.id === s.id) })))
+  const payoutProps = { saving, setSaving, onItems: mergeItems, onFlash: setFlash, onError: setError }
 
   const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((v) => v !== id) : [...list, id]))
 
@@ -189,6 +196,9 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
             </button>
           </Toolbar>
         )}
+        {payoutEnabled && selectable.length > 0 && (
+          <TossPayoutBar picked={settlements.filter((s) => picked.includes(s.id))} {...payoutProps} />
+        )}
 
         {visible.length === 0 ? (
           <Empty />
@@ -249,6 +259,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
                     </td>
                     <td>
                       <StatusBadge kind="settlement" value={s.status} />
+                      <PayoutBadge settlement={s} />
                     </td>
                   </tr>
                 ))}
@@ -258,9 +269,13 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
         )}
 
         <p className="admin-panel__note">
-          지급은 판매자 계좌로 직접 송금한 뒤 여기서 완료 처리합니다. 지급대행(자동 송금) 연동은 2차 오픈 예정입니다.
+          {payoutEnabled
+            ? '토스로 송금 요청하면 송금이 끝날 때 자동으로 지급 완료로 바뀝니다. 직접 송금했다면 지급 완료 처리를 누르세요.'
+            : '지급은 판매자 계좌로 직접 송금한 뒤 여기서 완료 처리합니다. 지급대행(자동 송금) 연동은 2차 오픈 예정입니다.'}
         </p>
       </section>
+
+      <SettlementDownloads />
 
       <Drawer
         open={Boolean(open)}
@@ -297,7 +312,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
                 ['지급액', <strong key="p">{won(open.payout)}</strong>],
               ]}
             />
-            {open.status === 'scheduled' && (
+            <TossPayoutDetail settlement={open} {...payoutProps} />
+            {open.status === 'scheduled' && !payoutActive(open) && (
               <label className="admin-field">
                 <span>보류 사유</span>
                 <textarea
@@ -321,6 +337,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
 }
 
 function SettlementActions({ settlement: s, reason, saving, onUpdate }) {
+  // 토스 송금이 진행 중이면 보류·직접 지급 완료를 막습니다. (끝나면 웹훅이 지급 완료로 바꿉니다)
+  if (payoutActive(s)) return null
   if (s.status === 'scheduled') {
     const needReason = !reason.trim()
     return (

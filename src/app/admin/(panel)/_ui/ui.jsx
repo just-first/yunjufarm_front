@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { STATUS } from './format.js'
 
+// desc(화면 설명 문장)는 화면에 그리지 않습니다. 메뉴 이름과 화면 구성만으로 알 수 있게 하고(멘토링 피드백),
+// 마우스를 제목에 올리면 보이도록 title로만 남깁니다.
 export function PageHead({ title, desc, back, actions }) {
   return (
     <header className="admin-head admin-head--row">
@@ -14,8 +16,7 @@ export function PageHead({ title, desc, back, actions }) {
             ← {back.label}
           </Link>
         )}
-        <h1>{title}</h1>
-        {desc && <p>{desc}</p>}
+        <h1 title={desc || undefined}>{title}</h1>
       </div>
       {actions && <div className="admin-head__actions">{actions}</div>}
     </header>

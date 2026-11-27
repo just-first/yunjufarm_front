@@ -2,8 +2,11 @@
 
 import { useRef, useState } from 'react'
 import SellerBar from '../SellerBar.jsx'
+import NotifySetting from './NotifySetting.jsx'
 import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
 import { shrinkImage } from '../image.js'
+import { Spinner, UploadProgress } from '@/components/Progress.jsx'
+import { uploadImage } from '../uploadImage.js'
 
 // 상품마다 바뀌지 않는 정보를 한 번만 적는 화면입니다.
 // 여기 적어두면 상품을 올릴 때마다 같은 내용을 다시 쓰지 않아도 됩니다.
@@ -65,16 +68,16 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    setUploading(true)
+    setUploading({ progress: null })
     setError('')
     try {
-      const body = new FormData()
-      body.append('file', new File([await shrinkImage(file)], 'farm.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmer.id))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setFarm((f) => ({ ...f, image: data.url }))
+      const url = await uploadImage({
+        blob: await shrinkImage(file),
+        farmerId: farmer.id,
+        name: 'farm.jpg',
+        onProgress: (progress) => setUploading({ progress }),
+      })
+      setFarm((f) => ({ ...f, image: url }))
       setSaved(false)
     } catch (err) {
       setError(err.message)
@@ -128,7 +131,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
               </span>
               <div className="mk-done__text">
                 <strong>저장했어요</strong>
-                <p>상품 페이지의 판매자 정보·농가 이야기에 바로 반영돼요.</p>
+                <p>상품 페이지에 바로 반영</p>
               </div>
               <button type="button" className="mk-btn mk-btn--outline" onClick={() => setSaved(false)}>
                 닫기
@@ -140,8 +143,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             <div>
               <h1>판매자 정보</h1>
               <p className="mk-form__hint">
-                상품마다 바뀌지 않는 정보예요. 여기 한 번만 적어두면
-                상품 올릴 때마다 다시 쓰지 않아도 돼요.
+                한 번 적으면 상품 등록 때 자동 입력
               </p>
             </div>
 
@@ -170,7 +172,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             <section className="mk-legal" aria-labelledby="sp-ship">
               <strong id="sp-ship">배송비</strong>
               <p className="mk-field__hint">
-                직접 발송하는 상품의 배송비예요. 장바구니에서 우리 농가 상품끼리 묶어 한 번만 받고, 상품 페이지 배송 안내에도 나가요.
+                우리 농가 상품끼리 묶어 한 번만 받음
                 {shippingDefaults && (
                   <>
                     {' '}
@@ -214,7 +216,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             {/* ---------- 농가 소개 ---------- */}
             <section className="mk-legal" aria-labelledby="sp-farm">
               <strong id="sp-farm">농가 소개</strong>
-              <p className="mk-field__hint">상품 페이지의 ‘농가 이야기’에 나가요. 비운 칸은 보이지 않아요.</p>
+              <p className="mk-field__hint">‘농가 이야기’에 표시 · 빈 칸은 숨김</p>
               <div className="mk-field__pair">
                 <div className="mk-field">
                   <label htmlFor="sp-farm-name">
@@ -254,8 +256,8 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
                         </button>
                       </>
                     ) : (
-                      <button type="button" className="mk-photo-add" onClick={() => photoInput.current?.click()} disabled={uploading}>
-                        {uploading ? '올리는 중…' : '사진 넣기'}
+                      <button type="button" className="mk-photo-add" onClick={() => photoInput.current?.click()} disabled={Boolean(uploading)}>
+                        {uploading ? <UploadProgress progress={uploading.progress} /> : '사진 넣기'}
                       </button>
                     )}
                   </div>
@@ -265,7 +267,7 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
             </section>
 
             <div className="mk-legal">
-              <p className="mk-field__hint">이 정보가 상품 등록 폼의 아래 항목으로 자동으로 들어갑니다.</p>
+              <p className="mk-field__hint">상품 등록 때 자동 입력</p>
               <dl className="mk-dl">
                 {INHERITED_FIELDS.map((f) => (
                   <div key={f.key}>
@@ -282,9 +284,11 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
               </p>
             )}
             <button type="submit" className="mk-btn mk-btn--green mk-submit" disabled={saving}>
-              {saving ? '저장하는 중…' : '저장하기'}
+              {saving ? <Spinner label="저장 중" /> : '저장하기'}
             </button>
           </form>
+
+          <NotifySetting />
         </div>
       </div>
     </div>

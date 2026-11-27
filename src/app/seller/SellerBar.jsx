@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import SellerNotices from './SellerNotices.jsx'
 
 // 판매자 센터 모든 화면의 위쪽 바와 메뉴. 메뉴를 바꾸려면 여기만 고치면 됩니다.
 // match: 이 주소들에 있으면 그 메뉴를 '지금 화면'으로 표시합니다. (/seller는 정확히 같을 때만)
@@ -10,6 +11,7 @@ const MENU = [
   { label: '상품 관리', href: '/seller' },
   { label: '주문 확인', href: '/seller/orders' },
   { label: '정산 내역', href: '/seller/settlements' },
+  { label: '부가세 자료', href: '/seller/tax' },
   { label: '문의·구매 후기함', href: '/seller/inbox' },
   { label: '판매자 정보', href: '/seller/settings' },
 ]
@@ -40,6 +42,7 @@ export default function SellerBar({ farmer = null }) {
           ))}
         </div>
       </nav>
+      <SellerNotices />
     </>
   )
 }

@@ -5,6 +5,8 @@ import { Fragment, useRef, useState } from 'react'
 import SellerBar from '../SellerBar.jsx'
 import { shrinkDetailImage, shrinkImage } from '../image.js'
 import { DETAIL_IMAGE_SLOT, PHOTO_LABELS, PHOTO_SLOTS } from '../productForm.js'
+import { Spinner, UploadProgress } from '@/components/Progress.jsx'
+import { uploadImage } from '../uploadImage.js'
 
 // 엑셀로 상품 한꺼번에 올리기. 서버: src/lib/catalog/productImport.js, /api/products/import
 //   1) 양식 받기(저장소에 보관한 파일) → 2) 파일 올리기(미리보기, 저장 안 함) → 3) 사진 붙이고 고른 상품을 하나씩 저장
@@ -96,16 +98,15 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
 
   const uploadPhoto = async (key, slot, file) => {
     const id = `${key}:${slot}`
-    setUploading((u) => ({ ...u, [id]: true }))
+    setUploading((u) => ({ ...u, [id]: { progress: null } }))
     try {
       const blob = await (slot === DETAIL_IMAGE_SLOT ? shrinkDetailImage(file) : shrinkImage(file))
-      const body = new FormData()
-      body.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
-      body.append('farmerId', String(farmerId))
-      const res = await fetch('/api/products/images', { method: 'POST', body })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? '사진을 올리지 못했어요.')
-      setAttached((a) => ({ ...a, [key]: { ...a[key], [slot]: data.url } }))
+      const url = await uploadImage({
+        blob,
+        farmerId,
+        onProgress: (progress) => setUploading((u) => ({ ...u, [id]: { progress } })),
+      })
+      setAttached((a) => ({ ...a, [key]: { ...a[key], [slot]: url } }))
     } catch (error) {
       // 브라우저가 열지 못하는 형식(일부 컴퓨터의 HEIC 등)이면 createImageBitmap에서 실패합니다.
       const message = error?.name === 'InvalidStateError' || /decode|bitmap/i.test(error?.message ?? '')
@@ -222,7 +223,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
           <ol className="mk-import__steps">
             <li>
               <strong>1. 양식 받기</strong>
-              <span>칸 이름이 정해진 엑셀이에요. ‘작성 예시’와 ‘도움말’ 시트를 참고해 ‘상품’ 시트에 적어 주세요.</span>
+              <span>‘상품’ 시트에 작성 · ‘작성 예시’ 참고</span>
               <a className="mk-btn mk-btn--outline" href={templateHref} download={templateName}>
                 양식 엑셀 받기
               </a>
@@ -234,7 +235,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                 화면에서 상품마다 붙여 주세요.
               </span>
               <button type="button" className="mk-btn mk-btn--dark" onClick={() => fileInput.current?.click()} disabled={reading || running}>
-                {reading ? '읽는 중…' : '엑셀·CSV 파일 고르기'}
+                {reading ? <Spinner label="파일 읽는 중" /> : '엑셀·CSV 파일 고르기'}
               </button>
               <input ref={fileInput} type="file" accept=".xlsx,.csv" hidden onChange={readFile} />
               {fileName && !reading && <span className="mk-field__hint">고른 파일: {fileName}</span>}
@@ -313,7 +314,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                             ))}
                           </td>
                           <td className="mk-import__photo-cell">
-                            <span>{busyPhotos ? '올리는 중…' : count ? `${count}장` : '없음'}</span>
+                            <span>{busyPhotos ? <Spinner label="사진 올리는 중" /> : count ? `${count}장` : '없음'}</span>
                             {!bad && (
                               <button
                                 type="button"
@@ -335,7 +336,7 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                             <td colSpan={6}>
                               <PhotoSlots
                                 slots={slots}
-                                uploading={(slot) => Boolean(uploading[`${it.key}:${slot}`])}
+                                uploading={(slot) => uploading[`${it.key}:${slot}`] || false}
                                 disabled={locked}
                                 onPickMany={() => choosePhotos(it.key)}
                                 onPick={(slot) => choosePhotos(it.key, slot)}
@@ -361,14 +362,22 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
               <span>
                 <strong>다 채워진 상품은 바로 판매 시작</strong>
                 <span className="mk-field__hint">
-                  끄면 모두 ‘작성 중’으로 저장돼 손님에게 안 보여요. 내 상품에서 ‘고치기’로 확인하고 AI 소개 문구를 채운 뒤 판매를 시작하는 걸 권해요.
+                  끄면 모두 ‘작성 중’(손님에게 안 보임)
                 </span>
               </span>
             </label>
 
             <div className="mk-import__actions">
               <button type="button" className="mk-btn mk-btn--dark" onClick={upload} disabled={running || anyUploading || pickedCount === 0}>
-                {running ? `올리는 중… (${done}/${total})` : anyUploading ? '사진 올리는 중…' : `고른 상품 ${pickedCount}개 올리기`}
+                {running ? (
+                  <>
+                    <Spinner label="상품 저장 중" /> {done}/{total}
+                  </>
+                ) : anyUploading ? (
+                  <Spinner label="사진 올리는 중" />
+                ) : (
+                  `고른 상품 ${pickedCount}개 올리기`
+                )}
               </button>
               {!running && total === 0 && noPhoto > 0 && (
                 <span className="mk-field__hint">사진이 없는 상품 {noPhoto}개는 ‘작성 중’으로 저장돼요. 나중에 상품 관리에서 붙여도 돼요.</span>
@@ -381,9 +390,14 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
               )}
             </div>
             {running && (
-              <progress className="mk-import__progress" max={total} value={done}>
-                {done}/{total}
-              </progress>
+              <div className="ui-bulk" role="progressbar" aria-label="상품 저장" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+                <span className="ui-upload__bar">
+                  <span style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+                </span>
+                <span className="ui-upload__pct">
+                  {done}/{total} ({total ? Math.round((done / total) * 100) : 0}%)
+                </span>
+              </div>
             )}
           </section>
         )}
@@ -412,7 +426,7 @@ function PhotoSlots({ slots, uploading, disabled, onPickMany, onPick, onRemove }
               </span>
               <span className="mk-import__thumb">
                 {busy ? (
-                  '올리는 중…'
+                  <UploadProgress progress={busy.progress ?? null} />
                 ) : photo?.kind === 'attached' ? (
                   <img src={photo.url} alt={PHOTO_LABELS[slot]} />
                 ) : photo?.kind === 'link' ? (
@@ -440,7 +454,12 @@ function PhotoSlots({ slots, uploading, disabled, onPickMany, onPick, onRemove }
 }
 
 function Status({ item, missing, result, publish }) {
-  if (result?.state === 'saving') return <span className="mk-import__tag">올리는 중…</span>
+  if (result?.state === 'saving')
+    return (
+      <span className="mk-import__tag">
+        <Spinner size={14} label="저장 중" />
+      </span>
+    )
   if (result?.state === 'failed') {
     return (
       <>

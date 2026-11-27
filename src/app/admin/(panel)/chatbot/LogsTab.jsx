@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { matches } from '../_ui/format.js'
 import { DetailList, Drawer, Empty, SearchInput, StatusBadge, Tabs, Toolbar } from '../_ui/ui.jsx'
 import { answerLog } from './api.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 답변 필요 = 답을 못 했거나 도움이 안 된 상담 중 아직 관리자가 답변을 달지 않은 것.
 // 여기서 답변을 달면 같은 질문엔 그 답이 바로 나가고, 비슷한 질문엔 상추봇이 그 답을 근거로 씁니다.
@@ -121,7 +122,7 @@ export default function LogsTab({ logs, cached, setCached, setFlash }) {
               title={alreadyCached ? '이미 캐시에 있는 질문입니다.' : !draft.trim() ? '답변을 입력하세요.' : undefined}
               onClick={register}
             >
-              {saving ? '저장 중…' : '답변 등록'}
+              {saving ? <Spinner size={16} label="저장 중" /> : '답변 등록'}
             </button>
           )
         }
@@ -146,7 +147,7 @@ export default function LogsTab({ logs, cached, setCached, setFlash }) {
                 <label className="admin-field">
                   <span>등록할 질문</span>
                   <input className="admin-input" value={question} onChange={(e) => setQuestion(e.target.value)} />
-                  <small>고객이 쓴 그대로 둬도 됩니다. 오타가 있으면 고쳐 주세요.</small>
+                  <small>오타만 고치기</small>
                 </label>
                 <label className="admin-field">
                   <span>답변</span>

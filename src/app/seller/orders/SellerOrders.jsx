@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import SellerBar from '../SellerBar.jsx'
+import ShipExcel from './ShipExcel.jsx'
 import { formatPrice } from '@/data/products.js'
 
 // 판매자 센터 → 주문 확인.
 // 새 주문을 확인(상품 준비 중)하고, 송장을 넣어 발송 처리합니다. 품절 등으로 못 보내면 판매 취소(손님 결제 환불).
 // 반품·분쟁은 관리자가 처리합니다. (GET /api/seller/orders · PATCH /api/seller/orders/[id])
+// 보낼 주문이 많으면 엑셀로 받아 송장을 적어 올려 한꺼번에 발송 처리합니다. (ShipExcel.jsx)
 
 const TABS = [
   ['todo', '보낼 주문', (o) => o.status === 'paid' || o.status === 'preparing'],
@@ -54,6 +56,13 @@ export default function SellerOrders() {
     setFlash(message)
   }
 
+  // 엑셀로 발송 처리한 주문들을 목록에 반영합니다.
+  const replaceMany = (items, summary) => {
+    const byId = new Map(items.map((i) => [i.id, i]))
+    setOrders((list) => list.map((o) => byId.get(o.id) ?? o))
+    setFlash(`엑셀로 ${summary.done}건을 발송 처리했어요.${summary.failed ? ` 실패 ${summary.failed}건은 아래 결과를 확인해 주세요.` : ''}`)
+  }
+
   const filter = TABS.find(([id]) => id === tab)[2]
   const visible = (orders ?? []).filter(filter)
 
@@ -65,7 +74,7 @@ export default function SellerOrders() {
           <section className="mk-panel">
             <h1 className="mk-panel__title">주문 확인</h1>
             <p className="mk-shop__hint">
-              결제가 끝난 주문만 보여요. 주문을 열어 송장번호를 넣고 [발송 처리]를 누르면 바로 배송 완료로 바뀌고, 손님이 구매 후기를 쓸 수 있어요.
+              결제 완료 주문 · 송장 입력 → [발송 처리]
             </p>
             {flash && (
               <p className="mk-seller-flash" role="status">
@@ -133,6 +142,10 @@ export default function SellerOrders() {
               )}
             </div>
           </section>
+
+          {orders && (
+            <ShipExcel toShipCount={orders.filter(TABS[0][2]).length} onShipped={replaceMany} />
+          )}
         </div>
       </div>
     </div>

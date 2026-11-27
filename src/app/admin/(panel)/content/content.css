@@ -470,3 +470,16 @@
   font-weight: 700;
   color: var(--ink);
 }
+
+/* 어두운 덮개 위 진행 표시는 흰색으로 */
+.bmedia__overlay .ui-upload {
+  color: #fff;
+}
+
+.bmedia__overlay .ui-upload__bar {
+  background: rgb(255 255 255 / 0.25);
+}
+
+.bmedia__overlay .ui-upload__bar > span {
+  background: #fff;
+}

@@ -5,6 +5,7 @@ import { shrinkImage } from '@/app/seller/image.js'
 import { isGif } from '@/lib/content/media.js'
 import { MAX_VIDEO_MB, uploadBannerImage, uploadBannerVideo } from './api.js'
 import { captureFrame, defaultFrameTime, formatDuration, formatSize, loadVideo, seekAndCapture } from './videoFrame.js'
+import { UploadProgress } from '@/components/Progress.jsx'
 
 // 메인 배너의 사진·영상 칸. 파일 하나만 고르면 됩니다.
 // - 사진: 2400px JPEG로 줄여 image에 넣고, 붙어 있던 영상은 뺍니다.
@@ -18,15 +19,17 @@ const MOTION_TYPES = ['video/mp4', 'video/webm', 'image/gif']
 const ACCEPT = [...IMAGE_TYPES, ...MOTION_TYPES].join(',')
 const LONG_VIDEO_SEC = 30
 
-const STEP_LABEL = {
-  image: '사진을 올리는 중…',
-  frame: '대표 장면을 뽑는 중…',
-  video: '영상을 올리는 중… 용량에 따라 몇십 초 걸려요',
-  poster: '대표 사진을 바꾸는 중…',
+// 진행 막대 아래 짧은 설명. 사진은 비워 두면 %가 나옵니다. (영상은 진행률을 알 수 없어 막대가 오갑니다)
+const STEP_CAPTION = {
+  image: undefined,
+  frame: '대표 장면 뽑기',
+  video: '영상 올리기 · 용량에 따라 몇십 초',
+  poster: undefined,
 }
 
 export default function BannerMediaField({ editing, setEditing, images, onBusyChange }) {
-  const [step, setStep] = useState('') // 진행 중인 작업 (STEP_LABEL 키)
+  const [step, setStep] = useState('') // 진행 중인 작업 (STEP_CAPTION 키)
+  const [progress, setProgress] = useState(null) // 사진 올리는 양 0~1 (모르면 null)
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [duration, setDuration] = useState(NaN)
@@ -49,6 +52,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
 
   const run = async (first, task) => {
     setStep(first)
+    setProgress(null)
     setError('')
     try {
       await task()
@@ -63,7 +67,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
     if (!file || busy) return
     if (IMAGE_TYPES.includes(file.type)) {
       return run('image', async () => {
-        const url = await uploadBannerImage(await shrinkImage(file, BANNER_MAX_SIDE))
+        const url = await uploadBannerImage(await shrinkImage(file, BANNER_MAX_SIDE), setProgress)
         setPicking(false)
         setEditing((e) => ({ ...e, image: url, video: '' }))
       })
@@ -104,7 +108,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
   }
   const savePickedFrame = () =>
     run('poster', async () => {
-      const url = await uploadBannerImage(await captureFrame(pickerRef.current))
+      const url = await uploadBannerImage(await captureFrame(pickerRef.current), setProgress)
       setEditing((e) => ({ ...e, image: url }))
       setPicking(false)
     })
@@ -114,7 +118,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
     if (!file || busy) return
     if (!IMAGE_TYPES.includes(file.type)) return setError('대표 사진은 JPG·PNG·WEBP로 올려 주세요.')
     run('poster', async () => {
-      const url = await uploadBannerImage(await shrinkImage(file, BANNER_MAX_SIDE))
+      const url = await uploadBannerImage(await shrinkImage(file, BANNER_MAX_SIDE), setProgress)
       setEditing((e) => ({ ...e, image: url }))
       setPicking(false)
     })
@@ -170,10 +174,11 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
         {(busy || dragging) && (
           <div className="bmedia__overlay" role="status">
             {busy ? (
-              <>
-                <span className="bmedia__spinner" aria-hidden="true" />
-                {STEP_LABEL[step]}
-              </>
+              <UploadProgress
+                progress={step === 'video' || step === 'frame' ? null : progress}
+                caption={STEP_CAPTION[step]}
+                label={step === 'video' ? '영상 올리는 중' : '사진 올리는 중'}
+              />
             ) : (
               '여기에 놓으면 바뀌어요'
             )}
@@ -207,7 +212,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
           <img src={editing.image} alt="대표 사진" />
           <div>
             <b>대표 사진</b>
-            <small>영상이 뜨기 전, 움직임 줄이기를 켠 손님에게 보이고 배너 목록 썸네일로도 써요.</small>
+            <small>영상 로딩 전·동작 줄이기 손님·목록 썸네일에 표시</small>
             <button type="button" className="bmedia__link" disabled={busy} onClick={() => posterRef.current?.click()}>
               사진 직접 올리기
             </button>
@@ -258,8 +263,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
       )}
 
       <small>
-        사진(JPG·PNG·WEBP)이나 영상(MP4·WEBM)·GIF를 {MAX_VIDEO_MB}MB까지 올릴 수 있어요. 영상은 소리 없이 반복되니 10~15초 안팎 가로
-        영상(720p)이 좋아요. 왼쪽에 흰 글자가 올라가니 왼쪽이 너무 밝지 않은 화면이 좋아요.
+        사진·영상·GIF {MAX_VIDEO_MB}MB까지 · 영상은 10~15초 가로 720p 추천
       </small>
 
       {/* 자주 안 쓰는 방법은 접어 둡니다. */}
@@ -297,7 +301,7 @@ export default function BannerMediaField({ editing, setEditing, images, onBusyCh
             onChange={(e) => setEditing((x) => ({ ...x, video: e.target.value }))}
             placeholder="/videos/harvest.mp4 또는 https://…"
           />
-          <small>다른 사이트 영상은 대표 장면을 뽑을 수 없을 수 있어요. 그때는 위 사진 주소를 함께 넣어 주세요.</small>
+          <small>외부 영상은 위 사진 주소도 함께</small>
         </label>
       </details>
     </div>

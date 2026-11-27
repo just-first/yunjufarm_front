@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { matches, num, pct, won } from '../_ui/format.js'
 import {
+  Badge,
   DetailList,
   Drawer,
   Empty,
@@ -14,6 +15,7 @@ import {
   Tabs,
   Toolbar,
 } from '../_ui/ui.jsx'
+import TossSellerField from './TossSellerField.jsx'
 
 // 입점 승인·반려, 판매 정지·해제는 PATCH /api/admin/sellers/:id로 DB(seller_profiles)에 저장됩니다.
 // 승인하면 그 계정에 생산자 센터가 바로 열리고, 정지하면 생산자 센터가 막히고 상품이 손님 화면에서 빠집니다.
@@ -38,7 +40,20 @@ async function patch(id, body) {
   return data.item
 }
 
-export default function SellersManager({ initialSellers, initialStatus, dbError }) {
+// 운영 점수 등급 → 배지 색 (기준값은 src/lib/seller/scoreRules.js GRADE_RULES)
+const GRADE_TONE = { good: 'green', ok: 'blue', watch: 'orange', none: 'gray' }
+
+function ScoreBadge({ score }) {
+  if (!score) return '-'
+  return (
+    <>
+      <Badge tone={GRADE_TONE[score.grade]}>{score.gradeLabel}</Badge>
+      {score.smallSample && score.grade !== 'none' && <span className="admin-table__sub">주문이 적어 참고용</span>}
+    </>
+  )
+}
+
+export default function SellersManager({ initialSellers, initialStatus, dbError, scores = null, payoutEnabled = false }) {
   const [sellers, setSellers] = useState(initialSellers)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'all')
   const [query, setQuery] = useState('')
@@ -143,6 +158,7 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
                   <th className="admin-table__num">주문</th>
                   <th className="admin-table__num">평점</th>
                   <th className="admin-table__num">응답률</th>
+                  <th>운영 점수</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,6 +179,9 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
                     <td className="admin-table__num">{num(s.orderCount)}</td>
                     <td className="admin-table__num">{s.rating ?? '-'}</td>
                     <td className="admin-table__num">{pct(s.responseRate)}</td>
+                    <td>
+                      <ScoreBadge score={scores?.[s.id]} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -215,7 +234,9 @@ export default function SellersManager({ initialSellers, initialStatus, dbError 
                     ['문의 응답률', pct(open.responseRate)],
                   ]}
                 />
+                <SellerScore score={scores?.[open.id]} />
                 <CommissionField key={open.id} seller={open} saving={saving} onSave={saveCommission} />
+                {payoutEnabled && open.status === 'active' && <TossSellerField key={`toss-${open.id}`} sellerId={open.id} />}
               </>
             )}
             {error && (
@@ -293,6 +314,28 @@ function SellerActions({ seller, reason, saving, onUpdate }) {
     )
   }
   return null
+}
+
+// 운영 점수 — 표시만 합니다. 이 점수로 판매가 자동으로 막히지 않고, 정지 여부는 관리자가 판단합니다.
+function SellerScore({ score }) {
+  if (!score) return null
+  return (
+    <>
+      <h3>운영 점수 (최근 {score.days}일)</h3>
+      <DetailList
+        rows={[
+          ['등급', <ScoreBadge key="grade" score={score} />],
+          ['주문 수', score.text.orders],
+          ['발송 지연률', score.text.ship],
+          ['문의 응답', score.text.reply],
+          ['취소·환불률', score.text.claim],
+        ]}
+      />
+      <p className="admin-panel__note">
+        등급은 세 지표 중 가장 낮은 것을 따릅니다. 자동 불이익은 없으니 사정을 확인한 뒤 판단하세요.
+      </p>
+    </>
+  )
 }
 
 function CommissionField({ seller, saving, onSave }) {

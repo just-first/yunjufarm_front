@@ -1,40 +1,18 @@
-/* 제목 글꼴: 마루부리(네이버, SIL OFL 1.1 — 상업적 사용 가능). 굵기마다 따로 된 파일을 한 이름으로 묶습니다. */
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 400;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 600;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff) format('woff');
-}
-
-@font-face {
-  font-family: 'MaruBuri';
-  font-weight: 700;
-  font-display: swap;
-  src: url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format('woff2'), url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff) format('woff');
-}
-
 :root {
   /* 초록 색감: 연한 바탕(50·100) → 선명한 잎(500) → 진한 브랜드(800) */
-  --page-bg: #fafaf8; /* 페이지 바탕: 흰색보다 살짝 따뜻한 미색 (흰색이 눈부시다는 의견) */
+  --page-bg: #ffffff; /* 페이지 바탕: 흰색. 누런 미색은 'AI가 만든 느낌'이 난다는 피드백으로 바꿈 */
   --green-50: #eef5e7;
   --green-100: #e1edd6;
   --green-500: #5e9a3e;
   --green-800: #2c5530;
   --leaf: #a8c686;
   --forest: #2c5530;
-  --cream: #f7f7f5;
+  --cream: #f5f6f7; /* 구역을 나누는 옅은 회색 (따뜻한 미색 대신 중립 회색) */
 
   --forest-dark: #1f3d23;
   --forest-ink: #1f3a28;
   --leaf-soft: #eef2ea;
-  --leaf-faint: #f7f7f5;
+  --leaf-faint: #f5f6f7;
   --ink: #232a25;
   --muted: #555b56;
   --line: #e8e8e8;
@@ -46,8 +24,15 @@
   --shadow-lg: 0 14px 40px rgba(31, 58, 40, 0.16);
   --header-h: 72px;
 
-  --font-body: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --font-display: 'MaruBuri', 'IBM Plex Sans KR', serif;
+  --font-body: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  /* 제목도 같은 고딕을 씁니다. 명조(궁서) 계열을 섞지 않고 굵기로만 구분합니다. */
+  --font-display: var(--font-body);
+
+  /* 제목 위계 (노션 Heading 1~4처럼). 새 화면은 이 값을 씁니다. */
+  --fs-h1: 2rem;
+  --fs-h2: 1.5rem;
+  --fs-h3: 1.25rem;
+  --fs-h4: 1.0625rem;
 }
 
 *,
@@ -69,17 +54,30 @@ body {
 
 h1,
 h2,
-h3 {
-  font-family: var(--font-display);
+h3,
+h4 {
+  font-family: var(--font-body);
   font-weight: 700;
   line-height: 1.35;
   margin: 0;
   color: var(--forest-ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+}
+
+h2 {
+  font-size: var(--fs-h2);
 }
 
 h3 {
-  font-family: var(--font-body);
+  font-size: var(--fs-h3);
+}
+
+h4 {
+  font-size: var(--fs-h4);
 }
 
 p {
@@ -460,7 +458,7 @@ img {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 40px;
+  gap: 64px; /* '카테고리'와 다른 메뉴 사이 */
 }
 
 .nav__all {
@@ -499,7 +497,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 40px;
+  gap: 64px; /* 상품 · 생산자 소개 · 기업 소개 · 고객센터 사이 (넓은 화면) */
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1807,7 +1805,7 @@ label.agree__row {
   position: relative;
   border-radius: 6px;
   overflow: hidden;
-  background: #f5f5f3;
+  background: #f3f4f5;
 }
 
 .product-card__media::after {
@@ -1893,7 +1891,7 @@ label.agree__row {
   font-size: 0.93rem;
   color: #222222;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color 0.15s, color 0.15s, background 0.25s;
 }
 
 .cart-add:hover {
@@ -1902,9 +1900,13 @@ label.agree__row {
   color: var(--green-800);
 }
 
-.cart-add.is-done {
-  border-color: var(--forest);
-  color: var(--forest);
+/* 담았어요: 버튼을 초록으로 채워 담긴 걸 한눈에 알 수 있게 합니다 (1.6초 뒤 원래대로) */
+.cart-add.is-done,
+.cart-add.is-done:hover {
+  /* 담았어요 초록. 흰 글자와 대비 4.8:1 (읽기 기준 4.5:1 이상), 평소 진초록(#2c5530)과 구별되는 밝기 */
+  border-color: var(--cart-done, #388228);
+  background: var(--cart-done, #388228);
+  color: var(--white);
   font-weight: 600;
 }
 
@@ -2701,6 +2703,72 @@ label.agree__row {
   font-size: 1.12rem;
   color: var(--forest-ink);
 }
+/* ==========================================================================
+   상품 카드 움직임 (멘토링 피드백: 사이트가 정적이다)
+   마우스가 있는 화면에서만 반응하고, 휴대폰·'동작 줄이기' 설정에서는 그대로 둡니다.
+   담기 버튼 색은 바꾸지 않습니다 — 초록은 '담았어요'(누른 뒤) 표시에만 씁니다.
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-card,
+  .product-card-wrap {
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-card:hover,
+  .product-card-wrap:hover {
+    transform: translateY(-8px);
+  }
+
+  .mk-card__media,
+  .product-card__media {
+    transition: box-shadow 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-card:hover .mk-card__media,
+  .product-card-wrap:hover .product-card__media {
+    box-shadow: 0 18px 36px rgba(31, 58, 40, 0.3);
+  }
+
+  .mk-card:hover .mk-card__media img,
+  .product-card-wrap:hover .product-card__media img {
+    transform: scale(1.08);
+  }
+
+  .product-card-wrap:hover .product-card h3,
+  .mk-card:hover h3 {
+    color: var(--forest);
+  }
+}
+
+/* 스크롤하면 상품 카드·사진 블록이 아래에서 떠오릅니다. 지원하는 브라우저에서만(그 밖에는 그냥 보임). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-card,
+    .product-card-wrap,
+    .detail-block,
+    .guide-steps li {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+/* transform 대신 translate·scale을 써서, 마우스를 올렸을 때의 transform(떠오르기)과 겹치지 않게 합니다. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+
 
 .farm-story__text + .farm-story__text {
   margin-top: 12px;
@@ -3545,7 +3613,7 @@ label.agree__row {
 .farmer-card__media:empty {
   aspect-ratio: 4 / 3;
   /* 농가 사진이 없으면 연한 바탕에 윤주 잎 표시만 */
-  background: #f5f5f3 url('/favicon.svg') center / 56px no-repeat;
+  background: #f3f4f5 url('/favicon.svg') center / 56px no-repeat;
 }
 
 .farmer-card__media img {
@@ -3664,7 +3732,7 @@ label.agree__row {
   font-size: 0.88rem;
   color: var(--forest-ink);
   border-bottom: 1px solid var(--line);
-  background: #f7f7f5;
+  background: #f5f6f7;
 }
 
 .board__head span:not(:nth-child(3)),
@@ -4415,7 +4483,7 @@ label.agree__row {
    글자는 모두 바탕 위 7:1 이상, 아래 약관 링크는 누르기 쉬운 높이(44px). 표시 내용(법정 정보)은 그대로입니다. */
 .footer {
   margin-top: 0;
-  background: #f2f1ec;
+  background: #edeff1;
   border-top: 1px solid rgba(31, 38, 33, 0.14);
   color: #2b322d;
   padding: 72px 0 24px;
@@ -4980,7 +5048,8 @@ label.agree__row {
 }
 
 /* ---------- 메인 팝업 (src/components/HomePopup.jsx) ----------
-   사진(있으면) / 제목·본문·링크 / 아래 '오늘 하루 보지 않기 · 닫기' 두 칸. 여러 개면 하나씩 뜹니다. */
+   위: 연한 바탕에 제목(크게)·설명을 가운데로, 그 아래 사진 / 가운데: 폭을 꽉 채운 초록 버튼 띠
+   / 아래: '일주일 동안 보지 않기 · 닫기' 두 칸. 여러 개면 하나씩 뜹니다. */
 .popup-backdrop {
   position: fixed;
   inset: 0;
@@ -4992,68 +5061,85 @@ label.agree__row {
 }
 
 .popup {
-  width: min(400px, 100%);
+  width: min(420px, 100%);
   max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: 16px;
   background: var(--white);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
 }
 
-.popup__image-link,
-.popup > .popup__image {
-  flex: none;
-  display: block;
-}
-
-.popup__image {
-  display: block;
-  width: 100%;
-  max-height: 56dvh;
-  object-fit: cover;
-}
-
-.popup__body {
-  padding: 24px;
+.popup__hero {
+  padding: 36px 28px 28px;
   overflow-y: auto;
+  text-align: center;
+  background: var(--green-50, #eef5e7);
 }
 
 .popup__count {
-  margin-bottom: 8px;
-  font-size: 0.8rem;
+  margin-bottom: 10px;
+  font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
 .popup h2 {
   font-family: var(--font-display);
-  font-size: 1.3rem;
-  line-height: 1.4;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
   color: var(--ink);
+  word-break: keep-all;
 }
 
 .popup__text {
-  margin-top: 8px;
+  margin-top: 10px;
   white-space: pre-line;
-  line-height: 1.7;
-  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--forest-ink);
 }
 
-.popup__link {
+.popup__image-link,
+.popup__hero > .popup__image {
+  display: block;
+  margin-top: 22px;
+}
+
+.popup__image {
+  display: block;
+  width: 100%;
+  max-height: 42dvh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+/* 폭을 꽉 채운 초록 띠 버튼 (모서리 없이 위아래 칸과 붙어 있음) */
+.popup__cta {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  margin-top: 16px;
-  border-radius: var(--radius-sm);
+  gap: 6px;
+  min-height: 64px;
+  padding: 0 20px;
   background: var(--forest);
   color: var(--white);
+  font-size: 1.2rem;
   font-weight: 700;
+  text-decoration: none;
 }
 
-.popup__link:hover {
+.popup__cta:hover {
   background: var(--forest-dark);
+}
+
+.popup__cta:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: -3px;
 }
 
 .popup__foot {
@@ -5134,58 +5220,71 @@ html:has(.main--shop) {
   color: var(--forest-ink);
 }
 
-/* 상품 상세: 생산자가 올린 사진·글 블록. 사진과 글이 좌우로 번갈아 놓입니다 */
+/* 제철: 시작 월 ~ 끝 월 두 칸 */
+.season-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.season-picker select {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.season-picker span {
+  font-size: 0.95rem;
+  color: var(--forest-ink);
+}
+
+/* 상품 상세: 생산자가 올린 사진·글 블록. 블록마다 제목 → 사진 → 글을 세로로 쌓습니다 */
 .detail-blocks {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 40px;
   margin: 8px 0 28px;
 }
 
 .detail-block {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  align-items: center;
-}
-
-.detail-block:nth-child(even) img {
-  order: 2;
-}
-
-.detail-block img {
+  margin: 0 auto;
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 원래 비율 그대로, 자르지 않습니다. 세로로 긴 상세이미지도 가로를 꽉 채워 글씨가 작아지지 않게 합니다. */
+.detail-block img {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: var(--radius);
 }
 
-.detail-block--text {
-  grid-template-columns: 1fr;
+.detail-block h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
-.detail-block h3 {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
+/* 글: 크고 진하게, 두 문장씩 문단을 나눠 띄웁니다. 한국어는 낱말 중간에서 줄을 바꾸지 않습니다. */
+.detail-block figcaption {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .detail-block p {
   margin: 0;
+  font-size: 1.1rem;
   color: var(--forest-ink);
-  line-height: 1.7;
-  white-space: pre-line;
-}
-
-@media (max-width: 720px) {
-  .detail-block {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .detail-block:nth-child(even) img {
-    order: 0;
-  }
+  line-height: 1.85;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- 글자 크기 (오른쪽 아래 '가가' 버튼, src/components/FontSizeFab.jsx) ----------
@@ -5331,4 +5430,35 @@ html[data-font-size='xlarge'] {
     min-width: 0;
   }
 
+}
+
+/* ---------- 담기 → 장바구니 (src/components/cartFly.js) ----------
+   작은 사진이 장바구니 아이콘으로 스르륵 들어가고, 아이콘이 살짝 한 번 커졌다 돌아옵니다. 눈에 튀지 않게 약하게. */
+.cart-fly {
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+@keyframes cart-got {
+  0%,
+  100% {
+    scale: 1;
+  }
+  40% {
+    scale: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header__icon.is-got svg,
+  .header__icon.is-got .header__count {
+    animation: cart-got 0.4s ease-out;
+  }
 }

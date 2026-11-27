@@ -5,7 +5,7 @@ import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { listProductReviews, productReviewStats } from '@/lib/shop/reviews.js'
 import { getSellerShipping, sellerShipping } from '@/lib/shop/shippingRules.js'
 import { toPage, toProduct } from './productView.js'
-import { recipeTitlesFor } from './recipes.js'
+import { recipeCardsFor } from './recipes.js'
 import { getSellerAccount } from './sellerAccount.js'
 import { findSellerProduct, listSellerProducts } from './sellerProducts.js'
 
@@ -37,20 +37,20 @@ export const getProductPage = cache(async (slug) => {
   const row = await findSellerProduct(slug, { publicOnly: true })
   if (!row) return null
 
-  const [account, reviews, reviewStats, others, recipeTitles, market, shipping] = await Promise.all([
+  const [account, reviews, reviewStats, others, recipeCards, market, shipping] = await Promise.all([
     getSellerAccount(row.farmer_id),
     listProductReviews(row.id),
     // 화면에 그리는 후기는 최근 50개까지라, 전체 수·평균은 따로 셉니다. (상품 카드와 같은 숫자)
     productReviewStats(row.id),
     listSellerProducts({ status: 'active', limit: RELATED_COUNT + 1 }),
-    recipeTitlesFor(row),
+    recipeCardsFor(row),
     marketOf(row.produce_item),
     // 발송 일정은 관리자 설정, 배송비는 이 상품 판매자의 설정
     getSellerShipping([row.seller_id]).then((s) => sellerShipping(s, row.seller_id)),
   ])
   const page = toPage(row, {
     account,
-    recipeTitles,
+    recipeCards,
     reviews,
     market,
     related: others.filter((p) => p.id !== row.id).slice(0, RELATED_COUNT).map(toProduct),

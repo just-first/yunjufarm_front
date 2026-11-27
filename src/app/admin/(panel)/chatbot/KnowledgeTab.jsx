@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Drawer, Empty, Switch } from '../_ui/ui.jsx'
 import { createItem, deleteItem, updateItem } from './api.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 export default function KnowledgeTab({ knowledge, setKnowledge, setFlash }) {
   // editing: null(닫힘) 또는 { id(새 항목이면 null), title, body }
@@ -80,8 +81,7 @@ export default function KnowledgeTab({ knowledge, setKnowledge, setFlash }) {
         </button>
       </div>
       <p className="chatbot-note">
-        챗봇이 답할 때 참고하는 운영 정보입니다. 저장하면 다음 상담부터 반영되고, 끈 지식은 참고하지 않습니다.
-        상품마다 다른 내용은 상품 상세에, 고객센터에 보일 질문은 콘텐츠 관리 → FAQ에 적어 주세요.
+        상추봇이 참고하는 운영 정보 · 저장하면 다음 상담부터 반영
       </p>
 
       {knowledge.length === 0 ? (
@@ -138,7 +138,7 @@ export default function KnowledgeTab({ knowledge, setKnowledge, setFlash }) {
                 disabled={!valid || !changed || saving}
                 onClick={save}
               >
-                {saving ? '저장 중…' : '저장'}
+                {saving ? <Spinner size={16} label="저장 중" /> : '저장'}
               </button>
             </>
           )

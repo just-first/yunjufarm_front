@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Flash, PageHead } from '../_ui/ui.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 섹션마다 따로 저장합니다. (PATCH /api/admin/settings → site_settings)
 // 사업자 정보·기본 배송비는 저장하면 쇼핑몰 푸터·장바구니에 바로 반영됩니다.
@@ -95,7 +96,7 @@ function Section({ title, desc, section, error, children }) {
           disabled={!section.dirty || Boolean(error) || section.saving}
           onClick={section.save}
         >
-          {section.saving ? '저장 중…' : '저장'}
+          {section.saving ? <Spinner size={16} label="저장 중" /> : '저장'}
         </button>
       </div>
     </section>

@@ -8,7 +8,7 @@ import AdminBackButton from './AdminBackButton.jsx'
 import AdminLogoutButton from './AdminLogoutButton.jsx'
 
 const HomeIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" />
   </svg>
 )
@@ -40,13 +40,9 @@ export default async function AdminPanelLayout({ children }) {
         </div>
       </aside>
       <main className="admin-main">
-        {/* 맨 위 줄: 왼쪽 '이전 화면', 오른쪽 '사이트 보기' (사이드바 아래 링크를 못 찾는 분이 많아 위에도 둡니다) */}
+        {/* 맨 위 줄: '이전 화면'. 사이트 보기·로그아웃은 사이드바 아래에 모아 둡니다. */}
         <div className="admin-topbar">
           <AdminBackButton />
-          <Link href="/" className="admin-site-btn">
-            <HomeIcon />
-            사이트 보기
-          </Link>
         </div>
         {children}
       </main>

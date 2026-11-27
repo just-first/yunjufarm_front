@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { formatPrice } from '@/data/products.js'
 import SellerBar from '../SellerBar.jsx'
+import SettlementExport from './SettlementExport.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 생산자 센터 → 정산 내역.
 // 관리자가 기간별로 정산을 만들면(배송 완료·구매 확정 주문 기준) 여기 보입니다. 지급 예정일 = 기간 끝 + 7일.
@@ -70,7 +72,7 @@ export default function SellerSettlements() {
                     <dd>{formatPrice(estimate)}</dd>
                   </div>
                 </dl>
-                <p className="mk-shop__hint">관리자가 정산을 만들면 아래 목록으로 옮겨져요. 지급 예정일은 정산 기간 끝 + 7일이에요.</p>
+                <p className="mk-shop__hint">지급 예정일: 정산 기간 끝 + 7일</p>
               </section>
 
               <section className="mk-panel">
@@ -101,6 +103,8 @@ export default function SellerSettlements() {
                   </ul>
                 )}
               </section>
+
+              <SettlementExport />
             </>
           )}
         </div>
@@ -188,7 +192,7 @@ function AccountPanel({ account, onSaved }) {
               </button>
             )}
             <button type="submit" className="mk-btn mk-btn--green" disabled={busy}>
-              {busy ? '저장 중…' : '계좌 저장'}
+              {busy ? <Spinner size={16} label="저장 중" /> : '계좌 저장'}
             </button>
           </div>
         </form>

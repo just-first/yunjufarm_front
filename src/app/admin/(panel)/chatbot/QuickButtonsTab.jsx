@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Drawer, Empty, Switch } from '../_ui/ui.jsx'
 import { createItem, deleteItem, reorderButtons, updateItem } from './api.js'
 import { byOrder, move } from './reorder.js'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 챗봇 창이 좁아 버튼이 많으면 두 줄을 넘깁니다.
 const MAX_BUTTONS = 6
@@ -207,7 +208,7 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                 disabled={!valid || !changed || saving}
                 onClick={save}
               >
-                {saving ? '저장 중…' : '저장'}
+                {saving ? <Spinner size={16} label="저장 중" /> : '저장'}
               </button>
             </>
           )
@@ -224,7 +225,7 @@ export default function QuickButtonsTab({ buttons, setButtons, setFlash }) {
                 onChange={(e) => setEditing({ ...editing, label: e.target.value })}
                 placeholder="예: 배송 조회"
               />
-              <small>짧을수록 한 줄에 많이 들어갑니다. (최대 10자)</small>
+              <small>최대 10자</small>
             </label>
             <label className="admin-field">
               <span>누르면 보내는 메시지</span>

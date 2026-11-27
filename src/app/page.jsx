@@ -45,7 +45,7 @@ const CATEGORY_TILES = [
 
 // 큰 화면 바로 아래 띠: 이 장터가 지키는 것 네 가지 (메인 브랜치와 같은 디자인)
 const LeafIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
     <path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14M5 19c2-4 5-7 9-9" />
   </svg>
 )
@@ -143,30 +143,41 @@ export default async function HomePage() {
   // 관리자가 정한 순서대로, 노출을 켠 섹션만 보여 줍니다. 보여 줄 내용이 없는 섹션은 저절로 빠집니다.
   const sections = {
     season: (
-      <section id="season" className="mk hm hm-season" aria-labelledby="hm-season-h">
-        <div className="container">
-          <HomeProductTabs
-            title="지금 판매 중인 상품"
-            desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
-            tabs={productTabs}
-          />
-        </div>
+      <section id="season" className="mk-section mk-wrap">
+        <HomeProductTabs
+          title="지금 판매 중인 상품"
+          desc={seasonal.length ? `${month}월 제철 수확물 먼저` : '생산자가 직접 올린 상품'}
+          tabs={productTabs}
+        />
       </section>
     ),
-    // 브랜드 띠: 페이지에서 하나뿐인 초록 바탕 구간
     processed: processed.length > 0 ? (
       <section id="processed" className="mk hm hm-band" aria-labelledby="hm-processed-h">
         <div className="container">
           <div className="hm-head hm-head--row">
             <div>
+              <p className="hm-label">상품 {processed.length}종</p>
               <h2 id="hm-processed-h">
                 <Link href={`/people/${processed[0].farmer.id}`}>윤주가 직접 만든</Link>
               </h2>
-              <p className="hm-head__line">천안 과일로 담근 농축액·과일즙</p>
+              <p className="hm-head__line">윤주가 직접 만들어 보내는 상품</p>
             </div>
-            <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
-              가공식품 전체 보기
-            </Link>
+            {/* 오른쪽: 짧은 안내 + 버튼 두 개 ('천안의 농부들' 제목 줄과 같은 배치) */}
+            <div className="hm-head__aside">
+              <p className="hm-head__line">
+                윤주가 원료 고르기부터 포장까지 직접 챙겨요.
+                <br />
+                카페·식당 대량 구매는 고객센터로 문의해 주세요.
+              </p>
+              <div className="hm-btns">
+                <Link href="/products?category=base" className="hm-btn hm-btn--secondary">
+                  가공식품 전체 보기
+                </Link>
+                <Link href="/support" className="hm-btn hm-btn--secondary">
+                  대량 구매 문의
+                </Link>
+              </div>
+            </div>
           </div>
           <div className="hm-grid">
             {processed.slice(0, MAX_CARDS).map((p) => (
@@ -176,37 +187,32 @@ export default async function HomePage() {
         </div>
       </section>
     ) : null,
+    // 왼쪽 소개 칸 + 오른쪽 농가 카드. 농가가 적어도 칸이 비어 보이지 않게 소개 칸을 함께 둡니다.
     farmers: farmers.length > 0 ? (
-      <section id="farmers" className="mk hm hm-farmers" aria-labelledby="hm-farmers-h">
-        <div className="container">
-          <div className="hm-head hm-head--row">
-            <div>
-              <p className="hm-label">생산자 {farmers.length}곳</p>
-              <h2 id="hm-farmers-h">천안의 농부들</h2>
-            </div>
-            <div className="hm-head__aside">
-              <p className="hm-head__line">농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
-              <Link href="/people" className="hm-btn hm-btn--secondary">
-                생산자 전체 보기
-              </Link>
-            </div>
+      <section className="mk-section mk-wrap">
+        <div className="mk-farmers">
+          <div className="mk-farmers__intro">
+            <p className="mk-farmers__eyebrow">생산자 {farmers.length}곳</p>
+            <h2>천안의 농부들</h2>
+            <p>농부가 직접 쓴 이야기와 상품. 누가, 어디서 길렀는지 보고 고르는 장보기.</p>
+            <Link href="/people" className="mk-btn mk-btn--green">
+              생산자 전체 보기
+            </Link>
           </div>
-          <ul className="hm-tiles hm-tiles--3">
+          <div className="mk-farmers__list">
             {farmers.slice(0, 3).map((f) => (
-              <li key={f.id}>
-                <Link href={`/people/${f.id}`} className="hm-tile hm-tile--link">
-                  <span className="hm-tile__media hm-tile__media--wide">
-                    {f.image ? <img src={f.image} alt="" loading="lazy" /> : null}
-                  </span>
+              <Link key={f.id} href={`/people/${f.id}`} className="mk-farmer">
+                {f.image ? <img src={f.image} alt="" loading="lazy" /> : <span className="mk-farmer__noimg" aria-hidden="true" />}
+                <span className="mk-farmer__body">
                   {(f.region || f.years) && (
-                    <span className="hm-tile__label">{[f.region, f.years && `${f.years}년째 농사`].filter(Boolean).join(' · ')}</span>
+                    <span className="mk-farmer__meta">{[f.region, f.years && `${f.years}년째 농사`].filter(Boolean).join(' · ')}</span>
                   )}
-                  <h3 className="hm-tile__title">{f.name}</h3>
-                  {f.quote && <span className="hm-tile__line">“{f.quote}”</span>}
-                </Link>
-              </li>
+                  <strong className="mk-farmer__name">{f.name}</strong>
+                  {f.quote && <span className="mk-farmer__quote">“{f.quote}”</span>}
+                </span>
+              </Link>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
     ) : null,
@@ -285,11 +291,12 @@ export default async function HomePage() {
             </ul>
           </section>
         )}
-      </div>
 
-      {sectionOrder.map((kind) => (
-        <Fragment key={kind}>{sections[kind]}</Fragment>
-      ))}
+        {/* 관리자가 정한 순서의 구간. '지금 판매 중인 상품'·'윤주가 직접 만든'·'천안의 농부들'은 .mk-home 안의 카드 모양을 씁니다 */}
+        {sectionOrder.map((kind) => (
+          <Fragment key={kind}>{sections[kind]}</Fragment>
+        ))}
+      </div>
 
       {/* 관리자 → 콘텐츠 관리 → 팝업에서 켠 팝업 (없으면 아무것도 그리지 않음) */}
       {popups.length > 0 && <HomePopup popups={popups} />}

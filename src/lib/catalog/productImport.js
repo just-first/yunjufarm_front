@@ -132,6 +132,7 @@ function readCsv(buffer) {
 // ── 줄 → 상품 ──
 
 const CATEGORY_ALIASES = { 농산물: 'produce', 선물세트: 'set', 세트: 'set', 가공식품: 'base', 가공품: 'base', 가공: 'base' }
+const TAX_ALIASES = { 면세: 'tax_free', 과세: 'taxable' }
 const UNIT_ALIASES = { kg: 'kg', 키로: 'kg', 킬로: 'kg', 킬로그램: 'kg', g: 'g', 그램: 'g', l: 'L', 리터: 'L', ml: 'ml', 미리: 'ml', 밀리리터: 'ml' }
 
 // '5kg' '7.5 키로' '10개' → { amount, unit }
@@ -193,7 +194,7 @@ function toProduct(records) {
   if (!categoryText) errors.push('종류가 비었어요. 농산물·선물세트·가공식품 중 하나를 적어 주세요.')
   else if (!category) errors.push(`종류 ‘${categoryText}’는 쓸 수 없어요. 농산물·선물세트·가공식품 중 하나를 적어 주세요.`)
 
-  for (const key of ['category', 'storage_type', 'seller_note']) {
+  for (const key of ['category', 'storage_type', 'tax_type', 'seller_note']) {
     const values = new Set(records.map((r) => r[key]).filter(Boolean))
     if (values.size > 1) {
       const label = COLUMNS.find((c) => c.key === key).header
@@ -228,6 +229,10 @@ function toProduct(records) {
       warnings.push(`${categoryLabel(category)}에는 쓰지 않는 칸이라 뺐어요: ${ignored.map((c) => c.header).join(', ')}`)
     }
   }
+  // 부가세 칸은 비우면 미지정입니다. 잘못 적으면 막지 않고 미지정으로 올립니다(관리자가 나중에 정함).
+  const taxText = first('tax_type').replace(/\s+/g, '')
+  const taxType = TAX_ALIASES[taxText] ?? null
+  if (taxText && !taxType) warnings.push(`부가세 ‘${first('tax_type')}’는 쓸 수 없어 비워 뒀어요. 면세·과세 중 하나를 적어 주세요.`)
   if (legal.storage_type && !STORAGE_TYPES.includes(legal.storage_type)) {
     errors.push(`보관 방법 ‘${legal.storage_type}’는 쓸 수 없어요. ${STORAGE_TYPES.join(', ')} 중 하나를 적어 주세요.`)
   }
@@ -249,6 +254,7 @@ function toProduct(records) {
     details,
     harvest_note: first('harvest_note'),
     seller_note: first('seller_note'),
+    ...(taxType && { tax_type: taxType }),
   }
   return { rows: rowNumbers, body, photos, errors, warnings }
 }

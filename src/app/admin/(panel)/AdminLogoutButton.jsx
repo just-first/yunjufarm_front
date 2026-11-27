@@ -2,6 +2,12 @@
 
 import { useState } from 'react'
 
+const LogoutIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />
+  </svg>
+)
+
 const ERROR_MESSAGE = '로그아웃 요청이 실패했어요. 다시 시도해 주세요.'
 
 // 관리자 패널 사이드바의 로그아웃 버튼입니다. 서버 요청이 실제로 성공했을 때만
@@ -31,8 +37,9 @@ export default function AdminLogoutButton() {
   }
 
   return (
-    <div>
-      <button type="button" className="admin-side__link" onClick={handleClick} disabled={submitting}>
+    <div className="admin-side__logout-wrap">
+      <button type="button" className="admin-side__logout" onClick={handleClick} disabled={submitting}>
+        <LogoutIcon />
         {submitting ? '로그아웃 중...' : '로그아웃'}
       </button>
       {error && (

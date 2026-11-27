@@ -78,7 +78,7 @@ export default function VoiceButton({ onText, onInterim, onListeningChange, labe
   return (
     <span className="mk-voice">
       <button type="button" className={`mk-voice__btn${listening ? ' is-on' : ''}`} onClick={listening ? () => rec.current?.stop() : start} aria-pressed={listening} disabled={disabled && !listening}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="9" y="3" width="6" height="11" rx="3" />
           <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
         </svg>

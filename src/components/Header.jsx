@@ -22,9 +22,6 @@ const PRODUCT_MENU = [
       { href: '/products?category=fruit', label: '과일' },
       { href: '/products?category=veg', label: '채소' },
       { href: '/products?category=grain', label: '곡류' },
-      { href: '/#season', label: '이달의 제철상품' },
-      // 링크가 아니라 상추봇을 열고 맞춤 추천 질문을 바로 시작합니다.
-      { chat: 'recommend', label: '맞춤 추천 받기' },
     ],
   },
   {
@@ -44,6 +41,9 @@ const PRODUCT_MENU = [
     links: [
       { href: '/products', label: '전체 상품' },
       { href: '/people', label: '천안 농부 상점' },
+      { href: '/#season', label: '이달의 제철상품' },
+      // 링크가 아니라 상추봇을 열고 맞춤 추천 질문을 바로 시작합니다.
+      { chat: 'recommend', label: '맞춤 추천 받기' },
     ],
   },
 ]
@@ -114,7 +114,7 @@ const CartIcon = (props) => (
 )
 
 const MenuIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" {...props}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" {...props}>
     <path d="M4 6h16M4 12h16M4 18h16" />
   </svg>
 )

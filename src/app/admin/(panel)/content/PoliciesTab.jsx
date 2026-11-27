@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { bumpVersion } from '@/data/policies.js'
 import { DetailList, Drawer } from '../_ui/ui.jsx'
 import EditorFooter from './EditorFooter.jsx'
+import { Spinner } from '@/components/Progress.jsx'
 
 // 약관·방침 본문을 직접 입력해 policies 테이블에 저장합니다. (POST /api/policies)
 // 저장할 때마다 새 버전이 생기고 이전 버전은 손님 화면(/policy/{kind})의 '버전 기록'에 남습니다.
@@ -89,7 +90,7 @@ export default function PoliciesTab({ policies, setPolicies, setFlash, dbError }
         title={open?.title}
         onClose={() => setOpenId(null)}
         footer={
-          open && <EditorFooter onSave={save} canSave={canSave} saveLabel={saving ? '저장 중…' : '새 버전으로 저장'} />
+          open && <EditorFooter onSave={save} canSave={canSave} saveLabel={saving ? <Spinner size={16} label="저장 중" /> : '새 버전으로 저장'} />
         }
       >
         {open && (

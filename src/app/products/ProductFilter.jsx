@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { searchProducts } from '@/data/search.js'
 import { PRODUCE_KINDS, inCategory } from '@/data/marketItems.js'
-import ProductCard from '@/components/ProductCard.jsx'
+import MarketCard from '@/components/MarketCard.jsx'
 import { DEFAULT_SORT, SORTS, isSort, sortProducts } from './productSort.js'
 
 // 상품 목록의 종류 필터와 검색. 상품은 page.jsx가 DB에서 읽어 넘깁니다(storefront.listStoreProducts).
@@ -81,9 +81,9 @@ export default function ProductFilter({ query = '', products, initialFilter = 'a
         </label>
       </div>
       {list.length > 0 ? (
-        <div className="product-grid">
+        <div className="product-grid hm-cards">
           {list.map((p) => (
-            <ProductCard key={p.id} product={p} />
+            <MarketCard key={p.id} product={p} farmer={p.farmer} soldOut={p.soldOut} />
           ))}
         </div>
       ) : (

@@ -7,16 +7,17 @@
    넓은 화면에서는 구간 하나가 한 화면입니다. 글자 크기는 rem(사이트 기본 20px)이라 '글자' 버튼을 따릅니다.
    ========================================================================== */
 
-.hm {
+.hm,
+.hm-cards {
   /* 색: 화면은 거의 무채색, 초록은 행동(채운 버튼·고른 탭·포커스)과 브랜드 띠 하나에만 */
   --hm-ink: #1f2621;
   --hm-text: #2b322d;
-  --hm-muted: #4a514b; /* 바탕 #f2f1ec 위에서도 7:1 */
+  --hm-muted: #4a514b; /* 바탕 #edeff1 위에서도 7:1 */
   --hm-line: rgba(31, 38, 33, 0.14);
   --hm-line-strong: rgba(31, 38, 33, 0.32);
-  --hm-bg: var(--page-bg, #fafaf8);
+  --hm-bg: var(--page-bg, #f8f9fa);
   --hm-surface: #ffffff;
-  --hm-alt: #f2f1ec;
+  --hm-alt: #edeff1;
   --hm-action: var(--forest, #2c5530);
   --hm-action-hover: #24452a;
   --hm-band: var(--forest-ink, #1f3a28);
@@ -54,6 +55,12 @@
   color: var(--hm-text);
 }
 
+/* 상품 목록·관련 상품은 카드 모양(색·글자 변수)만 빌려 씁니다. 홈 화면 여백·바탕은 빼요. */
+.hm-cards {
+  padding: 0;
+  background: none;
+}
+
 /* 구간 하나가 적어도 한 화면 (내용이 많은 휴대폰에서는 내용만큼 길어집니다).
    단, 900px에서 멈춥니다. 4K처럼 세로가 긴 화면에서 한 화면(2160px)을 채우려 들면
    내용(약 800px) 아래로 1400px 넘는 빈 칸이 생겨서, 구간마다 허전해 보입니다. */
@@ -66,7 +73,7 @@
 .hm h1,
 .hm h2 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   color: var(--hm-ink);
   letter-spacing: -0.03em;
   word-break: keep-all;
@@ -95,10 +102,10 @@
 }
 
 .hm h3,
-.hm.mk .mk-card h3 {
+:is(.hm.mk, .hm-cards) .mk-card h3 {
   font-family: var(--font-body);
   font-size: var(--hm-h3);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.015em;
   color: var(--hm-ink);
@@ -554,45 +561,45 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 /* 상품 카드(MarketCard, 공용 부품): 사진 아래 설명(판매자·상품명·가격·담기)을
    테두리 한 줄로 감싸, 글자가 바탕 위에 떠 있지 않고 한 장의 카드로 읽히게 합니다.
    사진은 카드 맨 위에 꽉 차게 넣고, 사진과 설명 사이에만 가로선을 둡니다. */
-.hm .mk-card {
+:is(.hm, .hm-cards) .mk-card {
   padding: 0 0 14px;
-  border: 1px solid var(--hm-line);
+  border: 0; /* 테두리 대신 아주 옅은 그림자로 카드 모양만 */
+  box-shadow: 0 1px 3px rgba(31, 38, 33, 0.06), 0 6px 18px rgba(31, 38, 33, 0.05);
   border-radius: var(--hm-r);
-  background: none;
-  transition: border-color 160ms var(--hm-ease);
+  background: #ffffff; /* 상품명 칸은 늘 흰색 (초록 띠 위에서도) */
+  transition: box-shadow 160ms var(--hm-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hm .mk-card:hover {
-    border-color: var(--hm-line-strong);
+  :is(.hm, .hm-cards) .mk-card:hover {
+    box-shadow: 0 2px 6px rgba(31, 38, 33, 0.08), 0 12px 28px rgba(31, 38, 33, 0.1);
   }
 }
 
-.hm .mk-card__media {
+:is(.hm, .hm-cards) .mk-card__media {
   aspect-ratio: 1;
   border-radius: calc(var(--hm-r) - 1px) calc(var(--hm-r) - 1px) 0 0;
   background: var(--hm-alt);
 }
 
 /* 사진 테두리는 카드 테두리와 겹치니 아래 한 줄(설명과의 경계)만 남깁니다 */
-.hm .mk-card__media::after {
+:is(.hm, .hm-cards) .mk-card__media::after {
   border: 0;
-  border-bottom: 1px solid var(--hm-line);
   border-radius: 0;
 }
 
-.hm .mk-card__media img {
+:is(.hm, .hm-cards) .mk-card__media img {
   transition: transform 400ms var(--hm-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hm .mk-card__media:hover img {
+  :is(.hm, .hm-cards) .mk-card__media:hover img {
     transform: scale(1.03);
     transition-duration: 600ms;
   }
 }
 
-.hm .mk-card__badge {
+:is(.hm, .hm-cards) .mk-card__badge {
   top: 12px;
   left: 12px;
   border-radius: var(--hm-r-sm);
@@ -602,13 +609,13 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 }
 
 /* 사진은 테두리에 꽉 차게, 설명·담기 버튼은 테두리 안쪽으로 14px 들여서 */
-.hm .mk-card > :not(.wish):not(.mk-card__media) {
+:is(.hm, .hm-cards) .mk-card > :not(.wish):not(.mk-card__media) {
   margin-left: 14px;
   margin-right: 14px;
 }
 
 /* 판매자·상품명 링크는 손가락으로 누르기 쉬운 높이(44px) */
-.hm .mk-card__farmer {
+:is(.hm, .hm-cards) .mk-card__farmer {
   display: flex;
   align-items: center;
   align-self: flex-start;
@@ -620,7 +627,7 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   color: var(--hm-muted);
 }
 
-.hm.mk .mk-card h3 {
+:is(.hm.mk, .hm-cards) .mk-card h3 {
   display: block;
   margin-top: 0;
   min-height: 0;
@@ -628,30 +635,30 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   -webkit-line-clamp: unset;
 }
 
-.hm.mk .mk-card h3 a {
+:is(.hm.mk, .hm-cards) .mk-card h3 a {
   display: inline-block;
   padding: 6px 0;
 }
 
 /* 단위도 상품명과 같은 색: 이름과 단위가 한 덩어리로 읽히게 */
-.hm .mk-card__unit {
+:is(.hm, .hm-cards) .mk-card__unit {
   color: inherit;
   font-weight: 400;
 }
 
 /* 가격 줄: 가격 왼쪽, 담기 버튼 오른쪽 */
-.hm .mk-card__price {
+:is(.hm, .hm-cards) .mk-card__price {
   display: flex;
   align-items: center;
   min-height: var(--hm-ctl);
   margin-top: 8px;
   padding-right: 96px;
   font-size: var(--hm-body);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--hm-ink);
 }
 
-.hm .mk-card .cart-add {
+:is(.hm, .hm-cards) .mk-card .cart-add {
   position: absolute;
   right: 14px;
   bottom: 14px;
@@ -673,7 +680,7 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hm .mk-card .cart-add:hover:not(:disabled) {
+  :is(.hm, .hm-cards) .mk-card .cart-add:hover:not(:disabled) {
     transform: translateY(-1px);
     border-color: var(--hm-ink);
     background: rgba(31, 38, 33, 0.04);
@@ -681,23 +688,33 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
   }
 }
 
-.hm .mk-card .cart-add:active:not(:disabled) {
+:is(.hm, .hm-cards) .mk-card .cart-add:active:not(:disabled) {
   transform: translateY(1px) scale(0.985);
 }
 
-.hm .mk-card .cart-add.is-done {
-  border-color: var(--hm-action);
+:is(.hm, .hm-cards) .mk-card .cart-add.is-done,
+:is(.hm, .hm-cards) .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #388228;
+  background: #388228;
+  color: #ffffff;
+}
+
+/* 초록 띠(윤주가 직접 만든) 위에서는 초록이 묻히므로 흰 바탕에 초록 글자로 */
+.hm-band .mk-card .cart-add.is-done,
+.hm-band .mk-card .cart-add.is-done:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: #ffffff;
   color: var(--hm-action);
 }
 
-.hm .mk-card .cart-add:disabled {
+:is(.hm, .hm-cards) .mk-card .cart-add:disabled {
   background: var(--hm-alt);
   border-color: var(--hm-alt);
   color: var(--hm-muted);
 }
 
 /* 찜 하트: 모양은 그대로, 누르는 영역만 44px */
-.hm .wish--overlay::before {
+:is(.hm, .hm-cards) .wish--overlay::before {
   content: '';
   position: absolute;
   inset: -5px;
@@ -707,13 +724,30 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 /* ---------- 7. 브랜드 띠 (윤주가 직접 만든) ---------- */
 
 .hm-band {
+  --hm-band: #3f6b48; /* 너무 진하던 #1f3a28보다 한결 연한 초록 */
   --hm-ink: #ffffff;
   --hm-text: rgba(255, 255, 255, 0.92);
   --hm-muted: rgba(255, 255, 255, 0.82);
   --hm-line: rgba(255, 255, 255, 0.2);
   --hm-line-strong: rgba(255, 255, 255, 0.55);
-  --hm-alt: #2a4a33;
-  background: var(--hm-band);
+  --hm-alt: #4a7754;
+  /* 단색 대신: 왼쪽 위는 햇빛 받은 듯 조금 밝고, 오른쪽 아래로 갈수록 깊은 초록.
+     가장 밝은 곳에서도 흰 글자가 읽히는 밝기(제목·안내 글이 있는 왼쪽 위 약 4:1 이상) */
+  background:
+    radial-gradient(110% 85% at 6% 0%, rgba(214, 236, 190, 0.22) 0%, rgba(214, 236, 190, 0) 58%),
+    radial-gradient(85% 75% at 100% 100%, rgba(12, 32, 18, 0.42) 0%, rgba(12, 32, 18, 0) 62%),
+    linear-gradient(155deg, #578a5f 0%, #3f6b48 48%, #2a4b31 100%);
+}
+
+/* 초록 띠 위쪽 여백: 다른 칸(PC 120px·휴대폰 96px)보다 짧게 */
+.hm.hm-band {
+  padding-top: 72px;
+}
+
+@media (max-width: 720px) {
+  .hm.hm-band {
+    padding-top: 48px;
+  }
 }
 
 .hm-band :focus-visible {
@@ -721,12 +755,28 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hm-band .hm-btn--secondary:hover,
-  .hm-band .mk-card .cart-add:hover:not(:disabled) {
+  .hm-band .hm-btn--secondary:hover {
     background: rgba(255, 255, 255, 0.08);
     border-color: #ffffff;
     color: #ffffff;
   }
+}
+
+/* 초록 띠 안의 상품 카드는 흰 바탕이라, 글자·선 색을 원래(진한 색)로 되돌립니다. */
+.hm-band .mk-card {
+  --hm-ink: #1f2621;
+  --hm-text: #2b322d;
+  --hm-muted: #4a514b;
+  --hm-line: rgba(31, 38, 33, 0.14);
+  --hm-line-strong: rgba(31, 38, 33, 0.32);
+}
+
+.hm-band .mk-card :focus-visible {
+  outline-color: var(--forest, #2c5530);
+}
+
+.hm-band .hm-label {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .hm-band .mk-card__badge {
@@ -797,6 +847,15 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     --hm-padb: 48px;
   }
 
+  /* 휴대폰: '종류별로 둘러보기' 동그라미 아래 빈 곳 줄이기 (위쪽 묶음의 아래 여백 + 다음 칸의 위 여백이 겹쳐 약 180px이던 것을 약 56px로) */
+  .mk-home {
+    padding-bottom: 0;
+  }
+
+  .mk-home + .hm {
+    padding-top: 56px;
+  }
+
   .hm-head {
     margin-bottom: 32px;
   }
@@ -865,18 +924,69 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     bottom: auto;
   }
 
-  .hm .mk-card__price {
-    flex-direction: column;
-    align-items: flex-start;
-    padding-right: 0;
+  /* 카드가 짧아진 만큼 줄 사이도 조금 좁게 */
+  .hm-grid,
+  .product-grid.hm-cards {
+    row-gap: 14px;
   }
 
-  /* 좁은 화면에서는 담기 버튼을 가격 아래 한 줄로. (너비는 테두리 안쪽에 맞춥니다) */
-  .hm .mk-card .cart-add {
-    position: static;
+  /* 상품명이 길면(예: [윤주톡톡] 패션후르츠베이스 1.9kg) 두 줄까지만 */
+  :is(.hm.mk, .hm-cards) .mk-card h3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 휴대폰: 상품 카드를 세로로 짧게 (약 370px → 250px)
+     사진은 4:3, 판매자·상품명 여백을 줄이고, 담기는 가격 오른쪽 동그란 장바구니 버튼으로 */
+  :is(.hm, .hm-cards) .mk-card__media {
+    aspect-ratio: 4 / 3;
+  }
+
+  :is(.hm, .hm-cards) .mk-card__farmer {
+    min-height: 0;
+    margin-top: 10px;
+    font-size: 0.8rem;
+  }
+
+  :is(.hm.mk, .hm-cards) .mk-card h3 a {
+    display: inline; /* inline-block이면 두 줄 자르기가 안 먹어요 */
+    padding: 0;
+  }
+
+  :is(.hm.mk, .hm-cards) .mk-card h3 {
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
+
+  :is(.hm, .hm-cards) .mk-card__price {
+    min-height: 40px;
+    margin-top: 2px;
+    padding-right: 46px;
+  }
+
+  :is(.hm, .hm-cards) .mk-card .cart-add {
+    right: 10px;
+    bottom: 12px;
+    width: 40px;
+    min-height: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0; /* 글자는 숨기고 장바구니 그림만 (버튼 이름은 aria-label로 읽힘) */
+  }
+
+  :is(.hm, .hm-cards) .mk-card .cart-add svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* 품절은 그림이 없어 글자로 */
+  :is(.hm, .hm-cards) .mk-card .cart-add:disabled {
     width: auto;
-    align-self: stretch;
-    margin-top: 8px;
+    padding: 0 10px;
+    font-size: 0.78rem;
   }
 
   .hm-close__photo {
