@@ -5,6 +5,7 @@ import { cancelTossPayment, loadGroup, releaseOrders } from '@/lib/shop/orders.j
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 import { isSold } from '@/lib/shop/soldStatus.js'
 import { averageRating } from '@/lib/catalog/rating.js'
+import { canTrack } from '@/lib/shop/tracker.js'
 
 // 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
 // 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
@@ -188,7 +189,7 @@ async function closeClaim(order, label, adminId, now) {
 
 /**
  * 관리자 주문 처리
- *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 완료 (택배 조회 연동 전이라 발송 = 배송 완료)
+ *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 중(택배 조회 키 있음) 또는 배송 완료(없음)
  *   deliver                           배송 중 → 배송 완료 (예전에 '배송 중'으로 남은 주문용)
  *   cancel  { reason }                보내기 전 주문 취소 + 이 판매자 몫만 토스 부분 취소, 재고 복구
  *   refund  { amount, note }          반품·분쟁 환불(전액·부분). 전액이면 '취소', 부분이면 '배송 완료'로 닫습니다
@@ -208,14 +209,27 @@ export async function adminOrderAction(id, body, adminId) {
       const carrier = clean(body.carrier, 30) || null
       if (!trackingNo) return fail('송장번호를 입력하세요.')
       if (!['paid', 'preparing'].includes(order.status)) return fail('결제 완료·준비 중인 주문만 발송 처리할 수 있습니다.', 409)
-      // 택배 배송 조회 연동 전까지는 발송하면 바로 '배송 완료'로 봅니다. (구매 후기·구매 확정이 바로 열립니다)
-      // 연동이 붙으면 여기서 'shipping'으로 두고, 조회 결과가 배달 완료일 때 'deliver'를 부르면 됩니다.
+      // 택배 조회 키(TRACKER_DELIVERY_*)가 있고 조회되는 택배사면 '배송 중'으로 두고, 택배사 기록이 배달 완료일 때
+      // 예약 작업·손님 조회가 '배송 완료'로 바꿉니다. (src/lib/shop/deliveryCheck.js)
+      // 키가 없으면 예전처럼 발송 = 배송 완료로 봅니다. (구매 후기·구매 확정이 바로 열립니다)
+      const tracked = canTrack(carrier)
       const changed = must(
-        await db().from('orders').update({ status: 'delivered' }).eq('id', id).in('status', ['paid', 'preparing']).select('id'),
+        await db()
+          .from('orders')
+          .update({ status: tracked ? 'shipping' : 'delivered' })
+          .eq('id', id)
+          .in('status', ['paid', 'preparing'])
+          .select('id'),
       )
       if (!changed.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
-      must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: now }))
-      message = `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
+      must(
+        await db()
+          .from('shipments')
+          .insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: tracked ? null : now }),
+      )
+      message = tracked
+        ? `발송 처리했습니다. 배송 중이며, 택배사에서 배달 완료되면 자동으로 배송 완료로 바뀝니다. (송장 ${trackingNo})`
+        : `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
       break
     }
     case 'deliver': {
