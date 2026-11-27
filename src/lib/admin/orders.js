@@ -53,7 +53,7 @@ function toAdminOrder(o, { buyers, sellers, now }) {
   const requested = refunds.find((r) => r.status === 'requested')
   const dispute = [...(o.disputes ?? [])].sort((a, b) => (a.opened_at < b.opened_at ? 1 : -1))[0]
   const refunded = doneRefunds(o)
-  const lastHandled = refunds.find((r) => r.status === 'done' || r.status === 'rejected')
+  const lastHandled = refunds.find((r) => ['done', 'rejected', 'approved'].includes(r.status))
   const startedAt = payment?.paid_at ?? o.created_at
   const waiting = o.status === 'paid' || o.status === 'preparing'
 
@@ -80,7 +80,9 @@ function toAdminOrder(o, { buyers, sellers, now }) {
     refundedAmount: refunded || null,
     refundable: Math.max(0, orderTotal(o) - refunded),
     adminNote: lastHandled
-      ? lastHandled.status === 'rejected'
+      ? lastHandled.status === 'approved' // 적립금 보상·교환 완료 (돈 없이 닫은 신청)
+        ? lastHandled.reject_reason ?? '처리 완료'
+        : lastHandled.status === 'rejected'
         ? `환불 거절 · ${lastHandled.reject_reason ?? ''}`
         : `${KIND_LABEL[lastHandled.kind] ?? '환불'} ${lastHandled.amount.toLocaleString('ko-KR')}원 · ${lastHandled.reason ?? ''}`
       : null,
@@ -158,6 +160,33 @@ async function loadAdminOrder(id) {
 }
 
 /**
+ * 반품·분쟁 신청을 돈 없이 닫습니다 (적립금 보상·교환 완료). 주문은 '배송 완료'로 돌리고,
+ * 신청(refunds)은 'approved' + 처리 내용, 열린 분쟁은 해결로 남깁니다.
+ * 주문 상태를 조건부로 바꿔 동시에 두 번 처리되지 않게 합니다.
+ */
+async function closeClaim(order, label, adminId, now) {
+  const changed = must(
+    await db().from('orders').update({ status: 'delivered' }).eq('id', order.id).in('status', ['refund_requested', 'disputed']).select('id'),
+  )
+  if (!changed.length) return fail('반품·분쟁 중인 주문이 아닙니다. 새로고침해 주세요.', 409)
+  must(
+    await db()
+      .from('refunds')
+      .update({ status: 'approved', reject_reason: label, processed_by: adminId, processed_at: now })
+      .eq('order_id', order.id)
+      .eq('status', 'requested'),
+  )
+  must(
+    await db()
+      .from('disputes')
+      .update({ status: 'resolved', resolution: label, resolved_by: adminId, resolved_at: now })
+      .eq('order_id', order.id)
+      .neq('status', 'resolved'),
+  )
+  return { ok: true }
+}
+
+/**
  * 관리자 주문 처리
  *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 완료 (택배 조회 연동 전이라 발송 = 배송 완료)
  *   deliver                           배송 중 → 배송 완료 (예전에 '배송 중'으로 남은 주문용)
@@ -215,33 +244,21 @@ export async function adminOrderAction(id, body, adminId) {
       const points = Math.floor(Number(body.points))
       const note = clean(body.note, 300)
       if (!Number.isInteger(points) || points < 1 || points > 1_000_000) return fail('보상할 적립금을 1원 이상으로 입력하세요.')
-      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
       const group = must(await db().from('order_groups').select('buyer_id').eq('id', order.group_id).maybeSingle())
       if (!group?.buyer_id) return fail('구매자를 찾을 수 없습니다.', 409)
+      const label = `적립금 ${points.toLocaleString('ko-KR')}원 보상${note ? ` · ${note}` : ''}`
+      // 신청을 먼저 닫고(한 번만 성공), 닫은 경우에만 적립합니다. 버튼을 두 번 눌러도 두 번 쌓이지 않습니다.
+      const closed = await closeClaim(order, label, adminId, now)
+      if (closed.error) return closed
       must(await db().from('point_transactions').insert({ user_id: group.buyer_id, amount: points, reason: `보상 · ${note || '상품 문제'}`, order_id: id }))
-      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
-      must(
-        await db()
-          .from('refunds')
-          .update({ status: 'rejected', reject_reason: `적립금 ${points.toLocaleString('ko-KR')}원 보상${note ? ` · ${note}` : ''}`, processed_by: adminId, processed_at: now })
-          .eq('order_id', id)
-          .eq('status', 'requested'),
-      )
       message = `적립금 ${points.toLocaleString('ko-KR')}원으로 보상하고 신청을 닫았습니다.`
       break
     }
     case 'exchangeDone': {
       // 교환: 새 상품을 보냈으면 환불 없이 신청을 닫습니다.
       const note = clean(body.note, 300)
-      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
-      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
-      must(
-        await db()
-          .from('refunds')
-          .update({ status: 'approved', reject_reason: `교환 완료${note ? ` · ${note}` : ''}`, processed_by: adminId, processed_at: now })
-          .eq('order_id', id)
-          .eq('status', 'requested'),
-      )
+      const closed = await closeClaim(order, `교환 완료${note ? ` · ${note}` : ''}`, adminId, now)
+      if (closed.error) return closed
       message = '교환 완료로 신청을 닫았습니다.'
       break
     }
