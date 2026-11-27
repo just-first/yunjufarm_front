@@ -7,8 +7,9 @@ const STEPS = ['주문 접수', '결제 확인', '배송 중', '배송 완료']
 const STEP_OF = { '입금 대기': 0, '결제 완료': 1, '상품 준비 중': 1, '배송 중': 2, '배송 완료': 3, '구매 확정': 3 }
 
 // 마이페이지 '배송 조회' 탭. now는 화면이 뜬 뒤의 현재 시각입니다.
+// onRefresh(order): 배송 상황을 열어 배송 완료로 바뀐 주문을 다시 읽습니다.
 // rules는 관리자 설정의 배송 규칙(mypage/page.jsx). 배송비는 생산자마다 다르므로 기본값으로만 안내합니다.
-export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULES }) {
+export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULES, onRefresh }) {
   const { cutoffHour, shipWeekdays, transitDays } = rules
   return (
     <>
@@ -83,7 +84,7 @@ export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULE
                         <dt>송장{s.seller && ` (${s.seller})`}</dt>
                         <dd>
                           {s.carrier} {s.trackingNo}{' '}
-                          <TrackingInfo carrier={s.carrier} trackingNo={s.trackingNo} />
+                          <TrackingInfo carrier={s.carrier} trackingNo={s.trackingNo} onDelivered={() => onRefresh?.(o)} />
                         </dd>
                       </div>
                     ))}
