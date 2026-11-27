@@ -1181,6 +1181,7 @@ button.recipe-item {
 .pdp.toast {
   border-radius: var(--p-r-sm);
   background: var(--p-ink);
+  color: #fff; /* .pdp의 글자색(진한 회색)이 덮어쓰지 않게 */
   box-shadow: 0 12px 32px rgba(31, 38, 33, 0.18);
 }
 
@@ -1572,6 +1573,16 @@ button.recipe-item {
   html:has(.pdp-buybar.is-on) .floating {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
+
+  /* '담았어요' 알림도 구매 바를 가리지 않게 그 위에 띄웁니다 */
+  html:has(.pdp-buybar.is-on) .pdp.toast {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  /* 고정 구매 바에 마지막 내용이 가리지 않게 */
+  .pdp.detail-body {
+    padding-bottom: 88px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1622,8 +1633,4 @@ button.recipe-item {
     font-size: 0.95rem;
   }
 
-  /* 고정 구매 바에 마지막 내용이 가리지 않게 */
-  .pdp.detail-body {
-    padding-bottom: 88px;
-  }
 }
