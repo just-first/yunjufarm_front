@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth.js'
+import MfaSection from './MfaSection.jsx'
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/
 const EMPTY = { current: '', next: '', confirm: '' }
@@ -86,6 +87,8 @@ export default function AccountView() {
             </form>
           )}
         </section>
+
+        <MfaSection />
 
         <WithdrawSection />
 

@@ -32,6 +32,7 @@ const TITLES = {
   agree: '약관 동의',
   sent: '인증 메일을 보냈어요',
   forgot: '비밀번호 찾기',
+  mfa: '2단계 인증',
 }
 
 // 가입 화면과 동의 화면('agree')이 함께 쓰는 동의 목록입니다.
@@ -98,11 +99,18 @@ export default function LoginModal() {
     resendConfirmation,
     requestPasswordReset,
     saveConsents,
+    mfaPending,
+    verifyMfa,
+    cancelMfa,
     nextPath,
   } = useAuth()
   const router = useRouter()
-  // login | signup | agree | sent | forgot  (예전 'email' 화면은 signup으로 합쳤습니다)
-  const [view, setView] = useState(user?.needsConsent ? 'agree' : modalView === 'email' ? 'signup' : modalView)
+  // login | signup | agree | sent | forgot | mfa  (예전 'email' 화면은 signup으로 합쳤습니다)
+  const [view, setView] = useState(
+    mfaPending ? 'mfa' : user?.needsConsent ? 'agree' : modalView === 'email' ? 'signup' : modalView,
+  )
+  // 2단계 인증 화면의 6자리 코드
+  const [code, setCode] = useState('')
   // 로그인한 채로 연 비밀번호 찾기(마이페이지 → 계정 관리)는 본인 이메일을 미리 채웁니다.
   const [form, setForm] = useState({ name: '', email: user?.email ?? '', password: '', confirm: '' })
   // "로그인 상태 유지" — 지난번 선택을 기본값으로 씁니다. (src/lib/auth/keepLogin.js)
@@ -123,9 +131,17 @@ export default function LoginModal() {
     if (needsConsent) setView('agree')
   }, [needsConsent])
 
+  // 2단계 인증을 켠 계정이 비밀번호(또는 구글·네이버)를 통과하면 코드 입력 화면으로 넘어갑니다.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (mfaPending) setView('mfa')
+  }, [mfaPending])
+
   // 동의 화면에서는 동의 없이 창만 닫고 쇼핑을 이어가지 못하게, 닫으면 로그아웃합니다.
+  // 코드 입력 화면도 같습니다 — 닫으면 비밀번호까지만 확인한 세션을 지웁니다.
   const dismiss = async () => {
     if (view === 'agree' && needsConsent) await logout()
+    if (view === 'mfa' && mfaPending) await cancelMfa()
     closeModal()
   }
 
@@ -185,6 +201,26 @@ export default function LoginModal() {
   const consentRecords = () =>
     AGREEMENTS.map((a) => ({ kind: a.kind, agreed: agreed[a.kind], version: policies?.[a.kind]?.version ?? null }))
 
+  // 로그인이 필요한 화면에서 넘어왔으면 그 화면으로 돌려보냅니다(closeModal이 nextPath를 지우므로 먼저 챙깁니다).
+  const finishLogin = () => {
+    const target = nextPath
+    closeModal()
+    if (target) router.push(target)
+  }
+
+  const handleMfa = async (e) => {
+    e.preventDefault()
+    const digits = code.replace(/\s/g, '')
+    if (!/^\d{6}$/.test(digits)) return setError('인증 앱에 표시된 6자리 숫자를 입력해주세요.')
+    setError('')
+    setSubmitting(true)
+    const result = await verifyMfa(digits)
+    setSubmitting(false)
+    if (result.ok) return finishLogin()
+    setCode('')
+    setError(result.message)
+  }
+
   const handleLogin = async (e) => {
     e.preventDefault()
     setError('')
@@ -192,13 +228,8 @@ export default function LoginModal() {
     setSubmitting(true)
     const result = await login({ email: form.email, password: form.password, keep })
     setSubmitting(false)
-    if (result.ok) {
-      // 로그인이 필요한 화면에서 넘어왔으면 그 화면으로 돌려보냅니다(closeModal이 nextPath를 지우므로 먼저 챙깁니다).
-      const target = nextPath
-      closeModal()
-      if (target) router.push(target)
-      return
-    }
+    if (result.ok) return finishLogin()
+    if (result.mfa) return go('mfa')
     if (result.notEmail) {
       // 관리자 아이디 로그인이 실패하면 브라우저의 이메일 형식 안내와 같은 말풍선을 띄웁니다.
       const input = loginIdRef.current
@@ -298,6 +329,7 @@ export default function LoginModal() {
           {view === 'signup' && <p>이메일로 가입하고 인증 메일을 확인해주세요</p>}
           {view === 'forgot' && <p>가입한 이메일로 재설정 링크를 보내드려요</p>}
           {view === 'agree' && <p>윤주팜을 이용하려면 아래 약관에 동의해주세요</p>}
+          {view === 'mfa' && <p>이 계정은 2단계 인증을 켜 두었어요</p>}
         </div>
 
         {view === 'login' && (
@@ -459,6 +491,45 @@ export default function LoginModal() {
               ← 로그인으로 돌아가기
             </button>
           </div>
+        )}
+
+        {view === 'mfa' && mfaPending && (
+          <>
+            <form className="form" onSubmit={handleMfa}>
+              <p className="account__email">{mfaPending.email}</p>
+              <p>휴대폰의 인증 앱(Google Authenticator 등)에서 윤주팜 항목의 6자리 숫자를 입력해주세요. 숫자는 30초마다 바뀝니다.</p>
+              <label className="field">
+                <span>인증 코드</span>
+                <input
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9 ]*"
+                  maxLength={7}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="123456"
+                  autoFocus
+                  required
+                />
+              </label>
+              {error && <p className="form__error">{error}</p>}
+              <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
+                {submitting ? '확인 중...' : '확인'}
+              </button>
+            </form>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={async () => {
+                await cancelMfa()
+                setCode('')
+                go('login')
+              }}
+            >
+              ← 다른 계정으로 로그인
+            </button>
+          </>
         )}
 
         {view === 'forgot' && (

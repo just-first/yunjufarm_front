@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import Link from 'next/link'
 import SellerBar from '../SellerBar.jsx'
 import NotifySetting from './NotifySetting.jsx'
 import { INHERITED_FIELDS } from '@/data/sellerProfile.js'
@@ -289,6 +290,15 @@ export default function SellerSettings({ initial, farmer, shippingDefaults }) {
           </form>
 
           <NotifySetting />
+
+          {/* 2단계 인증은 구매자·판매자 같은 계정이라 계정 관리 화면 한 곳에서 켭니다. (src/app/mypage/account/MfaSection.jsx) */}
+          <section className="mk-panel" style={{ marginTop: 16 }}>
+            <h2 className="mk-panel__title">로그인 보안</h2>
+            <p>
+              2단계 인증을 켜면 로그인 때 휴대폰 인증 앱의 6자리 숫자를 한 번 더 확인해요. 정산 계좌가 있는 판매자 계정은 켜 두기를
+              권해요. <Link href="/mypage/account">계정 관리에서 켜기 →</Link>
+            </p>
+          </section>
         </div>
       </div>
     </div>
