@@ -138,6 +138,7 @@ export default function SettingsForm({ initial, topics, alimtalk }) {
   const business = useSection(initial.business, { name: 'business', fromSettings: (s) => s.business })
   const recipients = useSection(initial.recipients, { name: 'recipients', fromSettings: (s) => s.recipients })
   const alimtalkOff = useSection(initial.alimtalk?.off ?? [], { name: 'alimtalk', toValues: (off) => ({ off }), fromSettings: (s) => s.alimtalk?.off ?? [] })
+  const reviewPoints = useSection(pointsView(initial.reviewPoints), { name: 'reviewPoints', fromSettings: (s) => pointsView(s.reviewPoints) })
 
   const shippingErrors = errorsOf(shipping.draft, { baseFee: {}, freeOver: {}, cutoffHour: { max: 23 } })
   const scheduleErrors = errorsOf(schedule.draft, {
@@ -153,7 +154,7 @@ export default function SettingsForm({ initial, topics, alimtalk }) {
 
   return (
     <>
-      <PageHead title="설정" desc="배송비·기준일·수수료율·사업자 정보·알림 수신자·알림톡을 관리합니다." />
+      <PageHead title="설정" desc="배송비·기준일·수수료율·후기 적립금·사업자 정보·알림 수신자·알림톡을 관리합니다." />
 
       <Section
         title="배송비"
@@ -257,12 +258,44 @@ export default function SettingsForm({ initial, topics, alimtalk }) {
         </div>
       </Section>
 
+      <ReviewPointsSection section={reviewPoints} />
+
       <BusinessSection section={business} />
 
       <RecipientsSection section={recipients} topics={topics} />
 
       {alimtalk && <AlimtalkSection section={alimtalkOff} status={alimtalk} />}
     </>
+  )
+}
+
+// 구매 후기 적립금: 켜기 + 사진·글 후기 금액 (저장하면 바로 적용, 이미 준 적립금은 그대로)
+const pointsView = (p) => ({ on: p?.on ?? true, photo: String(p?.photo ?? 500), text: String(p?.text ?? 100) })
+
+function ReviewPointsSection({ section }) {
+  const { draft } = section
+  const errors = draft.on ? errorsOf(draft, { photo: { max: 100000 }, text: { max: 100000 } }) : {}
+  const set = (key) => (value) => section.setDraft({ ...draft, [key]: value })
+  return (
+    <Section
+      title="구매 후기 적립금"
+      desc="손님이 구매 후기를 쓰면 적립금을 줍니다. 글 후기에 나중에 사진을 붙이면 차액을 더 줍니다. 바꾼 값은 이후 후기부터 적용됩니다."
+      section={section}
+      error={firstError(errors)}
+    >
+      <label className="settings-check settings-switch">
+        <input type="checkbox" checked={draft.on} onChange={(e) => set('on')(e.target.checked)} />
+        <span>후기 적립금 주기</span>
+      </label>
+      {draft.on ? (
+        <div className="admin-form-grid settings-narrow">
+          <NumberField label="사진 후기" unit="원" value={draft.photo} onChange={set('photo')} error={errors.photo} hint="사진을 한 장 이상 붙인 후기" />
+          <NumberField label="글 후기" unit="원" value={draft.text} onChange={set('text')} error={errors.text} hint="0원이면 글 후기에는 주지 않습니다." />
+        </div>
+      ) : (
+        <p className="settings-note">꺼 두면 새 후기에 적립금을 주지 않고, 후기 쓰는 화면의 적립 안내도 숨깁니다. 이미 받은 적립금은 그대로예요.</p>
+      )}
+    </Section>
   )
 }
 
