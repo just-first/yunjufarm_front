@@ -22,6 +22,12 @@ export const ADMIN_MENU = [
     features: ['전체 주문 조회', '판매자 대리 처리', '분쟁 환불 처리'],
   },
   {
+    slug: 'late-orders',
+    label: '발송 지연',
+    phase: 1,
+    features: ['오늘 마감·기한 지난 주문', '지연 주문 취소·환불', '자동 취소 (AUTO_CANCEL_LATE_DAYS)'],
+  },
+  {
     slug: 'payments',
     label: '결제·수익 관리',
     phase: 1,
@@ -99,7 +105,7 @@ export const findMenu = (slug) => ADMIN_MENU.find((m) => m.slug === slug)
 // 사이드바 묶음. 메뉴가 많아 비슷한 일끼리 묶고, 묶음 제목을 누르면 펼쳐집니다. (AdminNav.jsx)
 // 메뉴가 하나뿐인 묶음은 제목 없이 바로 링크로 보입니다. 주소(/admin/<slug>)는 묶음과 관계없이 그대로입니다.
 export const ADMIN_GROUPS = [
-  { label: '주문·돈', slugs: ['orders', 'payments', 'settlements', 'vat'] },
+  { label: '주문·돈', slugs: ['orders', 'late-orders', 'payments', 'settlements', 'vat'] },
   { label: '판매자·상품', slugs: ['sellers', 'products', 'banned-words'] },
   { label: '손님', slugs: ['members', 'inquiries', 'chatbot'] },
   { label: '홈페이지', slugs: ['content'] },

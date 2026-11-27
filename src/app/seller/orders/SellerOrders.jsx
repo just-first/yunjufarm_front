@@ -76,6 +76,12 @@ export default function SellerOrders() {
             <p className="mk-shop__hint">
               결제 완료 주문 · 송장 입력 → [발송 처리]
             </p>
+            {(orders ?? []).some((o) => o.lateDays > 0) && (
+              <p className="mk-late-alert" role="alert">
+                <strong>보낼 날짜가 지난 주문 {(orders ?? []).filter((o) => o.lateDays > 0).length}건</strong>
+                <span>계속 보내지 않으면 주문이 취소되고 손님께 환불될 수 있어요</span>
+              </p>
+            )}
             {flash && (
               <p className="mk-seller-flash" role="status">
                 {flash}
@@ -126,11 +132,14 @@ export default function SellerOrders() {
                           <span className={`mk-inquiries__status ${DONE_STATUS.includes(o.status) ? 'is-done' : ''}`}>
                             {o.statusLabel}
                             {o.status === 'paid' && <small className="mk-inquiries__new">새 주문</small>}
+                            {o.lateDays > 0 && <small className="mk-late-tag">{o.lateDays}일 지남</small>}
+                            {o.lateDays === 0 && <small className="mk-late-tag mk-late-tag--today">오늘 마감</small>}
                           </span>
                           <span className="mk-inquiries__title">
                             <strong>{o.items.map((i) => `${i.name}${i.option ? ` ${i.option}` : ''} ×${i.qty}`).join(', ')}</strong>
                             <small>
                               {o.groupId} · {o.receiver.name || '-'} · {o.orderedAt} · {formatPrice(o.total)}
+                              {o.shipBy && ` · 발송 기한 ${o.shipBy}`}
                             </small>
                           </span>
                         </button>
@@ -234,6 +243,15 @@ function OrderDetail({ order: o, onDone }) {
         <p className="mk-shop__hint">
           손님 반품 신청({o.claim.at}): {o.claim.reason} — 관리자가 확인한 뒤 처리해요.
         </p>
+      )}
+      {o.claim?.images?.length > 0 && (
+        <div className="mk-claim-photos">
+          {o.claim.images.map((src) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer">
+              <img src={src} alt="반품 사진" />
+            </a>
+          ))}
+        </div>
       )}
       {o.status === 'disputed' && <p className="mk-shop__hint">분쟁 중인 주문이에요. 관리자가 연락드릴 수 있어요.</p>}
       {o.closeNote && <p className="mk-shop__hint">{o.closeNote}</p>}

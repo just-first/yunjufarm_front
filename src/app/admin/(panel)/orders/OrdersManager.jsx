@@ -244,6 +244,18 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
                   <span>판매자 주장</span>
                   <p className="admin-quote">{open.dispute.sellerClaim}</p>
                 </div>
+                {open.dispute.images?.length > 0 && (
+                  <div className="admin-field">
+                    <span>구매자 사진</span>
+                    <div className="admin-claim-photos">
+                      {open.dispute.images.map((src) => (
+                        <a key={src} href={src} target="_blank" rel="noreferrer">
+                          <img src={src} alt="반품 사진" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
 

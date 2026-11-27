@@ -102,6 +102,7 @@ function toAdminOrder(o, { buyers, sellers, now }) {
               requestedAmount: Math.min(requested.amount, orderTotal(o) - refunded),
               buyerClaim: requested.reason,
               sellerClaim: null,
+              images: requested.images ?? [],
             }
           : null,
   }

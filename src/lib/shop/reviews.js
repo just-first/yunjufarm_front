@@ -4,6 +4,7 @@ import { DETAIL_IMAGE_SLOT } from '@/app/seller/productForm.js'
 import { maskName, profileNames } from './names.js'
 import { cleanReviewImages } from '@/lib/storage/userImages.js'
 import { averageRating } from '@/lib/catalog/rating.js'
+import { awardReviewPoints } from '@/lib/shop/points.js'
 
 // 구매 후기(reviews). 받은 주문(배송 완료·구매 확정)의 상품 한 줄(order_items)마다 구매 후기 하나를 씁니다.
 // 서버 키로 읽고 쓰므로 RLS("구매자 후기 작성")와 같은 조건을 여기서 확인합니다.
@@ -160,7 +161,8 @@ export async function createReview(userId, { orderItemId, rating, body, images }
     .single()
   if (error?.code === '23505') return { error: '이미 구매 후기를 쓴 상품이에요.', status: 409 }
   must({ data, error })
-  return { id: data.id }
+  const points = await awardReviewPoints(userId, { reviewId: data.id, orderItemId: item.id, hasPhoto: photos.images.length > 0 })
+  return { id: data.id, points }
 }
 
 /** 내 구매 후기 고치기 (별점·내용·사진). images를 보내지 않으면 사진은 그대로 둡니다. */
@@ -181,7 +183,9 @@ export async function updateReview(userId, id, { rating, body, images }) {
       .select('id'),
   )
   if (!rows.length) return { error: '구매 후기를 찾을 수 없어요.', status: 404 }
-  return { id }
+  // 글 후기에 나중에 사진을 붙이면 사진 후기 적립과의 차액을 더 줍니다.
+  const points = photos?.images.length ? await awardReviewPoints(userId, { reviewId: id, hasPhoto: true }) : 0
+  return { id, points }
 }
 
 
@@ -223,7 +227,7 @@ export async function listSellerReviews(sellerId) {
 export async function replyReview(sellerId, id, reply) {
   const text = String(reply ?? '').trim().slice(0, MAX_REVIEW_LENGTH)
   const review = must(
-    await db().from('reviews').select('id, product:products(seller_id)').eq('id', String(id ?? '')).maybeSingle(),
+    await db().from('reviews').select('id, buyer_id, seller_reply, product:products(seller_id, name)').eq('id', String(id ?? '')).maybeSingle(),
   )
   if (!review || review.product?.seller_id !== sellerId) return { error: '구매 후기를 찾을 수 없어요.', status: 404 }
   // 서버 키로 쓰면 트리거(reviews_before_update)가 답글 시각을 채우지 않아 여기서 넣습니다.
@@ -233,5 +237,18 @@ export async function replyReview(sellerId, id, reply) {
       .update({ seller_reply: text || null, seller_replied_at: text ? new Date().toISOString() : null })
       .eq('id', review.id),
   )
+  // 처음 단 답글이면 후기를 쓴 손님에게 사이트 알림을 남깁니다. (고친 답글은 다시 알리지 않습니다)
+  if (text && !review.seller_reply && review.buyer_id) {
+    const { error } = await db()
+      .from('notifications')
+      .insert({
+        user_id: review.buyer_id,
+        kind: 'review_reply',
+        title: '농부님이 후기에 답글을 달았어요',
+        body: `${review.product?.name ?? '상품'} · ${text.length > 40 ? `${text.slice(0, 40)}…` : text}`,
+        link: '/mypage?tab=reviews',
+      })
+    if (error) console.error('[reviews] 답글 알림을 남기지 못했습니다', error.message)
+  }
   return { id: review.id }
 }

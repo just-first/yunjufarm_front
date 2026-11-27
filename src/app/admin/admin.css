@@ -1182,3 +1182,17 @@ a.admin-card:hover {
   outline: 3px solid var(--leaf);
   outline-offset: 2px;
 }
+
+/* 발송 지연 단계 (late-orders) */
+.late-ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.late-ladder li { padding: 12px; border: 1px solid var(--admin-line, #e3e6df); border-radius: 10px; background: #fff; }
+.late-ladder b { display: block; font-size: 0.8rem; color: #2c5530; }
+.late-ladder strong { display: block; margin-top: 4px; }
+.late-ladder small { display: block; margin-top: 2px; color: #5d665f; font-size: 0.8rem; }
+.late-ladder li.is-danger { border-color: #f3b1a9; background: #fff5f4; }
+.late-ladder li.is-danger b { color: #b42318; }
+@media (max-width: 720px) { .late-ladder { grid-template-columns: 1fr; } }
+
+/* 반품 신청 사진 */
+.admin-claim-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-claim-photos img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e6df; }

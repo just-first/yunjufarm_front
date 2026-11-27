@@ -48,3 +48,65 @@ export function shapeVisitStats(rows, now = new Date()) {
   }
   return { today, nowHour, hours, days }
 }
+
+// ---------------------------------------------------------------------------
+// 유입 경로: 사람(그날의 visitor)마다 처음 들어온 사이트(referrer_host)로 나눕니다. 없으면 '바로 들어옴'.
+// 전환: 같은 기간 결제된 주문 묶음 수 ÷ 방문자 수 (사람과 주문을 잇는 칸이 없어 전체 비율만 셉니다).
+// ---------------------------------------------------------------------------
+
+const SOURCES = [
+  [/(^|\.)naver\.com$/, '네이버'],
+  [/(^|\.)(google\.[a-z.]+|googleusercontent\.com)$/, '구글'],
+  [/(^|\.)(daum\.net|kakao\.com|kakaocdn\.net)$/, '다음·카카오'],
+  [/(^|\.)instagram\.com$/, '인스타그램'],
+  [/(^|\.)(facebook\.com|fb\.com)$/, '페이스북'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, '유튜브'],
+  [/(^|\.)(bing\.com)$/, '빙'],
+]
+const sourceName = (host) => (host ? (SOURCES.find(([re]) => re.test(host))?.[1] ?? host) : '바로 들어옴')
+
+/**
+ * @returns {Promise<null | { days: number, visitors: number, orders: number, rate: number,
+ *   sources: { label: string, value: number }[], pages: { label: string, value: number }[] }>}
+ */
+export async function getTrafficSources(days = DAYS) {
+  const from = addDays(koreaDay(new Date()), -(days - 1))
+  const { data, error } = await db()
+    .from('site_visits')
+    .select('day, visitor, path, referrer_host, visited_at')
+    .gte('day', from)
+    .order('visited_at', { ascending: true })
+    .limit(50000)
+  if (error) {
+    if (!isMissingTable(error)) console.error('[admin] 유입 경로를 읽지 못했습니다', error.message)
+    return null
+  }
+  const people = new Map() // `${day} ${visitor}` → 처음 경로
+  const pages = new Map()
+  for (const r of data ?? []) {
+    const key = `${r.day} ${r.visitor}`
+    if (!people.has(key)) people.set(key, sourceName(r.referrer_host))
+    else if (r.referrer_host && people.get(key) === '바로 들어옴') people.set(key, sourceName(r.referrer_host))
+    pages.set(r.path, (pages.get(r.path) ?? 0) + 1)
+  }
+  const bySource = new Map()
+  for (const s of people.values()) bySource.set(s, (bySource.get(s) ?? 0) + 1)
+
+  const fromIso = new Date(`${from}T00:00:00+09:00`).toISOString()
+  const { count } = await db()
+    .from('payments')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['paid', 'partial_cancelled'])
+    .gte('paid_at', fromIso)
+  const visitors = people.size
+  const orders = count ?? 0
+  const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([label, value]) => ({ label, value }))
+  return {
+    days,
+    visitors,
+    orders,
+    rate: visitors ? Math.round((orders / visitors) * 1000) / 10 : 0,
+    sources: top(bySource, 8),
+    pages: top(pages, 8),
+  }
+}

@@ -2,6 +2,8 @@ import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { adminOrderAction } from '@/lib/admin/orders.js'
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
+import { getShippingDefaults } from '@/lib/settings/site.js'
+import { dayLabel, shipLate } from '@/lib/seller/shipDeadline.js'
 
 // 판매자 센터: 주문 확인(발송·송장) · 정산 내역. 본인(seller_id = 로그인한 판매자) 것만 읽고 씁니다.
 // 취소·발송 처리는 관리자 처리(src/lib/admin/orders.js)를 그대로 써서 토스 취소·재고 복구가 똑같이 됩니다.
@@ -62,7 +64,7 @@ function toSellerOrder(o) {
     shipment: shipment
       ? { carrier: shipment.carrier, trackingNo: shipment.tracking_no, shippedAt: kst(shipment.shipped_at), deliveredAt: kst(shipment.delivered_at) }
       : null,
-    claim: requested ? { reason: requested.reason ?? '반품 신청', at: kst(requested.created_at) } : null,
+    claim: requested ? { reason: requested.reason ?? '반품 신청', at: kst(requested.created_at), images: requested.images ?? [] } : null,
     closeNote: lastDone ? `${lastDone.kind === 'cancel' ? '취소' : '환불'} ${lastDone.amount.toLocaleString('ko-KR')}원 · ${lastDone.reason ?? ''}` : null,
   }
 }
@@ -77,7 +79,28 @@ export async function listSellerOrders(sellerId) {
       .order('created_at', { ascending: false })
       .limit(300),
   )
-  return rows.map(toSellerOrder)
+  const rules = await shipRulesOf(sellerId).catch(() => null)
+  return rows.map((o) => withShipBy(toSellerOrder(o), o, rules))
+}
+
+/** 이 판매자의 발송 규칙 (판매자가 정하지 않은 칸은 사이트 기본값) */
+async function shipRulesOf(sellerId) {
+  const [profile, defaults] = await Promise.all([
+    db().from('seller_profiles').select('ship_weekdays, ship_cutoff_hour').eq('user_id', sellerId).maybeSingle().then(must),
+    getShippingDefaults(),
+  ])
+  return {
+    shipWeekdays: profile?.ship_weekdays?.length ? profile.ship_weekdays : defaults.shipWeekdays,
+    cutoffHour: profile?.ship_cutoff_hour ?? defaults.cutoffHour,
+  }
+}
+
+/** 보낼 주문에 발송 기한(shipBy)·지난 날수(lateDays)를 붙입니다. 화면 위 '기한 지남' 경고에 씁니다. */
+function withShipBy(item, row, rules) {
+  if (!rules || !['paid', 'preparing'].includes(row.status)) return item
+  const payment = currentPayment(row.order_groups.payments)
+  const { shipBy, lateDays } = shipLate(payment?.paid_at ?? row.created_at, rules)
+  return { ...item, shipBy: dayLabel(shipBy), lateDays }
 }
 
 /** 보낼 주문(결제 완료·상품 준비 중) 전부. 오래된 주문부터. (발송 엑셀 내려받기용, src/lib/seller/orderExcel.js) */
