@@ -674,6 +674,53 @@ export async function listSettlements() {
 }
 
 /**
+ * 판매자별 정산 예정 금액. 아직 정산에 안 들어간 주문을 판매자별로 모아 미리 계산합니다. (DB에 쓰지 않음)
+ *   ready   = 배송 완료·구매 확정 → 다음 정산을 만들면 바로 들어갈 주문
+ *   coming  = 결제 완료·준비 중·배송 중 → 배송이 끝나면 정산 대상이 될 주문
+ * 지급 예정액 = 판매 금액(상품+배송비) − 환불 − 수수료(판매자별 수수료율). 정산 만들기와 같은 계산입니다.
+ * @returns {Promise<{ sellerId: string, sellerName: string, commissionRate: number,
+ *   ready: { orders: number, sales: number, refunds: number, commission: number, payout: number },
+ *   coming: { orders: number, sales: number } }[]>}
+ */
+/** 어제 날짜까지로 정산을 만들면 받는 지급 예정일 (= 어제 + 7일 = 오늘 + 6일, 한국 날짜) */
+export const nextPayoutDay = (now = new Date()) => kstDay(new Date(now.getTime() + 6 * DAY))
+
+export async function listUpcomingBySeller() {
+  const orders = must(
+    await db()
+      .from('orders')
+      .select('id, seller_id, status, amount, shipping_fee, refunds(amount, status), settlement_items(id)')
+      .in('status', ['paid', 'preparing', 'shipping', 'delivered', 'confirmed'])
+      .limit(10000),
+  )
+  const open = orders.filter((o) => !(o.settlement_items ?? []).length)
+  if (!open.length) return []
+  const sellerIds = [...new Set(open.map((o) => o.seller_id))]
+  const profiles = must(await db().from('seller_profiles').select('user_id, shop_name, commission_rate').in('user_id', sellerIds))
+  const byId = Object.fromEntries(profiles.map((p) => [p.user_id, p]))
+
+  return sellerIds
+    .map((sellerId) => {
+      const list = open.filter((o) => o.seller_id === sellerId)
+      const rate = Number(byId[sellerId]?.commission_rate ?? 10)
+      const ready = list.filter((o) => o.status === 'delivered' || o.status === 'confirmed')
+      const coming = list.filter((o) => !ready.includes(o))
+      const net = (o) => orderTotal(o) - Math.min(orderTotal(o), doneRefunds(o))
+      const sales = ready.reduce((sum, o) => sum + orderTotal(o), 0)
+      const refunds = ready.reduce((sum, o) => sum + Math.min(orderTotal(o), doneRefunds(o)), 0)
+      const commission = ready.reduce((sum, o) => sum + Math.round((net(o) * rate) / 100), 0)
+      return {
+        sellerId,
+        sellerName: byId[sellerId]?.shop_name ?? '-',
+        commissionRate: rate,
+        ready: { orders: ready.length, sales, refunds, commission, payout: sales - refunds - commission },
+        coming: { orders: coming.length, sales: coming.reduce((sum, o) => sum + orderTotal(o), 0) },
+      }
+    })
+    .sort((a, b) => b.ready.payout - a.ready.payout || b.coming.sales - a.coming.sales)
+}
+
+/**
  * 정산 만들기: periodEnd(KST 날짜)까지 배송 완료·구매 확정된 주문 중 아직 정산에 안 들어간 것을
  * 판매자별로 묶어 '지급 예정' 정산을 만듭니다. 지급 예정일 = 기간 끝 + 7일.
  * @returns {Promise<{ created: number, skipped: number, items: object[] } | { error: string, status: number }>}

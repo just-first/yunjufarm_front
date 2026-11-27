@@ -11,7 +11,7 @@ import { listKnowledge, listQuickButtons } from './chatbot.js'
 import { getAdminSettings } from './settings.js'
 import { builtInWords, listBannedWords } from './bannedWords.js'
 import { getAiUsageReport } from './aiUsage.js'
-import { countRefundDisputes, countUnshipped, getRevenueStats, getSalesAnalytics, listAdminOrders, listAdminPayments, listSettlements } from './orders.js'
+import { countRefundDisputes, countUnshipped, getRevenueStats, getSalesAnalytics, listAdminOrders, listAdminPayments, listSettlements, listUpcomingBySeller, nextPayoutDay } from './orders.js'
 import { getAlertRules } from '@/lib/settings/site.js'
 import { countLateSellerInquiries, listAdminInquiries } from '@/lib/shop/inquiries.js'
 
@@ -64,10 +64,18 @@ export async function getPayments() {
 
 export async function getSettlements() {
   try {
-    return { settlements: await listSettlements(), dbError: null }
+    // 판매자별 정산 예정 금액(아직 정산 전)은 못 읽어도 정산 내역은 보여 줍니다.
+    const [settlements, upcoming] = await Promise.all([
+      listSettlements(),
+      listUpcomingBySeller().catch((error) => {
+        console.error('[admin] 정산 예정 금액을 읽지 못했습니다', error.message)
+        return null
+      }),
+    ])
+    return { settlements, upcoming, payDay: nextPayoutDay(), dbError: null }
   } catch (error) {
     console.error('[admin] 정산 데이터를 읽지 못했습니다', error.message)
-    return { settlements: [], dbError: dbMessage(error) }
+    return { settlements: [], upcoming: null, payDay: nextPayoutDay(), dbError: dbMessage(error) }
   }
 }
 

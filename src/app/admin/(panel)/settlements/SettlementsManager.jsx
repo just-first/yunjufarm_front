@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { matches, won } from '../_ui/format.js'
 import {
   DetailList,
@@ -17,6 +18,7 @@ import {
 import { payoutActive } from '@/lib/payments/payoutLabels.js'
 import { PayoutBadge, TossPayoutBar, TossPayoutDetail } from './TossPayout.jsx'
 import SettlementDownloads from './SettlementDownloads.jsx'
+import UpcomingBySeller from './UpcomingBySeller.jsx'
 
 const TABS = [
   ['scheduled', '지급 예정'],
@@ -40,7 +42,9 @@ async function call(method, body) {
 /** 어제(KST) 'YYYY-MM-DD' */
 const yesterday = () => new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 
-export default function SettlementsManager({ initialSettlements, initialStatus, dbError, payoutEnabled = false }) {
+export default function SettlementsManager({ initialSettlements, initialStatus, dbError, payoutEnabled = false, upcoming = null, payDay = '' }) {
+  // 정산을 만든 뒤 '판매자별 정산 예정 금액'(서버에서 계산)을 다시 읽어 옵니다.
+  const router = useRouter()
   const [settlements, setSettlements] = useState(initialSettlements)
   const [status, setStatus] = useState(TABS.some(([v]) => v === initialStatus) ? initialStatus : 'scheduled')
   const [query, setQuery] = useState('')
@@ -85,6 +89,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
       const { created, skipped, items } = await call('POST', { periodEnd })
       setSettlements((list) => [...items, ...list])
       setStatus('scheduled')
+      router.refresh()
       const done = created ? `${periodEnd}까지의 정산 ${created}건을 만들었습니다.` : '새로 정산할 주문이 없습니다.'
       setFlash(
         skipped
@@ -144,6 +149,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
           {error}
         </p>
       )}
+
+      <UpcomingBySeller upcoming={upcoming} payDay={payDay} />
 
       <section className="admin-panel">
         <Toolbar>

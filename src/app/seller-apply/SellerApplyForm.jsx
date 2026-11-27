@@ -1,5 +1,6 @@
 'use client'
 
+import SellTerms from './SellTerms.jsx'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -23,7 +24,7 @@ const EMPTY = Object.fromEntries(FIELDS.map((f) => [f.key, '']))
 
 const date = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
 
-export default function SellerApplyForm({ loggedIn, initial }) {
+export default function SellerApplyForm({ loggedIn, initial, terms }) {
   const router = useRouter()
   const { user, openModal } = useAuth()
   const [application, setApplication] = useState(initial)
@@ -95,7 +96,10 @@ export default function SellerApplyForm({ loggedIn, initial }) {
   return (
     <div className="mk mk-studio">
       <div className="mk-wrap mk-studio__layout">
-        <div className="mk-studio__main">{body()}</div>
+        <div className="mk-studio__main">
+          {body()}
+          {terms && <SellTerms {...terms} />}
+        </div>
       </div>
     </div>
   )

@@ -4229,6 +4229,50 @@
   }
 }
 
+/* 입점 신청 → 판매 조건 (수수료와 정산) */
+.mk-terms {
+  margin-top: 20px;
+}
+
+.mk-terms__list {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.mk-terms__list div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.mk-terms__list dt {
+  color: var(--mk-muted);
+}
+
+.mk-terms__list dd {
+  margin: 0;
+}
+
+.mk-terms__list strong {
+  color: var(--mk-forest);
+}
+
+.mk-terms__example {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--green-50, #eef5e7);
+  color: var(--mk-ink);
+}
+
+@media (max-width: 480px) {
+  .mk-terms__list div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 /* 판매자 주문 확인: 발송 기한 지남 경고 */
 .mk-late-alert { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 12px 0 0; padding: 12px 16px; border: 1px solid #f3b1a9; border-radius: 10px; background: #fff5f4; }
 .mk-late-alert strong { color: #b42318; }
