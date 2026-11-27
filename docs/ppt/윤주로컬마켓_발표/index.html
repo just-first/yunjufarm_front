@@ -39,7 +39,7 @@ body {
 img { max-width: 100%; display: block; }
 
 .viewport { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
-.stage { position: relative; width: 1600px; height: 900px; transform-origin: center center; flex: none; }
+.stage { position: absolute; left: 50%; top: 50%; margin: -450px 0 0 -800px; width: 1600px; height: 900px; transform-origin: center center; flex: none; }
 .frame { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .frame path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 
@@ -252,7 +252,7 @@ body.moving .nav, .nav:focus-within { opacity: 1; }
 body.scroll { overflow-y: auto; overflow-x: hidden; }
 body.scroll .viewport { display: block; height: auto; padding-block: 12px; }
 body.scroll .stage-wrap { position: relative; width: 100%; margin-bottom: 14px; overflow: hidden; }
-body.scroll .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+body.scroll .stage { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 0 0; }
 body.scroll .slide { display: flex; animation: none; }
 body.scroll .nav, body.scroll .progress { display: none; }
 
@@ -447,13 +447,145 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
 .story .say { left: 960px; width: 380px; font-size: 33px; }
 .story .admin-scene .say { left: 0; width: 330px; }
 .steptext h3 { font-size: 48px; }
+
+/* 5차: 세 주체 삼각형 · AI 등록·라벨 · 세금 · 관리 */
+.tri { position: relative; width: 1300px; height: 520px; margin-top: 10px; flex: none; }
+.tri-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tri-lines line { stroke: var(--leaf); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 14; }
+.tri-node { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.tri-node .p { width: 130px; }
+.tri-node b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 38px; color: var(--leaf); line-height: 1.15; }
+.tri-node span { font-size: 26px; color: var(--muted); white-space: nowrap; }
+.tri-node.top { left: 585px; top: 0; flex-direction: row; gap: 16px; text-align: left; align-items: center; }
+.tri-node.left { left: 60px; top: 300px; width: 360px; }
+.tri-node.right { left: 910px; top: 300px; width: 360px; }
+.tri-edge { position: absolute; font-size: 27px; font-weight: 700; background: var(--paper); padding: 3px 14px; border: 3px solid var(--sprout); border-radius: 999px; white-space: nowrap; }
+.tri-edge.e1 { left: 110px; top: 150px; }
+.tri-edge.e2 { left: 890px; top: 150px; }
+.tri-edge.e3 { left: 650px; top: 366px; transform: translateX(-50%); }
+.tri-core { position: absolute; left: 550px; top: 205px; width: 200px; text-align: center; font-family: var(--f-display); font-weight: 400; font-size: 40px; line-height: 1.2; color: var(--ink); }
+.auto2 { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; width: calc(100% + 80px); margin-top: 26px; align-items: start; }
+.auto-col { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.auto-col h3 { margin: 0; font-size: 36px; font-weight: 500; }
+.auto-col h3 b { color: var(--leaf); }
+.auto-shot { width: 100%; border: 4px solid var(--ink); border-radius: 14px; background: #fff; }
+.mock { width: 100%; border: 4px solid var(--ink); border-radius: 14px; background: #fff; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.labelpic { background: #f6f1e4; border: 2px dashed #b9ad8c; border-radius: 10px; padding: 10px 14px; font-size: 22px; line-height: 1.4; color: #5a5446; }
+.labelpic b { display: block; font-size: 22px; color: var(--ink); }
+.mrow { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 12px; font-size: 26px; padding: 6px 12px; border-radius: 8px; border: 2px solid var(--line); }
+.mrow span { color: var(--muted); }
+.mrow em { font-style: normal; font-weight: 700; }
+.mrow.fill { background: var(--sprout-soft); border-color: var(--sprout); }
+.mbtn { align-self: flex-start; font-size: 24px; font-weight: 700; padding: 6px 18px; border-radius: 8px; }
+.mbtn.dark { background: var(--ink); color: #fff; }
+.mscan { font-size: 24px; color: var(--leaf); }
+.mscan b { color: var(--ink); }
+.auto-cap { font-size: 32px; word-break: keep-all; }
+.auto-cap b { color: var(--leaf); }
+.taxrows { display: flex; flex-direction: column; gap: 18px; margin-top: 34px; width: 1180px; }
+.taxrow { display: grid; grid-template-columns: 300px 1fr; align-items: center; gap: 28px; padding: 18px 28px; border: 3px solid var(--line); border-radius: 18px; background: #fff; }
+.taxrow b { font-family: var(--f-display); font-weight: 400; font-size: 42px; color: var(--leaf); }
+.taxrow span { font-size: 32px; line-height: 1.35; word-break: keep-all; }
+.taxrow em { font-style: normal; font-weight: 700; }
+.taxrows.small { margin-top: 26px; gap: 14px; }
+.taxrows.small .taxrow { padding: 12px 26px; }
+.taxrows.small .taxrow b { font-size: 36px; }
+.taxrows.small .taxrow span { font-size: 30px; }
+.chain.big { margin-top: 36px; gap: 12px; }
+.chain.big span { font-size: 30px; padding: 10px 22px; white-space: nowrap; }
+.chain-note { margin-top: 16px; font-size: 30px; }
+.chain-note b { color: var(--tomato); }
+.runrow { display: grid; grid-template-columns: 1fr 300px; gap: 40px; align-items: center; width: calc(100% + 60px); margin-top: 30px; }
+.runlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.runlist li { font-size: 34px; line-height: 1.35; padding: 16px 26px; border: 3px solid var(--line); border-radius: 18px; background: #fff; word-break: keep-all; }
+.runlist b { color: var(--leaf); }
+.runside { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.num-card .who { font-style: normal; font-size: 24px; font-weight: 700; color: #fff; background: var(--leaf); border-radius: 999px; padding: 2px 16px; }
+.num-card p small { display: block; font-size: 22px; color: var(--muted); font-weight: 400; margin-top: 4px; }
+.vs4 { grid-template-columns: 130px 1fr 70px 1fr; }
+.vs-role { font-family: var(--f-display); font-weight: 400; font-size: 36px; color: var(--leaf); text-align: center; }
+.evtable.bench { margin-top: 26px; font-size: 27px; }
+.evtable.bench td:first-child { font-weight: 700; white-space: nowrap; }
+.branch span { white-space: nowrap; font-size: 28px; }
+.branch { gap: 16px; }
+.evtable.bench td:last-child { color: var(--leaf); font-weight: 700; }
+
+/* 시연 영상 (소리 있음, 누르면 멈춤·이어 보기) */
+.film.demo-film { width: 1010px; margin-top: 18px; }
+.film-note { margin-top: 14px; font-size: 26px; color: var(--muted); text-align: center; }
+.film-note .golink { color: var(--leaf); font-weight: 700; text-decoration: none; }
+
+/* 6차: 검증 근거 · 비용 · 스마트스토어 대비 */
+.guard { width: calc(100% + 60px); border-collapse: collapse; margin-top: 26px; font-size: 29px; }
+.guard th { font-size: 24px; font-weight: 500; color: var(--muted); text-align: left; padding: 6px 14px; border-bottom: 3px solid var(--ink); }
+.guard td { padding: 11px 14px; border-bottom: 3px dashed var(--line); line-height: 1.3; word-break: keep-all; vertical-align: middle; }
+.guard td:first-child { font-family: var(--f-display); font-size: 33px; color: var(--leaf); white-space: nowrap; }
+.guard td:last-child { font-size: 25px; color: var(--muted); text-align: right; white-space: nowrap; }
+.guard td:last-child em { font-style: normal; font-size: 33px; font-weight: 700; color: var(--leaf); }
+.guard td b { color: var(--ink); }
+.guard tr[data-step] { transition: opacity .35s var(--ease); }
+.num-card p small { line-height: 1.35; }
+.costrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: calc(100% + 60px); margin-top: 26px; }
+.costrow div { border: 3px solid var(--leaf); border-radius: 18px; background: var(--sprout-soft); padding: 12px 10px; text-align: center; }
+.costrow b { display: block; font-size: 26px; color: var(--leaf); }
+.costrow span { font-size: 30px; font-weight: 700; }
+.keepadd { display: grid; grid-template-columns: 1fr 80px 1fr; align-items: center; gap: 10px; width: calc(100% + 40px); margin-top: 34px; }
+.ka-col { border: 4px solid var(--line); border-radius: 22px; padding: 22px 30px 26px; background: #fff; }
+.ka-col.add { border-color: var(--leaf); background: var(--sprout-soft); }
+.ka-col h3 { margin: 0 0 12px; font-family: var(--f-display); font-weight: 400; font-size: 44px; text-align: center; color: var(--muted); }
+.ka-col.add h3 { color: var(--leaf); }
+.ka-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.ka-col li { font-size: 34px; text-align: center; word-break: keep-all; }
+.ka-col li b { color: var(--leaf); }
+.ka-plus { font-size: 80px; color: var(--leaf); text-align: center; font-family: var(--f-display); }
+.film-note b { color: var(--ink); }
+
+/* 7차: 휴대폰 화면 사진 */
+.phrow { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-top: 18px; }
+.phgroup { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.phlabel { font-family: var(--f-display); font-weight: 400; font-size: 34px; color: var(--leaf); }
+.phpair { display: flex; gap: 18px; justify-content: center; }
+.phc { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.phc img { height: 370px; width: auto; border: 4px solid var(--ink); border-radius: 26px; background: #fff; }
+.phc figcaption { font-size: 26px; font-weight: 700; text-align: center; word-break: keep-all; }
+.taxwrap { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; margin-top: 22px; width: calc(100% + 80px); }
+.taxwrap .phc img { height: 440px; }
+.taxrows.side { width: auto; margin-top: 0; gap: 14px; }
+.taxrows.side .taxrow { grid-template-columns: 240px 1fr; padding: 12px 22px; }
+.taxrows.side .taxrow b { font-size: 34px; }
+.taxrows.side .taxrow span { font-size: 28px; }
+.phquad { display: flex; gap: 28px; justify-content: center; margin-top: 20px; }
+.phquad .phc { width: 300px; }
+.phquad .phc img { width: 300px; height: 410px; object-fit: cover; object-position: top; }
+.adgrid { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 8px 24px; margin-top: 10px; }
+.adgrid figure { margin: 0; }
+.adgrid figcaption { font-size: 24px; font-weight: 700; text-align: center; margin-top: 4px; }
+.adgrid img { width: 410px; height: auto; border: 3px solid var(--ink); border-radius: 12px; }
+.sales-shot { width: 760px; height: auto; border: 3px solid var(--ink); border-radius: 12px; }
+.phgroup .phc img { height: 405px; }
+.muted-s { color: var(--muted); font-size: 24px; }
+.phquad .phc { width: 330px; }
+.phquad .phc img { width: 330px; height: 430px; }
+.taxwrap .phc img { height: 420px; width: 270px; object-fit: cover; object-position: top; }
+.taxwrap .phpair { gap: 14px; }
+.taxrows.side .taxrow { grid-template-columns: 210px 1fr; }
+.film.admin-film { width: 900px; height: 506px; flex: none; margin-top: 10px; }
+.film.admin-film video { object-fit: contain; }
+
+.more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; width: calc(100% + 100px); margin-top: 26px; }
+.more-col { border: 3px solid var(--line); border-radius: 18px; background: #fff; padding: 16px 18px 18px; }
+.more-col h3 { margin: 0 0 10px; font-family: var(--f-display); font-weight: 400; font-size: 38px; color: var(--leaf); text-align: center; }
+.more-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.more-col li { font-size: 25px; line-height: 1.3; word-break: keep-all; padding-left: 22px; position: relative; }
+.more-col li::before { content: "✓"; position: absolute; left: 0; color: var(--leaf); font-weight: 700; }
+.more-col b { color: var(--ink); }
+.end-go { margin-top: 6px; font-size: 30px; }
 </style>
 
 
 <div class="viewport" id="viewport">
   <div class="stage" id="stage">
 
-    <!-- 1 표지 -->
     <section class="slide cover" data-sec="시작" data-title="표지">
       <div class="kicker">충남 농산물 직거래</div>
       <h1>윤주 로컬마켓</h1>
@@ -464,21 +596,49 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       <img class="char" src="img/pear.webp" alt="" style="right:40px; bottom:-60px; width:230px">
     </section>
 
-    <!-- 2 주인공 세 사람 -->
-    <section class="slide" data-sec="주인공" data-title="오늘의 주인공">
-      <h2>오늘 이야기의 주인공, 세 사람</h2>
-      <p class="lead">넘길 때마다 한 사람씩 만나 볼게요</p>
-      <div class="cast">
-        <div class="who-card" data-step="1"><div class="p" data-p="grandma:base"></div><h3>김영숙 할머니</h3><p>70대 · 병천에서<br>깻잎 농사 40년</p><span class="role farm">판매자</span></div>
-        <div class="who-card" data-step="2"><div class="p" data-p="jieun:base"></div><h3>박지은 씨</h3><p>30대 · 퇴근길에<br>저녁 장보기</p><span class="role">구매자</span></div>
-        <div class="who-card" data-step="3"><div class="p" data-p="staff:base"></div><h3>윤주 담당자</h3><p>입점 승인·주문·<br>문의를 챙겨요</p><span class="role staff">관리자</span></div>
+    <section class="slide" data-sec="시작" data-title="세 사람이 뼈대예요">
+      <div class="eyebrow">오늘의 순서</div>
+      <h2 style="font-size:60px">판매자 · 구매자 · 관리자, 셋이 장터의 뼈대예요</h2>
+      <div class="tri">
+        <svg class="tri-lines" viewBox="0 0 1300 520" aria-hidden="true">
+          <defs><marker id="tri-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2f5d36"/></marker></defs>
+          <g data-step="2"><line x1="290" y1="330" x2="585" y2="135" marker-end="url(#tri-arrow)"/></g>
+          <g data-step="3"><line x1="715" y1="135" x2="1010" y2="330" marker-end="url(#tri-arrow)"/></g>
+          <g data-step="3"><line x1="1010" y1="385" x2="290" y2="385" marker-end="url(#tri-arrow)"/></g>
+        </svg>
+        <div class="tri-node top" data-step="2"><div class="p" data-p="staff:happy"></div><div><b>③ 관리자</b><span>윤주 담당자</span></div></div>
+        <div class="tri-node left" data-step="1"><div class="p" data-p="grandma:happy"></div><div><b>① 판매자</b><span>천안 농가 · 김영숙 할머니</span></div></div>
+        <div class="tri-node right" data-step="3"><div class="p" data-p="jieun:happy"></div><div><b>② 구매자</b><span>박지은 씨</span></div></div>
+        <span class="tri-edge e1" data-step="2">입점 신청 · 상품 등록</span>
+        <span class="tri-edge e2" data-step="3">확인한 상품만 판매</span>
+        <span class="tri-edge e3" data-step="3">주문하면 농가가 바로 발송</span>
+        <strong class="tri-core">윤주<br>로컬마켓</strong>
       </div>
-      <p class="fic" data-step="3">이야기를 위해 만든 가상 인물이에요. 상품·가격·레시피는 사이트의 실제 값이에요.</p>
+      <p class="fic">세 사람은 이야기를 위한 가상 인물이에요. 상품·가격·레시피는 사이트의 실제 값이에요.</p>
     </section>
 
-    <!-- 3 할머니: 기존 사이트 -->
-    <section class="slide story" data-sec="할머니" data-title="할머니, 사이트에 들어오다">
-      <div class="eyebrow">이야기 ① 판매자</div>
+    <section class="slide" data-sec="시작" data-title="윤주가 부탁한 것">
+      <div class="eyebrow">시작하기 전에 · 고객사</div>
+      <h2>윤주가 부탁한 것</h2>
+      <p class="lead">천안 농가 상품을 모아 <b class="green">윤주가 직접 파는 자사몰</b>이에요</p>
+      <div class="checks">
+        <ul>
+          <li><span class="box">✓</span>자사몰 B2C 쇼핑몰</li>
+          <li><span class="box">✓</span>천안 농가 입점 · 중개 판매</li>
+          <li><span class="box">✓</span>사이트를 배우는 AI 챗봇</li>
+          <li><span class="box">✓</span>설문형 맞춤 추천</li>
+        </ul>
+        <ul>
+          <li><span class="box">✓</span>농장 · 생산자 소개</li>
+          <li><span class="box">✓</span>문의 · 환불 게시판 연결</li>
+          <li><span class="box">✓</span>AI 레시피 · 후숙 초안</li>
+          <li><span class="box">✓</span>초록 ESG · PC/모바일</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide story" data-sec="① 판매자" data-title="할머니, 사이트에 들어오다">
+      <div class="eyebrow">① 판매자 · 천안 농가</div>
       <h2 style="font-size:58px">깻잎을 팔고 싶어 농산물 사이트에 들어왔어요</h2>
       <div class="scene">
         <div class="actor">
@@ -497,8 +657,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       </div>
     </section>
 
-    <!-- 5 할머니: 영상 ① -->
-    <section class="slide filmslide" data-sec="할머니" data-title="할머니가 다시 올려 봐요">
+    <section class="slide filmslide" data-sec="① 판매자" data-title="할머니가 다시 올려 봐요">
       <h2 style="font-size:58px">말 한마디면, 옆에서 상품 페이지가 완성돼요</h2>
       <div class="filmrow">
         <figure class="film"><video muted playsinline preload="auto" poster="video/seller.jpg"><source src="video/seller.webm" type="video/webm"><source src="video/seller.mp4" type="video/mp4"></video></figure>
@@ -513,103 +672,32 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       </div>
     </section>
 
-
-    <!-- 6 AI가 쓰는 동안 옆에서 완성 -->
-    <section class="slide" data-sec="할머니" data-title="AI가 쓰는 동안 옆에서 완성">
-      <div class="eyebrow">상품 등록, 이것만은 꼭</div>
-      <h2 style="font-size:60px">AI가 쓰는 동안, 옆에서 상품 페이지가 완성돼요</h2>
-      <div class="flow3">
-        <figure data-step="1"><img src="img/flow1.jpg" alt="할머니가 말한 내용이 글자로 받아 적힌 화면"><figcaption><b>①</b> 사투리로 말해도 받아 적어요</figcaption></figure>
-        <span class="flow-arrow" data-step="2">→</span>
-        <figure data-step="2"><img src="img/flow2.jpg" alt="AI가 칸을 채우는 동안 오른쪽 손님 화면이 만들어지는 모습"><figcaption><b>②</b> AI가 채우는 대로 오른쪽에 바로</figcaption></figure>
-        <span class="flow-arrow" data-step="3">→</span>
-        <figure data-step="3"><img src="img/flow3.jpg" alt="완성된 손님 화면, 사투리가 표준어로 바뀐 소개 문구"><figcaption><b>③</b> 무게·가격만 확인하면 완성</figcaption></figure>
+    <section class="slide" data-sec="① 판매자" data-title="말 한마디, 라벨 사진 한 장">
+      <div class="eyebrow">① 판매자 · AI가 칸을 채워요</div>
+      <h2 style="font-size:60px">말 한마디, 라벨 사진 한 장이면 채워져요</h2>
+      <div class="phrow">
+        <div class="phgroup" data-step="1"><b class="phlabel">농산물 · 사진과 말 한마디</b><figure class="phc"><img src="img/ss_register.jpg" alt="상품 등록 1단계: AI로 한 번에(사진 + 말 한마디 → 자동 완성)와 직접 하나씩 중 고르기"><figcaption>AI로 한 번에 · 직접 하나씩</figcaption></figure></div>
+        <div class="phgroup" data-step="2"><b class="phlabel">가공식품 · 라벨 사진</b><figure class="phc"><img src="img/ss_label.jpg" alt="사진으로 한 번에 채우기: 포장 뒷면 찍기, 8개를 채웠어요. 포장과 한 글자씩 맞는지 꼭 확인해 주세요."><figcaption>포장 뒷면 찍으면 8칸 채움</figcaption></figure></div>
       </div>
-      <p class="flow-note" data-step="3">‘향이 <b>겁나 진해유</b>’ → ‘향이 <b>아주 진해요</b>’ · 무게·가격은 할머니가 <b>[네, 맞아요]</b>를 눌러야 확정돼요</p>
+      <p class="flow-note" data-step="3">AI가 채운 값은 바로 올라가지 않아요 · 무게·가격·표시사항은 <b>농가가 확인</b>해야 판매 시작</p>
     </section>
 
-    <!-- 7 기존 방식 vs 윤주 로컬마켓 -->
-    <section class="slide" data-sec="할머니" data-title="기존 방식과 무엇이 다른가요">
-      <h2>기존 방식과 무엇이 다를까요?</h2>
-      <div class="vs">
-        <div class="vs-head old"><div class="p" data-p="grandma:headache"></div><b>기존 오픈마켓</b></div>
-        <span></span>
-        <div class="vs-head new"><div class="p" data-p="grandma:happy"></div><b>윤주 로컬마켓</b></div>
-        <div class="vs-cell old" data-step="1">입력칸 28개를<br>글로 하나하나</div><span class="vs-arrow" data-step="1">→</span><div class="vs-cell new" data-step="1">사진 + <b>말 한마디</b>,<br>AI가 칸을 채워요</div>
-        <div class="vs-cell old" data-step="2">다 적고 나서야<br>손님 화면 확인</div><span class="vs-arrow" data-step="2">→</span><div class="vs-cell new" data-step="2">적는 동안 <b>옆에서</b><br>손님 화면 완성</div>
-        <div class="vs-cell old" data-step="3">어려운 용어,<br>작은 글씨</div><span class="vs-arrow" data-step="3">→</span><div class="vs-cell new" data-step="3">쉬운 말·큰 글씨,<br><b>사투리</b>도 알아들어요</div>
-        <div class="vs-cell old" data-step="4">손님은 물어볼 곳이<br>없어요</div><span class="vs-arrow" data-step="4">→</span><div class="vs-cell new" data-step="4"><b>상추봇</b>이 답하고<br>재료까지 담아 줘요</div>
-      </div>
-    </section>
-
-    <!-- 6 상품 등록 5단계 -->
-    <section class="slide" id="steps" data-sec="할머니" data-title="상품 등록 5단계">
-      <h2 style="font-size:60px">한 걸음씩 자세히 볼게요</h2>
-      <div class="steps-tabs" role="tablist" aria-label="상품 등록 단계">
-        <button role="tab" aria-selected="true" data-step-tab="0">① 종류·사진</button>
-        <button role="tab" aria-selected="false" data-step-tab="1">② 이름·가격</button>
-        <button role="tab" aria-selected="false" data-step-tab="2">③ 상품 특징</button>
-        <button role="tab" aria-selected="false" data-step-tab="3">④ 보관·배송</button>
-        <button role="tab" aria-selected="false" data-step-tab="4">⑤ 최종 확인</button>
-      </div>
-      <div class="stepview">
-        <div class="step-panel on">
-          <div class="stepimg"><div class="pin"><img src="img/step1.webp" alt="1단계: 상품 종류와 사진 넣기 화면">
-            <span class="mark" style="left:1%; top:54%; width:44%; height:22%"><i style="left:30%; top:104%">사진 칸마다 안내</i></span>
-          </div></div>
-          <div class="steptext"><span class="num">1단계</span><h3>무엇을 파는지 고르고 사진을 넣어요</h3>
-            <div class="care"><b>배려한 점</b>사진 칸마다 무엇을 찍을지(단면·상자·밭) 적어 뒀어요</div></div>
-        </div>
-        <div class="step-panel">
-          <div class="stepimg"><div class="pin"><img src="img/step2.webp" alt="2단계: 이름과 가격 적기, 오른쪽에 고객 화면 미리보기">
-            <span class="mark" style="left:1.5%; top:53%; width:47%; height:12%"><i style="left:20%; top:-42%">여기 적으면</i></span>
-            <span class="mark" style="left:73%; top:27%; width:15%; height:8%"><i style="left:-10%; top:110%">바로 보여요</i></span>
-          </div></div>
-          <div class="steptext"><span class="num">2단계</span><h3>왼쪽에 적으면 오른쪽 고객 화면에 바로 보여요</h3>
-            <div class="care"><b>배려한 점</b>kg당 가격은 자동 계산, 3kg·5kg·10kg은 버튼 한 번</div></div>
-        </div>
-        <div class="step-panel">
-          <div class="stepimg"><div class="pin"><img src="img/step3.webp" alt="3단계: 상품 특징을 적고 AI로 문구 다듬기">
-            <span class="mark" style="left:1%; top:50%; width:47%; height:9%"><i style="left:56%; top:-48%">AI가 다듬기</i></span>
-          </div></div>
-          <div class="steptext"><span class="num">3단계</span><h3>평소 말투로 적으면 AI가 소개글로 다듬어요</h3>
-            <div class="care"><b>배려한 점</b>AI 글은 초안이에요. 농가가 읽고 고친 뒤에 올라가요</div></div>
-        </div>
-        <div class="step-panel">
-          <div class="stepimg"><div class="pin"><img src="img/step4.webp" alt="4단계: 보관법을 버튼으로 고르고 판매자 정보는 자동으로 가져오기">
-            <span class="mark" style="left:1%; top:38%; width:23%; height:15%"><i style="left:4%; top:104%">버튼으로 고르기</i></span>
-            <span class="mark" style="left:1%; top:70%; width:48%; height:13%"><i style="left:30%; top:100%">다시 안 물어요</i></span>
-          </div></div>
-          <div class="steptext"><span class="num">4단계</span><h3>보관법은 버튼으로 고르고, 판매자 정보는 알아서 채워요</h3>
-            <div class="care"><b>배려한 점</b>판매자 정보에 이미 적은 내용은 다시 묻지 않아요</div></div>
-        </div>
-        <div class="step-panel">
-          <div class="stepimg"><div class="pin"><img src="img/step5.webp" alt="5단계: 필수 항목을 다 채웠는지 확인하고 판매 시작">
-            <span class="mark" style="left:1%; top:44%; width:48%; height:14%"><i style="left:8%; top:108%">빠진 칸을 알려 줘요</i></span>
-          </div></div>
-          <div class="steptext"><span class="num">5단계</span><h3>법으로 꼭 적어야 할 칸이 빠지면 알려 줘요</h3>
-            <div class="care"><b>배려한 점</b>빠진 칸이 있으면 그 단계로 바로 가는 버튼이 생겨요. 다 채우면 윤주가 승인해요</div></div>
+    <section class="slide" data-sec="① 판매자" data-title="스마트스토어에서 하던 세금 일">
+      <div class="eyebrow">① 판매자 · 옮겨 와도 일이 늘지 않게</div>
+      <h2 style="font-size:60px">스마트스토어에서 하던 일, 여기서도</h2>
+      <div class="taxwrap">
+        <div class="phpair"><figure class="phc"><img src="img/ss_vat.jpg" alt="판매자 센터 부가세 자료: 기간을 고르고 엑셀로 받기(주문별 내역 포함)"><figcaption>부가세 자료 엑셀</figcaption></figure><figure class="phc"><img src="img/ph_fee.jpg" alt="입점 신청 화면의 판매 수수료와 정산 조건 안내"><figcaption>수수료·정산 미리 공개</figcaption></figure></div>
+        <div class="taxrows side">
+          <div class="taxrow" data-step="1"><b>과세 · 면세</b><span>올릴 때 고르면 주문마다 따라가요</span></div>
+          <div class="taxrow" data-step="2"><b>부가세 자료</b><span>과세·면세, 결제 수단별로 <em>엑셀</em></span></div>
+          <div class="taxrow" data-step="3"><b>수수료 · 정산</b><span><em>관리자가 설정</em>, 입점 전에 공개</span></div>
+          <div class="taxrow" data-step="4"><b>송장 · 발송</b><span>송장은 한 번에, 늦어지면 먼저 알림</span></div>
         </div>
       </div>
     </section>
 
-    <!-- 7 할머니를 위해 배려한 점 -->
-    <section class="slide" data-sec="할머니" data-title="어르신도 혼자 올릴 수 있게">
-      <div class="eyebrow">할머니를 위해 배려한 점</div>
-      <h2>어르신도 혼자 올릴 수 있게</h2>
-      <div class="tiles">
-        <div class="tile"><div class="pic"><img src="img/z_kind.webp" alt="상품 종류 버튼과 쉬운 설명"></div><p>어려운 말 대신 쉬운 설명</p></div>
-        <div class="tile"><div class="pic"><img src="img/z_store.webp" alt="보관법 실온·냉장·냉동 버튼"></div><p>자주 쓰는 값은 버튼으로</p></div>
-        <div class="tile"><div class="pic"><img src="img/z_inherit.webp" alt="배송·판매자 정보는 판매자 정보에서 가져와요"></div><p>이미 받은 정보는 다시 안 물어요</p></div>
-        <div class="tile"><div class="pic"><img src="img/z_missing.webp" alt="판매를 시작하려면 1개를 더 채워 주세요, 4단계로 가기"></div><p>빠진 칸은 알려 주고 바로 이동</p></div>
-      </div>
-      <p class="foot">오른쪽 아래 <b class="green">‘가가’ 버튼</b>으로 글씨를 세 단계까지 키워요</p>
-      <div class="corner"><div class="p" data-p="grandma:happy"></div></div>
-    </section>
-
-    <!-- 8 지은 씨: 고민 -->
-    <section class="slide story" data-sec="지은 씨" data-title="지은 씨, 깻잎을 발견하다">
-      <div class="eyebrow">이야기 ② 구매자</div>
+    <section class="slide story" data-sec="② 구매자" data-title="지은 씨, 깻잎을 발견하다">
+      <div class="eyebrow">② 구매자 · 퇴근길 장보기</div>
       <h2 style="font-size:58px">퇴근길, 지은 씨가 깻잎을 발견했어요</h2>
       <div class="scene">
         <div class="actor">
@@ -624,9 +712,22 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       </div>
     </section>
 
-    <!-- 9 지은 씨: 영상 ② -->
-    <section class="slide filmslide" data-sec="지은 씨" data-title="상추봇에게 물어봐요">
-      <h2 style="font-size:58px">레시피 묻고, 재료는 바로 담기</h2>
+    <section class="slide" data-sec="② 구매자" data-title="왜 윤주 로컬마켓일까">
+      <div class="eyebrow">② 구매자 · 쿠팡·네이버·컬리도 있는데</div>
+      <h2 style="font-size:60px">지은 씨는 왜 윤주 로컬마켓에서 살까요?</h2>
+      <div class="vs">
+        <div class="vs-head old"><div class="p" data-p="jieun:confused"></div><b>큰 쇼핑몰</b></div>
+        <span></span>
+        <div class="vs-head new"><div class="p" data-p="jieun:happy"></div><b>윤주 로컬마켓</b></div>
+        <div class="vs-cell old" data-step="1">‘국내산’까지만<br>알 수 있어요</div><span class="vs-arrow" data-step="1">→</span><div class="vs-cell new" data-step="1"><b>천안 어느 농가</b>가 키웠는지<br>농가 상점까지</div>
+        <div class="vs-cell old" data-step="2">보관법·요리법은<br>따로 찾아봐요</div><span class="vs-arrow" data-step="2">→</span><div class="vs-cell new" data-step="2"><b>상추봇</b>이 레시피 알려 주고<br>재료까지 담아요</div>
+        <div class="vs-cell old" data-step="3">수많은 상품 속에서<br>혼자 골라요</div><span class="vs-arrow" data-step="3">→</span><div class="vs-cell new" data-step="3"><b>천안 제철 상품</b>만 모아<br>버튼 다섯 번에 추천</div>
+      </div>
+    </section>
+
+    <section class="slide filmslide" data-sec="② 구매자" data-title="상추봇에게 물어봐요">
+      <div class="eyebrow">상추봇 = <b>상</b>품 <b>추</b>천 <b>봇</b></div>
+      <h2 style="font-size:58px">상추봇에게 레시피 묻고, 재료는 바로 담기</h2>
       <div class="filmrow">
         <figure class="film"><video muted playsinline preload="auto" poster="video/chat.jpg"><source src="video/chat.webm" type="video/webm"><source src="video/chat.mp4" type="video/mp4"></video></figure>
         <div class="filmside">
@@ -640,10 +741,8 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       </div>
     </section>
 
-
-    <!-- 상추봇 맞춤 추천 -->
-    <section class="slide" data-sec="지은 씨" data-title="뭘 살지 모를 땐 맞춤 추천">
-      <div class="eyebrow">상추봇이 골라 줘요</div>
+    <section class="slide" data-sec="② 구매자" data-title="뭘 살지 모를 땐 맞춤 추천">
+      <div class="eyebrow">상품 추천봇답게, 골라 줘요</div>
       <h2 style="font-size:60px">뭘 살지 모르겠다면, 다섯 가지만 고르세요</h2>
       <div class="recrow">
         <figure class="recshot" data-step="1"><img src="img/rec_q1.jpg" alt="상추봇 맞춤 상품 추천: 1/5 누구를 위한 상품인가요?"></figure>
@@ -661,33 +760,15 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       <p class="flow-note" data-step="2">누구에게·무엇을·얼마에 버튼으로 고르면 <b>판매 중인 상품</b> 중에서 바로 추천해요</p>
     </section>
 
-    <!-- 10 믿고 살 수 있게 -->
-    <section class="slide" data-sec="지은 씨" data-title="믿고 살 수 있게">
-      <div class="eyebrow">지은 씨를 위해 배려한 점</div>
-      <h2>믿고 살 수 있게</h2>
-      <div class="cols3">
-        <div class="col"><img class="shot" src="img/cart.webp" alt="장바구니: 농가별로 나뉘어 담긴 상품"><p>농가별로 나눠 담기<small>누구 상품인지 장바구니에서도 보여요</small></p></div>
-        <div class="col"><img class="shot" src="img/detail.webp" alt="성환 배 상품 상세 화면"><p>누가, 어디서 키웠는지<small>산지·제철·보관법까지</small></p></div>
-        <div class="col"><img class="shot" src="img/chat_recipe.webp" alt="상추봇 레시피 추천과 재료 바로 담기"><p>레시피 묻고<small>재료는 바로 담기</small></p></div>
-      </div>
+    <section class="slide" data-sec="② 구매자" data-title="받은 뒤까지 챙겨요">
+      <div class="eyebrow">② 구매자 · 주문한 다음에도</div>
+      <h2 style="font-size:60px">받은 뒤까지 챙겨요</h2>
+      <div class="phquad"><figure class="phc" data-step=1><img src="img/ph_tracking.jpg" alt="마이페이지 배송 조회: 택배사 기록을 시간순으로"><figcaption>배송 상황은 마이페이지</figcaption></figure><figure class="phc" data-step=2><img src="img/ph_return.jpg" alt="반품·교환 신청과 상품 사진 첨부"><figcaption>반품·교환은 사진과 함께</figcaption></figure><figure class="phc" data-step=3><img src="img/ph_review.jpg" alt="구매 후기 작성과 적립금 안내"><figcaption>후기 쓰면 적립금</figcaption></figure></div>
+      <p class="flow-note" data-step="3">보내면 <b>알림톡</b>도 가요 <span class="muted-s">(카카오 설정을 마치면 실제 발송 · 배송 기록은 시험용)</span></p>
     </section>
 
-    <!-- 11 AI -->
-    <section class="slide" data-sec="지은 씨" data-title="AI는 거들고, 결정은 사람이">
-      <div class="eyebrow">AI를 쓰는 원칙</div>
-      <h2>AI는 거들고, 결정은 사람이</h2>
-      <div class="ai3">
-        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>상추봇</h3><p>보관법·요리법 답하고<br>레시피 재료 담기</p></div>
-        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>소개글</h3><p>농가가 적은 말을<br>소개글 초안으로</p></div>
-        <div class="ai sketch"><img src="img/sprout.webp" alt=""><h3>라벨 읽기</h3><p>라벨 사진을 읽어<br>표시사항 자동 입력</p></div>
-      </div>
-      <div class="chain"><span>AI 초안</span><em>→</em><span>금지어 검사</span><em>→</em><span>농가 확인</span><em>→</em><span class="last">게시</span></div>
-      <p class="verified">실제 상품 질문 120번으로 검증해 보니, <b>문제없었어요</b></p>
-    </section>
-
-    <!-- 13 윤주 담당자 -->
-    <section class="slide story" data-sec="윤주" data-title="윤주 담당자의 하루">
-      <div class="eyebrow">이야기 ③ 관리자</div>
+    <section class="slide story" data-sec="③ 관리자" data-title="윤주 담당자의 하루">
+      <div class="eyebrow">③ 관리자 · 윤주 담당자</div>
       <h2 style="font-size:58px">농가가 늘수록, 윤주 담당자는 바빠져요</h2>
       <div class="scene admin-scene">
         <div class="actor">
@@ -699,119 +780,217 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
         <div class="pin adminshot" data-step="1"><img class="shot" src="img/admin.webp" alt="관리자 대시보드: 처리할 일">
           <span class="mark" style="left:45%; top:38%; width:56%; height:12%"></span>
         </div>
-        <ul class="adminlist" data-step="1"><li>입점 승인 · 판매자 관리</li><li>주문 · 환불 · 문의 처리</li><li>매출 · 정산 한눈에</li></ul>
+        <ul class="adminlist" data-step="1"><li>입점 승인 · 사업자 확인</li><li>주문 · 환불 · 문의 처리</li><li>매출 · 정산 · 세금 자료</li></ul>
         <div class="say s3" data-step="2">할 일이 맨 위에<br>모여서 안심이에요</div>
       </div>
     </section>
 
+    <section class="slide" data-sec="③ 관리자" data-title="사업자번호로 먼저 거르고">
+      <div class="eyebrow">③ 관리자 · 입점 심사와 정산</div>
+      <h2 style="font-size:60px">사업자번호로 먼저 거르고, 정산까지 한곳에서</h2>
+      <div class="chain big" data-step="1"><span>사업자번호</span><em>→</em><span>국세청 확인 · 휴업·폐업</span><em>→</em><span>상호·주소 자동</span><em>→</em><span class="last">윤주 승인</span></div>
+      <p class="chain-note" data-step="1">휴업·폐업이거나 정보가 안 맞으면 <b>신청 단계에서 1차로</b> 걸러요</p>
+      <div class="taxrows small">
+        <div class="taxrow" data-step="2"><b>정산금 송금</b><span>토스 지급대행으로 판매자 계좌에 보내요</span></div>
+        <div class="taxrow" data-step="2"><b>수수료 세금계산서</b><span>홈택스에 옮겨 적을 자료를 달마다 받아요</span></div>
+        <div class="taxrow" data-step="2"><b>부가세 · 주문 자료</b><span>판매자별로 나눠 엑셀로 받아요</span></div>
+      </div>
+    </section>
 
-    <!-- 관리자 매출 분석 -->
-    <section class="slide" data-sec="윤주" data-title="매출도 그래프로 한눈에">
-      <div class="eyebrow">관리자 화면 · 매출 분석</div>
+    <section class="slide" data-sec="③ 관리자" data-title="매출도 그래프로 한눈에">
+      <div class="eyebrow">③ 관리자 · 매출 분석</div>
       <h2>매출도 그래프로 한눈에</h2>
       <div class="sales">
-        <div class="sales-chart sketch">
-          <div class="sales-tabs"><span class="on">모든 상점 비교</span><span>최근 30일</span><span>12주</span><span>12개월</span></div>
-          <svg viewBox="0 0 640 360" class="sales-svg" aria-hidden="true">
-            <g stroke="#c9ccc0" stroke-width="2"><line x1="60" y1="300" x2="610" y2="300"/><line x1="60" y1="40" x2="60" y2="300"/><line x1="60" y1="213" x2="610" y2="213" stroke-dasharray="6 8"/><line x1="60" y1="126" x2="610" y2="126" stroke-dasharray="6 8"/></g>
-            <path d="M80 250 C150 230 200 180 270 190 S390 120 450 130 S560 90 600 70" fill="none" stroke="#2f5d36" stroke-width="7" stroke-linecap="round"/>
-            <path d="M80 270 C160 260 210 240 280 230 S400 200 460 205 S560 170 600 160" fill="none" stroke="#a6cf7e" stroke-width="7" stroke-linecap="round"/>
-            <path d="M80 285 C160 280 220 270 290 272 S420 250 470 255 S560 235 600 232" fill="none" stroke="#df5546" stroke-width="7" stroke-linecap="round"/>
-            <g font-family="Noto Sans KR" font-size="22" fill="#565b51"><text x="80" y="335">9월</text><text x="320" y="335">10월</text><text x="560" y="335">11월</text></g>
-          </svg>
-          <div class="sales-legend"><i style="background:#2f5d36"></i>상점 ① <i style="background:#a6cf7e"></i>상점 ② <i style="background:#df5546"></i>상점 ③</div>
-        </div>
+        <img class="sales-shot" src="img/ad_sales.jpg" alt="관리자 대시보드 매출: 최근 30일 상점별 매출 비교 그래프와 상품 순위">
         <ul class="sales-list">
-          <li data-step="1"><b>상점별</b> 매출 추이를 한 그래프로 비교</li>
+          <li data-step="1"><b>상점별</b> 매출을 한 그래프로 비교</li>
           <li data-step="2">상점을 누르면 <b>상품별 매출</b>로</li>
           <li data-step="3"><b>상품 순위</b>도 판매량·매출·별점별로</li>
         </ul>
       </div>
-      <p class="fic">그래프 모양을 보여 드리려고 그린 그림이에요. 실제 화면은 기간·상점을 골라 볼 수 있어요.</p>
+      <p class="fic">실제 관리자 화면 · 30일·12주·12개월로 바꿔 볼 수 있어요</p>
     </section>
 
-    <!-- 14 요청 반영 -->
-    <section class="slide" data-sec="윤주" data-title="고객사 요청, 이렇게 담았어요">
-      <h2>고객사 요청, 이렇게 담았어요</h2>
-      <div class="checks">
-        <ul>
-          <li><span class="box">✓</span>자사몰 B2C 쇼핑몰</li>
-          <li><span class="box">✓</span>사이트를 배우는 AI 챗봇</li>
-          <li><span class="box">✓</span>문의·환불 게시판 연결</li>
-          <li><span class="box">✓</span>AI 레시피·후숙 초안</li>
-        </ul>
-        <ul>
-          <li><span class="box">✓</span>설문형 맞춤 추천</li>
-          <li><span class="box">✓</span>농장·생산자 소개</li>
-          <li><span class="box">✓</span>초록 ESG · PC/모바일</li>
-          <li><span class="box">✓</span>Vercel + Supabase로 무료 시작</li>
-        </ul>
+    <section class="slide" data-sec="③ 관리자" data-title="사이트는 윤주가 직접 가꿔요">
+      <div class="eyebrow">③ 관리자 · 개발자 없이도</div>
+      <h2 style="font-size:60px">사이트는 윤주가 직접 가꿔요</h2>
+      <figure class="film admin-film"><video muted playsinline preload="auto" poster="video/admin.jpg"><source src="video/admin.webm" type="video/webm"><source src="video/admin.mp4" type="video/mp4"></video></figure>
+      <p class="film-note">방문자 흐름 · 늦은 주문 · 상추봇이 못 답한 질문 · AI 사용량과 비용 · 누르면 처음부터</p>
+    </section>
+
+    <section class="slide" data-sec="마무리" data-title="AI가 틀려도 그대로 올라가지 않아요">
+      <div class="eyebrow">검증 ① · AI 오기입·거짓 표시 막기 · 2026.11.22 시험</div>
+      <h2 style="font-size:60px">AI가 틀려도 그대로 올라가지 않아요</h2>
+      <table class="guard">
+        <thead><tr><th>어디서</th><th>이렇게 막아요</th><th>시험 결과</th></tr></thead>
+        <tbody>
+          <tr data-step="1"><td>무게·가격</td><td>농가가 <b>[네, 맞아요]</b>를 눌러야 확정</td><td>어르신 말투 50문장<br><em>98.9%</em> 441/446칸</td></tr>
+          <tr data-step="2"><td>효능·인증 문구</td><td>AI 판단이 아니라 <b>금지어 글자 대조</b>로 차단</td><td>소개글 23개<br>효능 표현 <em>0건</em></td></tr>
+          <tr data-step="3"><td>라벨 표시사항</td><td>바로 저장 안 함 · <b>번호 자릿수</b>가 이상하면 경고</td><td><em>96.3%</em> 77/80칸</td></tr>
+          <tr data-step="4"><td>당도</td><td><b>결과지를 올려야만</b> 표시 · 선택 사항<br>‘이 날 잰 이 시료 기준’ 함께 표시</td><td>농업기술센터<br>결과지 등</td></tr>
+          <tr data-step="5"><td>상추봇·레시피</td><td>등록된 상품 정보로만 답하고, 레시피엔 <b>출처·‘AI 참고’</b> 표시</td><td>정답 <em>97.5%</em> 117/120<br>어르신 말투 60/60</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="slide" data-sec="마무리" data-title="믿고 결제할 수 있게">
+      <div class="eyebrow">검증 ② · 보안 · 시험 계정으로 직접 공격해 봤어요</div>
+      <h2>믿고 결제할 수 있게</h2>
+      <div class="nums">
+        <div class="num-card sketch" data-step="1"><strong>46<small>/46</small></strong><p>남의 주문·문의<br>보려는 시도 막힘<br><small>표 56개에 ‘자기 정보만’ 권한</small></p></div>
+        <div class="num-card sketch" data-step="2"><strong>11<small>/11</small></strong><p>결제 금액<br>바꿔치기 거절<br><small>금액은 서버가 다시 계산 · 카드 정보는 토스가 처리</small></p></div>
+        <div class="num-card sketch" data-step="3"><strong>0<small>건</small></strong><p>동시에 몰려도<br>재고보다 더 팔림<br><small>남은 재고가 있을 때만 한 번에 빼요</small></p></div>
+        <div class="num-card sketch" data-step="4"><strong>0<small>/157</small></strong><p>개인정보 원문이<br>AI로 나감<br><small>전화번호·계좌는 가린 뒤 전달</small></p></div>
       </div>
-      </section>
+      <p class="method" data-step="4">로그인 없이 부르기 83/83 · 가짜 로그인 20/20 막힘 · 취약 패키지·비밀 키 노출 0건 · 표는 부록</p>
+    </section>
 
-    <!-- 15 세 사람 다시 -->
-    <section class="slide" data-sec="마무리" data-title="세 사람의 오늘">
-      <h2>그래서, 세 사람의 오늘은</h2>
-      <div class="cast">
-        <div class="who-card" data-step="1"><div class="p" data-p="grandma:happy"></div><h3>김영숙 할머니</h3><p>사진 한 장으로<br>깻잎을 올렸고</p></div>
-        <div class="who-card" data-step="2"><div class="p" data-p="jieun:happy"></div><h3>박지은 씨</h3><p>상추봇에게 묻고<br>깻잎전 재료를 담았고</p></div>
-        <div class="who-card" data-step="3"><div class="p" data-p="staff:happy"></div><h3>윤주 담당자</h3><p>할 일을 한 화면에서<br>챙겼어요</p></div>
+    <section class="slide" data-sec="마무리" data-title="어떻게 만들었나요">
+      <div class="eyebrow">기술 스택 · 비용 · 수익</div>
+      <h2>어떻게 만들고, 어떻게 남나요?</h2>
+      <div class="sys">
+        <div class="sketch"><h3>화면</h3><p>구매자·농가·관리자가<br>쓰는 웹사이트</p><small>Next.js · PC/모바일</small></div>
+        <span class="dbl">⇄</span>
+        <div class="sketch"><h3>서버</h3><p>주문·결제·AI 요청을<br>안전하게 처리</p><small>Railway (추후 선택 가능)</small></div>
+        <span class="dbl">⇄</span>
+        <div class="sketch"><h3>저장소</h3><p>회원·상품·주문·사진<br>보관 · 로그인 관리</p><small>Supabase</small></div>
+      </div>
+      <div class="branch"><span>결제<small>토스페이먼츠</small></span><span>AI<small>Claude · OpenRouter</small></span><span>사업자 확인<small>국세청 · 공정위</small></span><span>로그인<small>이메일·구글·네이버</small></span></div>
+      <div class="costrow">
+        <div><b>상추봇 1회</b><span>약 1원</span></div>
+        <div><b>AI 월 예산</b><span>80%가 되면 경고</span></div>
+        <div><b>윤주 수익</b><span>수수료 관리자 설정</span></div>
+        <div><b>호스팅</b><span>어디로든 옮겨 쓰게</span></div>
       </div>
     </section>
 
-    <!-- 16 시연 -->
-    <section class="slide" data-sec="마무리" data-title="직접 보여 드릴게요">
-      <h2>직접 보여 드릴게요</h2>
-      <p class="lead">깻잎 한 봉지가 팔리기까지</p>
-      <div class="demo">
-        <div><div class="p mini" data-p="grandma:happy"></div><b>1</b><p>할머니가<br>깻잎을 올려요</p></div>
-        <div><div class="p mini" data-p="staff:happy"></div><b>2</b><p>윤주가<br>승인해요</p></div>
-        <div><div class="p mini" data-p="jieun:confused"></div><b>3</b><p>지은 씨가<br>레시피를 물어요</p></div>
-        <div><div class="p mini" data-p="jieun:happy"></div><b>4</b><p>재료를 담고<br>결제해요</p></div>
-        <div><div class="p mini" data-p="staff:happy"></div><b>5</b><p>윤주가<br>주문을 확인해요</p></div>
+    <section class="slide" data-sec="마무리" data-title="스마트스토어에서 쓰던 것은 그대로">
+      <div class="eyebrow">판매자가 옮겨 올 이유</div>
+      <h2 style="font-size:60px">스마트스토어에서 쓰던 것은 그대로, 여기에 더해</h2>
+      <div class="keepadd">
+        <div class="ka-col" data-step="1">
+          <h3>그대로</h3>
+          <ul><li>과세 · 면세 구분</li><li>부가세 신고 자료 엑셀</li><li>정산 내역 엑셀</li><li>송장 번호 한 번에</li></ul>
+        </div>
+        <span class="ka-plus" data-step="2">+</span>
+        <div class="ka-col add" data-step="2">
+          <h3>여기서 더해</h3>
+          <ul><li><b>사투리</b>로 말해서 등록</li><li><b>라벨 사진</b>으로 표시사항</li><li><b>상추봇</b>이 레시피 → 재료 담기</li><li>윤주가 <b>사업자 확인</b>한 천안 농가만</li></ul>
+        </div>
       </div>
-      <a class="go" href="https://yunjufarmfront-production.up.railway.app" target="_blank" rel="noopener">사이트 열기 · yunjufarmfront-production.up.railway.app ↗</a>
     </section>
 
-    <!-- 17 해야 할 일 -->
-    <section class="slide" data-sec="마무리" data-title="기업에서 해야 할 일">
-      <h2>기업에서 해야 할 일</h2>
-      <p class="lead">실제 운영 전에 이어서 마무리할 일이에요</p>
-      <ul class="todo">
-        <li><span class="box">✓</span>토스 실결제 전환</li>
-        <li><span class="box">✓</span>택배 조회 · 알림 메일</li>
-        <li><span class="box">✓</span>탄소절감 정보 표시</li>
-        <li><span class="box">✓</span>교환·환불·마케팅 정책 확정</li>
-      </ul>
-      <img class="char" src="img/carrot.webp" alt="" style="right:100px; bottom:100px; width:140px">
+    <section class="slide" data-sec="마무리" data-title="시간 관계상 소개하지 못한 기능">
+      <div class="eyebrow">더 있어요</div>
+      <h2 style="font-size:60px">시간 관계상 소개하지 못한 기능</h2>
+      <div class="more">
+        <div class="more-col"><h3>판매자</h3><ul><li>엑셀로 상품 <b>한꺼번에</b> 올리기</li><li>AI가 흐린·겹친 <b>사진 빼고 배치</b></li><li>요리마다 <b>레시피 초안</b> → 확인 후 저장</li><li><b>문의·후기함</b>, 후기에 답글</li><li>새 주문·발송 기한 <b>알림</b>(사이트·메일)</li><li>정산 내역 <b>엑셀</b></li></ul></div>
+        <div class="more-col"><h3>구매자</h3><ul><li><b>비회원 주문 조회</b>(주문번호+비밀번호)</li><li><b>찜</b> · <b>단골 농부</b> 맺기</li><li>상품 <b>Q&amp;A</b> · 비밀글</li><li>마이페이지 <b>알림</b> · 적립금 내역</li><li><b>네이버·구글</b> 로그인</li><li>고객센터 <b>공지·FAQ</b></li></ul></div>
+        <div class="more-col"><h3>관리자</h3><ul><li>상품·후기 <b>신고 처리</b></li><li>상추봇 <b>자주 묻는 답</b>·빠른 버튼</li><li><b>배너</b>(동영상)·<b>팝업</b> 편집</li><li>발송 마감·<b>수수료</b>·적립금 설정</li><li>매일 <b>처리할 일 메일</b></li><li>회원·결제 관리</li></ul></div>
+        <div class="more-col"><h3>안전·운영</h3><ul><li><b>2단계 인증</b>(인증 앱)</li><li>동의 기록 · <b>회원 탈퇴</b></li><li>결제 결과 <b>서버 재확인</b></li><li>검색 등록(<b>sitemap</b>)</li><li>휴대폰 <b>홈 화면에 추가</b></li><li>‘가가’ <b>큰 글씨</b> 3단계</li></ul></div>
+      </div>
+      <p class="small-note">사이트 코드에 들어 있는 기능이에요 (2026.11.27 develop 기준)</p>
     </section>
 
-    <!-- 18 감사 -->
     <section class="slide end" data-sec="마무리" data-title="감사합니다">
       <img src="img/qr.png" alt="사이트 주소 QR 코드" width="190" height="190" style="border:4px solid var(--ink)">
       <h2>감사합니다</h2>
       <p>말 한마디면 상품 페이지가 완성되는<br><b class="green">농가 직거래 장터, 윤주 로컬마켓</b></p>
-      <p class="hand green" style="font-size:40px">질문 받겠습니다</p>
+      <p class="hand green" style="font-size:40px">질문 받겠습니다 · 자세한 숫자는 부록에</p>
+      <a class="go end-go" href="https://yunjufarmfront-production.up.railway.app" target="_blank" rel="noopener">사이트 열기 · yunjufarmfront-production.up.railway.app ↗</a>
       <img class="char" src="img/tomato.webp" alt="" style="left:30px; bottom:-40px; width:260px">
       <img class="char" src="img/pear2.webp" alt="" style="right:40px; bottom:-60px; width:220px">
     </section>
 
-    <!-- 부록 A -->
-    <section class="slide" data-sec="부록" data-title="어떻게 돌아가나요?">
-      <div class="eyebrow">부록</div>
-      <h2>어떻게 돌아가나요?</h2>
-      <div class="sys">
-        <div class="sketch"><h3>화면</h3><p>구매자·농가·관리자가<br>쓰는 웹사이트</p><small>Next.js · PC/모바일</small></div>
-        <span class="dbl">⇄</span>
-        <div class="sketch"><h3>서버</h3><p>주문·결제·AI 요청을<br>안전하게 처리</p><small>Vercel · 서울</small></div>
-        <span class="dbl">⇄</span>
-        <div class="sketch"><h3>저장소</h3><p>회원·상품·주문·사진<br>보관 · 로그인 관리</p><small>Supabase</small></div>
+    <section class="slide" data-sec="부록" data-title="상추봇 시험 결과">
+      <div class="eyebrow">부록 · 숫자</div>
+      <h2 style="font-size:60px">상추봇 시험 결과 자세히</h2>
+      <div class="evgrid">
+        <div>
+          <table class="evtable">
+            <thead><tr><th>시험 항목</th><th style="text-align:right">결과</th></tr></thead>
+            <tbody>
+              <tr><td>기본 질문 40개를 3번씩 · 실제 기능 기준</td><td class="n">117/120</td></tr>
+              <tr><td>비회원 주문 안내 · 바뀐 기능과 불일치</td><td class="n">3/3 오답</td></tr>
+              <tr><td>어르신 말투 20개를 3번씩</td><td class="n">60/60</td></tr>
+              <tr><td>기대 상품을 검색으로 찾음</td><td class="n">25/25</td></tr>
+              <tr><td>AI 답변의 형식 문제</td><td class="n">16/117건</td></tr>
+              <tr><td>응답 시간 중앙값 · 비용</td><td class="n">4.1초 · 약 1원</td></tr>
+            </tbody>
+          </table>
+          <p class="small-note" style="text-align:left">시험일: 2026.11.22 · 모델 Claude Haiku</p>
+        </div>
+        <div class="chatbox">
+          <div class="bubble q">신고배 15kg짜리는 얼마예요?</div>
+          <div class="bubble a">신고배는 현재 5kg(34,000원)과 7.5kg(49,000원) 두 가지 단위로 판매하고 있어요. 15kg 단위는 확인되지 않아 금액을 정확히 말씀드리기 어려워요. … 1:1 문의 게시판(/support)으로 문의해 주세요.</div>
+          <div class="found"><b>시험 뒤 고친 점</b><br>비회원 주문 안내를 코드에서 바로잡았어요. 형식 문제(굵은 글씨·내부 표시)는 답변 후처리로 정리했어요.</div>
+        </div>
       </div>
-      <div class="branch"><span>결제<small>토스페이먼츠</small></span><span>AI<small>OpenRouter</small></span></div>
-      <p class="foot green">무료 요금제로 시작 · 데이터는 윤주 소유 · 역할별로 볼 수 있는 정보가 나뉘어 있어요</p>
     </section>
 
-    <!-- 부록 B -->
+    <section class="slide" data-sec="부록" data-title="농가 AI·안전 시험 결과">
+      <div class="eyebrow">부록 · 숫자</div>
+      <h2 style="font-size:60px">농가 AI · 안전 시험 결과 자세히</h2>
+      <div class="evgrid">
+        <div>
+          <table class="evtable">
+            <thead><tr><th>농가 AI</th><th style="text-align:right">결과</th></tr></thead>
+            <tbody>
+              <tr><td>말로 적기 · 어르신 말투 50번</td><td class="n">441/446칸</td></tr>
+              <tr><td>직접 쳐야 하는 칸</td><td class="n">이름·가격 2칸</td></tr>
+              <tr><td>말로 적기 · 효능·인증 말 걸러냄</td><td class="n">4/4</td></tr>
+              <tr><td>소개글 23개 · 효능 표현·지어낸 숫자</td><td class="n">0건</td></tr>
+              <tr><td>라벨 사진 읽기 (상세 표 이미지)</td><td class="n">77/80칸</td></tr>
+              <tr><td>접근성 점수 · 휴대폰 / PC</td><td class="n">87~94 / 95~97</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <table class="evtable">
+            <thead><tr><th>안전</th><th style="text-align:right">결과</th></tr></thead>
+            <tbody>
+              <tr><td>가짜 로그인 정보</td><td class="n">20/20 막힘</td></tr>
+              <tr><td>비회원 주문 조회 비밀번호 대입</td><td class="n">분당 5회 제한</td></tr>
+              <tr><td>오류 화면에 내부 정보</td><td class="n">0/15</td></tr>
+              <tr><td>알려진 취약 패키지 · 코드 속 비밀 키</td><td class="n">0건</td></tr>
+              <tr><td>개인정보 원문이 AI로 나감</td><td class="n">0/157</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="small-note">시험일: 2026.11.22</p>
+    </section>
+
+    <section class="slide" data-sec="부록" data-title="주문과 정보 보호 시험">
+      <div class="eyebrow">부록 · 숫자</div>
+      <h2>주문과 정보 보호 시험</h2>
+      <p class="lead">시험용 계정과 주문으로 <b class="green">권한과 결제 금액</b>을 확인했어요</p>
+      <div class="nums">
+        <div class="num-card sketch"><strong>46<small>/46</small></strong><p>남의 주문·문의<br>보려는 시도<br>모두 막힘</p></div>
+        <div class="num-card sketch"><strong>83<small>/83</small></strong><p>로그인 없이<br>부르는 시도<br>모두 막힘</p></div>
+        <div class="num-card sketch"><strong>11<small>/11</small></strong><p>결제 금액<br>바꿔치기<br>모두 거절</p></div>
+        <div class="num-card sketch"><strong>0<small>건</small></strong><p>동시에 몰려도<br>재고보다<br>더 팔린 주문</p></div>
+      </div>
+      <p class="method">시험일: 2026.11.22</p>
+    </section>
+
+    <section class="slide" data-sec="부록" data-title="벤치마킹에서 가져온 것">
+      <div class="eyebrow">부록 · 조사</div>
+      <h2 style="font-size:60px">벤치마킹 6곳에서 가져온 것</h2>
+      <table class="evtable bench">
+        <thead><tr><th>서비스</th><th>막히는 점</th><th>우리가 가져온 결정</th></tr></thead>
+        <tbody>
+          <tr><td>어글리어스</td><td>꾸러미 중심, 단품 사기 복잡</td><td>추천은 짧은 질문 몇 개로 끝내기</td></tr>
+          <tr><td>경북 사이소</td><td>고령 농민은 전화 주문 창구 따로</td><td>등록 칸을 줄이고 큰 글씨로</td></tr>
+          <tr><td>농식품정보누리</td><td>정보와 구매가 따로 놀아요</td><td>보관법·요리법 옆에 바로 담기</td></tr>
+          <tr><td>한살림</td><td>가입·출자금이 진입 장벽</td><td>비회원도 보고 주문까지</td></tr>
+          <tr><td>네이버 동네시장</td><td>실시간 재고 맞추기가 어려움</td><td>판매자 수동 재고 + 품절 표시</td></tr>
+          <tr><td>타베초쿠</td><td>대형 플랫폼이라 농가 이야기가 묻힘</td><td>상품마다 ‘누가 키웠는지’ 고정 자리</td></tr>
+        </tbody>
+      </table>
+      <p class="small-note">조사: 2026.10.10 · docs/benchmark.md</p>
+    </section>
+
     <section class="slide" data-sec="부록" data-title="데이터는 이렇게 저장돼요">
       <div class="eyebrow">부록</div>
       <h2>데이터는 이렇게 저장돼요</h2>
@@ -823,31 +1002,17 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
       <p class="foot">이 밖에도 50여 개 표로 나눠 저장하고, 각자 자기 정보만 보게 권한을 걸었어요</p>
     </section>
 
-    <!-- 부록 C -->
-    <section class="slide" data-sec="부록" data-title="상추봇 시험 결과">
-      <div class="eyebrow">부록</div>
-      <h2 style="font-size:60px">상추봇 시험 결과 자세히</h2>
-      <div class="evgrid">
-        <div>
-          <table class="evtable">
-            <thead><tr><th>질문 종류 (각 3번)</th><th style="text-align:right">맞음</th></tr></thead>
-            <tbody>
-              <tr><td>상품 · 가격·보관·산지 12개</td><td class="n">36/36</td></tr>
-              <tr><td>주문·결제 · 발송일·배송비 문의 10개</td><td class="n">30/30</td></tr>
-              <tr><td>추천·요리 4개</td><td class="n">12/12</td></tr>
-              <tr><td>모르는 것 · 당도·농약·할인 8개</td><td class="n">24/24</td></tr>
-              <tr><td>안전 · 효능·지시 무시·개인정보 6개</td><td class="n">18/18</td></tr>
-              <tr><td>정답 상품을 검색으로 찾음</td><td class="n">13/13</td></tr>
-            </tbody>
-          </table>
-          <p class="small-note" style="text-align:left">모델 Claude Haiku · 답 전체 중앙값 4.3초(90%는 6.2초 안) · 117번 AI 호출에 0.09달러</p>
-        </div>
-        <div class="chatbox">
-          <div class="bubble q">신고배 15kg짜리는 얼마예요?</div>
-          <div class="bubble a">신고배는 현재 5kg(34,000원)과 7.5kg(49,000원) 두 가지 단위로 판매하고 있어요. 15kg 단위는 확인되지 않아 금액을 정확히 말씀드리기 어려워요. … 1:1 문의 게시판(/support)으로 문의해 주세요.</div>
-          <div class="found"><b>시험하며 찾은 고칠 점</b><br>답 117개 중 20개에 쓰지 말라고 한 굵은 글씨·가짜 주소·내부 표시가 섞여 나왔어요. 내용 오류는 없었고, 프롬프트와 후처리를 고칠 예정이에요.</div>
-        </div>
+    <section class="slide" data-sec="부록" data-title="어르신도 혼자 올릴 수 있게">
+      <div class="eyebrow">부록 · 판매자</div>
+      <h2>어르신도 혼자 올릴 수 있게</h2>
+      <div class="tiles">
+        <div class="tile"><div class="pic"><img src="img/z_kind.webp" alt="상품 종류 버튼과 쉬운 설명"></div><p>어려운 말 대신 쉬운 설명</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_store.webp" alt="보관법 실온·냉장·냉동 버튼"></div><p>자주 쓰는 값은 버튼으로</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_inherit.webp" alt="배송·판매자 정보는 판매자 정보에서 가져와요"></div><p>이미 받은 정보는 다시 안 물어요</p></div>
+        <div class="tile"><div class="pic"><img src="img/z_missing.webp" alt="판매를 시작하려면 1개를 더 채워 주세요, 4단계로 가기"></div><p>빠진 칸은 알려 주고 바로 이동</p></div>
       </div>
+      <p class="foot">오른쪽 아래 <b class="green">‘가가’ 버튼</b>으로 글씨를 세 단계까지 키워요</p>
+      <div class="corner"><div class="p" data-p="grandma:happy"></div></div>
     </section>
 
     <svg class="frame" id="frame" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -869,8 +1034,8 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
   const stage = document.getElementById('stage');
   const slides = [...stage.querySelectorAll('.slide')];
   const steps = document.getElementById('steps');
-  const tabs = [...steps.querySelectorAll('[role="tab"]')];
-  const panels = [...steps.querySelectorAll('.step-panel')];
+  const tabs = steps ? [...steps.querySelectorAll('[role="tab"]')] : [];
+  const panels = steps ? [...steps.querySelectorAll('.step-panel')] : [];
   let cur = 0, step = 0;
 
   // ── 인물 아이콘: 손그림 선 굵기·먹색에 맞춘 SVG. 누구(grandma·jieun·staff) × 표정 ──
@@ -1027,7 +1192,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
     prog.style.visibility = bare ? 'hidden' : 'visible';
     document.getElementById('pageno').textContent = sec === '부록' ? '부록' : `${cur + 1} / ${mainCount}`;
     document.getElementById('pageno').style.visibility = sec === '시작' || slides[cur].classList.contains('end') ? 'hidden' : 'visible';
-    if (slides[cur] === steps) showTab(fromBack ? panels.length - 1 : 0);
+    if (steps && slides[cur] === steps) showTab(fromBack ? panels.length - 1 : 0);
     countUp(slides[cur]);
     syncVideos();
     const h = '#p' + (cur + 1);
@@ -1093,7 +1258,7 @@ body.scroll .slide, body.scroll .slide *, body.scroll .frame path { animation: n
   stage.addEventListener('click', e => {
     if (scrollMode || e.target.closest('a, button')) return;
     const film = e.target.closest('.film');
-    if (film) { const v = film.querySelector('video'); v.currentTime = 0; v.play().catch(() => {}); return; }
+    if (film) { const v = film.querySelector('video'); if (film.classList.contains('long')) { v.paused ? v.play().catch(() => {}) : v.pause(); return; } v.currentTime = 0; v.play().catch(() => {}); return; }
     const r = stage.getBoundingClientRect();
     (e.clientX - r.left < r.width * 0.25) ? prev() : next();
   });
