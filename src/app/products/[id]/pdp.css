@@ -1181,6 +1181,7 @@ button.recipe-item {
 .pdp.toast {
   border-radius: var(--p-r-sm);
   background: var(--p-ink);
+  color: #fff; /* .pdp의 글자색(진한 회색)이 덮어쓰지 않게 */
   box-shadow: 0 12px 32px rgba(31, 38, 33, 0.18);
 }
 
@@ -1506,4 +1507,130 @@ button.recipe-item {
     width: 100%;
     justify-content: center;
   }
+}
+
+/* ---------- 시니어 친화 (휴대폰) ----------
+   멘토링 피드백: "어르신들이 쉽게 쓰도록 일부러 이렇게 설계했다"를 차별점으로.
+   누르는 칸은 최소 48px, 이름표 글씨는 15px 이상, 아래로 내려도 구매 버튼이 보이게 합니다. */
+
+.pdp-buybar {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .pdp-buybar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 10px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border-top: 1px solid var(--p-line);
+    background: var(--p-surface);
+    box-shadow: 0 -6px 20px rgba(31, 38, 33, 0.1);
+    transform: translateY(110%);
+    transition: transform 200ms var(--p-ease);
+  }
+
+  .pdp-buybar.is-on {
+    transform: none;
+  }
+
+  .pdp-buybar__price {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .pdp-buybar__price small {
+    overflow: hidden;
+    font-size: 0.8rem;
+    color: var(--p-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .pdp-buybar__price strong {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--p-ink);
+  }
+
+  .pdp-buybar .btn {
+    min-height: 52px;
+    padding: 0 18px;
+    font-size: 1rem;
+  }
+
+  .pdp-buybar .btn--primary {
+    padding: 0 22px;
+  }
+
+  /* 고정 구매 바가 떠 있을 때 오른쪽 아래 둥근 버튼들을 그 위로 올립니다 */
+  html:has(.pdp-buybar.is-on) .floating {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  /* '담았어요' 알림도 구매 바를 가리지 않게 그 위에 띄웁니다 */
+  html:has(.pdp-buybar.is-on) .pdp.toast {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  /* 고정 구매 바에 마지막 내용이 가리지 않게 */
+  .pdp.detail-body {
+    padding-bottom: 88px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pdp .detail__label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--p-ink);
+  }
+
+  .pdp .qty button {
+    width: 52px;
+    height: 52px;
+    font-size: 1.3rem;
+  }
+
+  .pdp .qty span {
+    min-width: 48px;
+    font-size: 1.1rem;
+  }
+
+  .pdp .detail__options .chip {
+    min-height: 52px;
+    font-size: 0.95rem;
+  }
+
+  .pdp .detail__actions .btn {
+    min-height: 54px;
+    font-size: 1.05rem;
+  }
+
+  /* 찜을 왼쪽으로: 오른쪽 아래 둥근 버튼에 가리지 않게 */
+  .pdp .detail__actions {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pdp .detail__actions .wish {
+    order: 1;
+    min-height: 54px;
+  }
+
+  .pdp .detail__actions .btn--outline {
+    order: 2;
+  }
+
+  .pdp .detail__stock,
+  .pdp .detail__meta dt,
+  .pdp .detail__meta dd {
+    font-size: 0.95rem;
+  }
+
 }
