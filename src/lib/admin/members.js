@@ -14,12 +14,17 @@ const PAID = new Set(['paid', 'preparing', 'shipping', 'delivered', 'confirmed']
 // (깨진 계정 고치는 SQL: docs/admin-members-auth-fix.md)
 const PAGE = 1000
 const BROKEN_SCAN_LIMIT = 5000 // 한 명씩 읽을 때 최대 인원 (끝없이 돌지 않게)
+// 깨진 계정 때문에 나는 오류만 건너뜁니다. 키·네트워크 오류는 빈 목록 대신 그대로 오류로 보여 줍니다.
+const isBrokenRow = (error) => /Database error finding users/i.test(error?.message ?? '')
+const fail = (error) => {
+  throw Object.assign(new Error(`Supabase: ${error.message}`), { code: error.code })
+}
 
 async function listAuthUsers() {
   const users = []
   for (let page = 1; ; page += 1) {
     const { data, error } = await db().auth.admin.listUsers({ page, perPage: PAGE })
-    if (error) return listAuthUsersOneByOne()
+    if (error) return isBrokenRow(error) ? listAuthUsersOneByOne() : fail(error)
     users.push(...data.users)
     if (data.users.length < PAGE) return users
   }
@@ -31,6 +36,7 @@ async function listAuthUsersOneByOne() {
   for (let page = 1; page <= BROKEN_SCAN_LIMIT; page += 1) {
     const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1 })
     if (error) {
+      if (!isBrokenRow(error)) fail(error)
       broken.push(page)
       continue
     }
