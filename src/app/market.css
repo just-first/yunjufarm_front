@@ -4281,7 +4281,20 @@
 .mk-late-tag--today { background: #e6f0df; color: #2c5530; }
 
 /* 송장 옆 배송 조회 링크 */
-.mk-track-link { display: inline-flex; align-items: center; min-height: 32px; margin-left: 6px; padding: 0 10px; border: 1px solid #2c5530; border-radius: 6px; color: #2c5530; font-size: 0.85rem; font-weight: 700; }
+.mk-track-link { display: inline-flex; align-items: center; min-height: 32px; margin-left: 6px; padding: 0 10px; border: 1px solid #2c5530; border-radius: 6px; color: #2c5530; font-size: 0.85rem; font-weight: 700;; background: #fff; cursor: pointer; font-family: inherit; }
+
+/* 배송 상황 (택배사 기록, src/app/mypage/TrackingInfo.jsx) */
+.mk-track { flex-basis: 100%; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px solid #e3e6df; border-radius: 10px; background: #fafbf8; }
+.mk-track__now { margin: 0 0 8px; font-size: 1rem; }
+.mk-track__now strong { color: #2c5530; }
+.mk-track__note { margin: 0; color: #555; line-height: 1.5; }
+.mk-track__list { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid #d5dccd; }
+.mk-track__list li { position: relative; display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 0; color: #555; }
+.mk-track__list li::before { content: ''; position: absolute; left: -20px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #c4ccbb; }
+.mk-track__list li.is-now { color: #1f2a1d; font-weight: 700; }
+.mk-track__list li.is-now::before { background: #2c5530; }
+.mk-track__list time { min-width: 7.5em; font-variant-numeric: tabular-nums; }
+.mk-track__list small { flex-basis: 100%; color: #777; font-weight: 400; }
 
 /* 반품 사진 (판매자 주문 확인 · 손님 반품 신청) */
 .mk-claim-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

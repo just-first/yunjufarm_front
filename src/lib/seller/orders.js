@@ -138,7 +138,7 @@ async function loadSellerOrder(sellerId, id) {
 /**
  * 판매자 주문 처리
  *   prepare                       결제 완료 → 상품 준비 중 (주문 확인)
- *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 배송 완료 + 송장 등록 (택배 조회 연동 전이라 발송 = 배송 완료)
+ *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 송장 등록 + 배송 중(택배 조회 키 있음) 또는 배송 완료
  *   tracking { carrier, trackingNo }   보낸 주문(배송 중·배송 완료)의 송장 고치기
  *   cancel   { reason }           보내기 전 판매 취소 (품절 등). 이 판매자 몫만 토스 부분 취소 + 재고 복구
  *   claim    { decision: 'agree'|'reject', note }  손님 반품·교환 신청에 대한 판매자 의견 (환불·거절은 관리자가 확정)
@@ -161,7 +161,7 @@ export async function sellerOrderAction(sellerId, id, body) {
     case 'ship': {
       const result = await adminOrderAction(id, { action: 'ship', carrier: body.carrier, trackingNo: body.trackingNo }, sellerId)
       if (result.error) return result
-      message = result.message.replace('했습니다.', '했어요.')
+      message = result.message.replaceAll('했습니다.', '했어요.').replace('바뀝니다.', '바뀌어요.')
       break
     }
     case 'tracking': {
