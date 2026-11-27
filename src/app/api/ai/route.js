@@ -49,6 +49,9 @@ const MAX_HISTORY_CHARS = 6000
 
 // 전화가 안 되는 시간에도 문의를 남길 수 있게 1:1 문의 게시판도 함께 알립니다.
 // 채팅창이 /support를 "1:1 문의 남기기" 버튼으로 바꿔 보여 줍니다.
+// AI 답변을 기다리는 최대 시간. 넘으면 끊고 TIMEOUT_MESSAGE로 안내합니다.
+const AI_TIMEOUT_MS = 45_000
+const TIMEOUT_MESSAGE = `답변이 너무 오래 걸려서 멈췄어요. 잠시 후 다시 물어봐 주세요. 급하시면 고객센터(${company.phone})로 전화 주세요.`
 const FALLBACK = `죄송해요, 지금 답변을 드리기 어려워요. 잠시 후 다시 시도하시거나 고객센터(${company.phone})로 전화 주시거나 1:1 문의 게시판(/support)에 남겨 주세요.`
 
 // ── 요청 횟수 제한 ──────────────────────────────────────────
@@ -281,7 +284,9 @@ export async function POST(request) {
     model: MODEL,
     temperature: TEMPERATURE,
     maxTokens: MAX_TOKENS,
-    signal: request.signal, // 고객이 창을 닫으면 OpenRouter 호출도 끊어 크레딧을 아낍니다.
+    // 고객이 창을 닫으면 OpenRouter 호출도 끊어 크레딧을 아낍니다.
+    // 답이 너무 늦으면(이어 쓰기까지 합쳐 AI_TIMEOUT_MS) 끊고 다시 물어 달라고 안내합니다.
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(AI_TIMEOUT_MS)]),
   }
 
   try {
@@ -328,7 +333,7 @@ export async function POST(request) {
           console.error('[api/ai] 스트리밍 중 오류', error)
           cutOff = true
           // 답이 중간에 끊기면 고객이 끝까지 읽은 줄 오해할 수 있어 끊겼다고 알립니다.
-          controller.enqueue(encoder.encode(`\n\n(답변이 중간에 끊겼어요. ${FALLBACK})`))
+          controller.enqueue(encoder.encode(`\n\n(답변이 중간에 끊겼어요. ${error?.name === 'TimeoutError' ? TIMEOUT_MESSAGE : FALLBACK})`))
         } finally {
           try {
             controller.close()
@@ -344,6 +349,10 @@ export async function POST(request) {
 
     return new Response(stream, { headers: { ...STREAM_HEADERS, ...metaHeaders } })
   } catch (error) {
+    if (error?.name === 'TimeoutError') {
+      console.error('[api/ai] 답변 시간 초과')
+      return Response.json({ error: TIMEOUT_MESSAGE }, { status: 504 })
+    }
     console.error('[api/ai] 호출 실패', error)
     // 내부 오류 메시지에 키나 모델 정보가 섞일 수 있어 그대로 돌려주지 않습니다.
     // 고객이 막히지 않도록 고객센터 연락처를 함께 보냅니다.

@@ -130,6 +130,11 @@
   color: var(--mk-green);
 }
 
+.mk-import__existing {
+  color: #8a5a00;
+  font-weight: 700;
+}
+
 .mk-import__tag.is-bad {
   background: #fdecea;
   color: #a12a1f;

@@ -70,7 +70,8 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
       if (!res.ok) throw new Error(data.error ?? '파일을 읽지 못했어요.')
       setItems(data.items)
       setNotice(data.notice ?? null)
-      setPicked(new Set(data.items.filter((it) => !it.errors.length).map((it) => it.key)))
+      // 이미 있는 상품(같은 파일을 다시 올린 경우 등)은 두 벌 생기지 않게 기본으로 빼 둡니다. 직접 고르면 올라갑니다.
+      setPicked(new Set(data.items.filter((it) => !it.errors.length && !it.existing).map((it) => it.key)))
     } catch (error) {
       setReadError(error.message)
     } finally {
@@ -305,6 +306,9 @@ export default function SellerImport({ farmerId, maxProducts, templateHref, temp
                           <td>
                             <strong>{it.body.name || '(이름 없음)'}</strong>
                             <span className="mk-import__sub">{it.categoryLabel}</span>
+                            {it.existing && !result && (
+                              <span className="mk-import__sub mk-import__existing">이미 있는 상품 · 다시 올리면 한 벌 더 생겨요</span>
+                            )}
                           </td>
                           <td>
                             {it.body.options.map((o, i) => (

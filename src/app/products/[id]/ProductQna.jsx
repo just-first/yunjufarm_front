@@ -8,7 +8,7 @@ import { useAuth } from '@/components/auth.js'
 // preview(생산자 센터 미리보기)에서는 목록을 불러오지 않고 글쓰기도 막습니다.
 
 const MAX = 1000
-const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 export default function ProductQna({ productId, productName, preview = false }) {
   const { user, authReady, openModal } = useAuth()

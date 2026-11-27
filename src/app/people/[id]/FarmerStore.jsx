@@ -55,7 +55,7 @@ export default function FarmerStore({ farmer, items }) {
       <div className="mk-wrap">
         <section className="mk-store__profile">
           <div className="mk-store__avatar" aria-hidden="true">
-            {farmer.name[0]}
+            {farmer.name?.[0] ?? '농'}
           </div>
           <div className="mk-store__info">
             <div className="mk-store__title">

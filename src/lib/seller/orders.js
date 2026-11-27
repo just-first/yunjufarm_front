@@ -5,6 +5,7 @@ import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 import { getShippingDefaults } from '@/lib/settings/site.js'
 import { dayLabel, shipLate } from '@/lib/seller/shipDeadline.js'
 import { isMissingColumn, MIGRATION_NEEDED } from '@/lib/db/missingColumn.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 
 // 판매자 센터: 주문 확인(발송·송장) · 정산 내역. 본인(seller_id = 로그인한 판매자) 것만 읽고 씁니다.
 // 취소·발송 처리는 관리자 처리(src/lib/admin/orders.js)를 그대로 써서 토스 취소·재고 복구가 똑같이 됩니다.
@@ -82,16 +83,33 @@ function toSellerOrder(o) {
   }
 }
 
+/** 주문 목록에 다 싣는 최근 주문 수. 처리할 주문(OPEN_STATUSES)은 이보다 오래돼도 모두 싣습니다. */
+export const SELLER_ORDERS_RECENT = 300
+const OPEN_STATUSES = ['paid', 'preparing', 'shipping', 'refund_requested', 'disputed']
+
 export async function listSellerOrders(sellerId) {
-  const rows = must(
-    await db()
+  // 최근 300건 + 아직 처리할 주문 전부(오래돼서 300건 밖으로 밀려도 보내기·환불을 놓치지 않게)
+  const [recent, open] = await Promise.all([
+    db()
       .from('orders')
       .select(ORDER_SELECT)
       .eq('seller_id', sellerId)
       .neq('status', 'pending')
       .order('created_at', { ascending: false })
-      .limit(300),
-  )
+      .limit(SELLER_ORDERS_RECENT)
+      .then(must),
+    fetchAll(() =>
+      db()
+        .from('orders')
+        .select(ORDER_SELECT)
+        .eq('seller_id', sellerId)
+        .in('status', OPEN_STATUSES)
+        .order('created_at', { ascending: false })
+        .order('id'),
+    ),
+  ])
+  const byId = new Map([...recent, ...open].map((o) => [o.id, o]))
+  const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   const rules = await shipRulesOf(sellerId).catch(() => null)
   return rows.map((o) => withShipBy(toSellerOrder(o), o, rules))
 }
@@ -118,14 +136,14 @@ function withShipBy(item, row, rules) {
 
 /** 보낼 주문(결제 완료·상품 준비 중) 전부. 오래된 주문부터. (발송 엑셀 내려받기용, src/lib/seller/orderExcel.js) */
 export async function listSellerOrdersToShip(sellerId) {
-  const rows = must(
-    await db()
+  const rows = await fetchAll(() =>
+    db()
       .from('orders')
       .select(ORDER_SELECT)
       .eq('seller_id', sellerId)
       .in('status', ['paid', 'preparing'])
       .order('created_at', { ascending: true })
-      .limit(1000),
+      .order('id'),
   )
   return rows.map(toSellerOrder)
 }
@@ -235,14 +253,17 @@ const maskAccount = (v) => (v ? `${'*'.repeat(Math.max(0, String(v).length - 4))
  * @returns {Promise<{ settlements: object[], upcoming: { orders: number, sales: number, refunds: number }, account: object, commissionRate: number }>}
  */
 export async function getSellerSettlements(sellerId) {
-  const [rows, profile, delivered] = await Promise.all([
+  const [rows, profile, confirmed] = await Promise.all([
     db().from('settlements').select('*, settlement_items(count)').eq('seller_id', sellerId).order('period_end', { ascending: false }).limit(200),
     db().from('seller_profiles').select('commission_rate, settlement_bank, settlement_account, settlement_holder').eq('user_id', sellerId).maybeSingle(),
-    db().from('orders').select('id, amount, shipping_fee, refunds(amount, status), settlement_items(id)').eq('seller_id', sellerId).in('status', ['delivered', 'confirmed']).limit(2000),
+    // 정산은 구매 확정된 주문만 넣습니다. (배송 완료는 아직 반품될 수 있음, src/lib/admin/orders.js SETTLE_STATUSES)
+    fetchAll(() =>
+      db().from('orders').select('id, amount, shipping_fee, refunds(amount, status), settlement_items(id)').eq('seller_id', sellerId).eq('status', 'confirmed').order('id'),
+    ),
   ])
   const p = must(profile) ?? {}
-  // 배송 완료·구매 확정됐지만 아직 정산에 안 들어간 주문 = 다음 정산에 들어갈 주문
-  const waiting = must(delivered).filter((o) => !(o.settlement_items ?? []).length)
+  // 구매 확정됐지만 아직 정산에 안 들어간 주문 = 다음 정산에 들어갈 주문
+  const waiting = confirmed.filter((o) => !(o.settlement_items ?? []).length)
   const sales = waiting.reduce((s, o) => s + o.amount + o.shipping_fee, 0)
   const refunds = waiting.reduce((s, o) => s + doneRefunds(o), 0)
 

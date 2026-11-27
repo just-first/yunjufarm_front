@@ -7,7 +7,7 @@ import SettlementExport from './SettlementExport.jsx'
 import { Spinner } from '@/components/Progress.jsx'
 
 // 생산자 센터 → 정산 내역.
-// 관리자가 기간별로 정산을 만들면(배송 완료·구매 확정 주문 기준) 여기 보입니다. 지급 예정일 = 기간 끝 + 7일.
+// 관리자가 기간별로 정산을 만들면(구매 확정 주문 기준) 여기 보입니다. 지급 예정일 = 기간 끝 + 7일.
 // 정산 받을 계좌도 여기서 등록합니다. (GET·PATCH /api/seller/settlements)
 
 const STATUS = { scheduled: '지급 예정', held: '지급 보류', paid: '지급 완료' }
@@ -50,7 +50,7 @@ export default function SellerSettlements() {
                 <h2 className="mk-panel__title">다음 정산에 들어갈 금액</h2>
                 <dl className="mk-dl">
                   <div>
-                    <dt>배송 완료·구매 확정 주문</dt>
+                    <dt>구매 확정 주문</dt>
                     <dd>{data.upcoming.orders}건</dd>
                   </div>
                   <div>

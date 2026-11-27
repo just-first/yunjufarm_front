@@ -3,6 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { isTestBizNumber } from '@/lib/biz/businessNumber.js'
 import { getDefaultCommissionRate } from '@/lib/settings/site.js'
 import { SOLD_STATUSES } from '@/lib/shop/soldStatus.js'
+import { fetchAllResult } from '@/lib/db/fetchAll.js'
 
 // 관리자 → 판매자 관리. 입점 신청(seller_profiles.status = 'pending')을 승인·반려하고, 운영 중인 판매자를 정지·해제합니다.
 //
@@ -64,14 +65,17 @@ function toSeller(row, stats) {
 async function sellerStats(ids) {
   const stats = new Map(ids.map((id) => [id, { productCount: 0, monthSales: 0, orderCount: 0 }]))
   if (!ids.length) return stats
-  const monthStart = new Date()
-  monthStart.setDate(1)
-  monthStart.setHours(0, 0, 0, 0)
+  // 이번 달 1일 0시 (한국 시간). 서버(UTC)의 setHours로 자르면 매달 1일 오전 9시 전 주문이 지난달로 빠집니다.
+  const kstMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7)
+  const monthStart = new Date(`${kstMonth}-01T00:00:00+09:00`)
 
   const [products, orders, reviews, farmers, inquiries] = await Promise.all([
-    db().from('products').select('seller_id').in('seller_id', ids),
-    db().from('orders').select('seller_id, amount, created_at').in('seller_id', ids).in('status', SOLD_STATUSES),
-    db().from('reviews').select('rating, products!inner(seller_id)').in('products.seller_id', ids).eq('status', 'visible'),
+    // 합계·건수라 1000줄에서 끊기지 않게 끝까지 읽습니다.
+    fetchAllResult(() => db().from('products').select('seller_id').in('seller_id', ids).order('id')),
+    fetchAllResult(() => db().from('orders').select('seller_id, amount, created_at').in('seller_id', ids).in('status', SOLD_STATUSES).order('id')),
+    fetchAllResult(() =>
+      db().from('reviews').select('rating, products!inner(seller_id)').in('products.seller_id', ids).eq('status', 'visible').order('id'),
+    ),
     db().from('farmers').select('seller_id, region').in('seller_id', ids).order('created_at'),
     db().from('inquiries').select('seller_id, status').eq('scope', 'seller').in('seller_id', ids),
   ])

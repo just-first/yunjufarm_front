@@ -2,6 +2,8 @@ import 'server-only'
 import ExcelJS from 'exceljs'
 import { CATEGORIES, MAX_OPTIONS, STORAGE_TYPES, detailFields, legalFields, unitBases } from '@/app/seller/productForm.js'
 import { COLUMNS, EXAMPLE_SHEET, HELP_SHEET, MAX_IMPORT_PRODUCTS, PHOTO_COLUMNS, SHEET_NAME } from './productTemplate.js'
+import { db, must } from '@/lib/db/supabase.js'
+import { parseWholeNumber } from './numberText.js'
 import { checkImageUrl } from './remoteImage.js'
 import { toRows } from './sellerProducts.js'
 
@@ -211,10 +213,18 @@ function toProduct(records) {
     else if (category && !units.includes(parsed.unit)) {
       errors.push(`${where(r)}: 단위 ‘${parsed.unit}’는 쓸 수 없어요. ${units.join(', ')} 중에서 골라 주세요.`)
     }
-    const price = String(r.price ?? '').replace(/[^0-9]/g, '')
-    if (!price || !(Number(price) > 0)) errors.push(`${where(r)}: 가격을 숫자로 적어 주세요.`)
-    const stock = r.stock === undefined ? 10 : String(r.stock).replace(/[^0-9]/g, '')
-    if (r.stock !== undefined && stock === '') errors.push(`${where(r)}: 수량을 숫자로 적어 주세요.`)
+    // 숫자만 남기면 '4만5천원'이 45원이 되므로 만·천 단위까지 읽고, 못 읽으면 짐작하지 않고 막습니다.
+    const priceNumber = parseWholeNumber(r.price)
+    if (!r.price) errors.push(`${where(r)}: 가격이 비었어요. (예: 15000, 1만5천원)`)
+    else if (!(priceNumber > 0)) {
+      errors.push(`${where(r)}: 가격 ‘${r.price}’를 알아볼 수 없어요. 1원 이상 숫자로 적어 주세요. (예: 15000, 15,000원, 1만5천원)`)
+    }
+    const stockNumber = r.stock === undefined ? 10 : parseWholeNumber(r.stock)
+    if (r.stock !== undefined && Number.isNaN(stockNumber)) {
+      errors.push(`${where(r)}: 수량 ‘${r.stock}’를 알아볼 수 없어요. 0 이상 숫자로 적어 주세요. (예: 10, 10개)`)
+    }
+    const price = Number.isNaN(priceNumber) ? '' : String(priceNumber)
+    const stock = Number.isNaN(stockNumber) ? '' : String(stockNumber)
     return { amount: parsed?.amount ?? '', unit: parsed?.unit ?? '', note: r.note ?? '', price, stock }
   })
 
@@ -259,6 +269,36 @@ function toProduct(records) {
   return { rows: rowNumbers, body, photos, errors, warnings }
 }
 
+// ── 이미 올린 상품 찾기 ──
+
+const nameKey = (name) => String(name ?? '').replace(/\s+/g, '').toLowerCase()
+const unitKey = (amount, unit) => `${Number(amount)}${String(unit ?? '').toLowerCase()}`
+
+// 이 농가에 이미 있는 상품: 이름 → 판매 단위(양+단위) 모음
+async function existingProductKeys(account) {
+  const rows = must(
+    await db()
+      .from('products')
+      .select('name, options:product_options(amount, amount_unit, is_active)')
+      .eq('farmer_id', account.farmer.uuid),
+  )
+  const map = new Map()
+  for (const row of rows) {
+    const units = map.get(nameKey(row.name)) ?? new Set()
+    for (const o of row.options ?? []) if (o.is_active !== false) units.add(unitKey(o.amount, o.amount_unit))
+    map.set(nameKey(row.name), units)
+  }
+  return map
+}
+
+// 이름이 같고, 판매 단위가 하나라도 겹치면(단위가 없는 상품이면 이름만으로) 이미 있는 상품으로 봅니다.
+function isExisting(body, existing) {
+  const units = existing.get(nameKey(body.name))
+  if (!units) return false
+  if (!units.size) return true
+  return body.options.some((o) => units.has(unitKey(o.amount, o.unit)))
+}
+
 /**
  * 파일을 읽어 상품별로 검사합니다. 저장은 하지 않습니다.
  * @param {File} file
@@ -281,8 +321,11 @@ export async function previewImport(file, account) {
     return { error: `한 번에 상품 ${MAX_IMPORT_PRODUCTS}개까지 올릴 수 있어요. 지금 ${groups.length}개예요. 파일을 나눠서 올려 주세요.` }
   }
 
+  const existing = await existingProductKeys(account)
   const items = groups.map((records, index) => {
     const item = toProduct(records)
+    // 같은 파일을 두 번 올리면 상품이 두 벌 생기므로, 이미 있는 상품은 표시만 하고 화면에서 기본으로 빼 둡니다. (막지는 않음)
+    item.existing = isExisting(item.body, existing)
     // 위 검사를 통과했으면 등록 폼과 같은 서버 검사(toRows)로 한 번 더 봅니다. (작성 중 기준)
     if (!item.errors.length) {
       const check = toRows({ ...item.body, publish: false }, account)

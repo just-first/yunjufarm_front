@@ -1,6 +1,7 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { getReviewPointsSettings } from '@/lib/settings/site.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 
 // 적립금 (point_transactions, 0007). 지금은 구매 후기 적립만 합니다. 결제 때 쓰는 기능은 아직 없습니다.
 // 켜기/끄기와 금액은 관리자 → 설정에서 바꿉니다. (site_settings.review_points_*, 0037)
@@ -40,8 +41,32 @@ export async function awardReviewPoints(userId, { reviewId, orderItemId, hasPhot
     const add = target - already
     if (add <= 0) return 0
     const item = orderItemId ? must(await db().from('order_items').select('order_id').eq('id', orderItemId).maybeSingle()) : null
-    must(await db().from('point_transactions').insert({ user_id: userId, amount: add, reason: reviewReason(reviewId), order_id: item?.order_id ?? null }))
-    return add
+    const mine = must(
+      await db()
+        .from('point_transactions')
+        .insert({ user_id: userId, amount: add, reason: reviewReason(reviewId), order_id: item?.order_id ?? null })
+        .select('id')
+        .single(),
+    )
+    // 같은 후기 적립이 동시에 두 번 들어간 경우(두 번 저장·사진 추가가 겹침): 오래된 줄부터 더해 target을 넘게 만드는 줄을 지웁니다.
+    // 어느 쪽 요청이 정리해도 같은 줄이 남도록 (created_at, id) 순서로 정합니다.
+    const rows = must(
+      await db()
+        .from('point_transactions')
+        .select('id, amount')
+        .eq('user_id', userId)
+        .eq('reason', reviewReason(reviewId))
+        .order('created_at')
+        .order('id'),
+    )
+    let sum = 0
+    const extra = []
+    for (const r of rows) {
+      if (sum + r.amount > target && r.amount > 0) extra.push(r.id)
+      else sum += r.amount
+    }
+    if (extra.length) must(await db().from('point_transactions').delete().in('id', extra))
+    return extra.includes(mine.id) ? 0 : add
   } catch (error) {
     console.error('[points] 구매 후기 적립 실패', error?.message ?? error)
     return 0
@@ -50,13 +75,15 @@ export async function awardReviewPoints(userId, { reviewId, orderItemId, hasPhot
 
 /** 내 적립금 잔액과 최근 내역 */
 export async function getMyPoints(userId) {
-  const [rows, rates] = await Promise.all([
-    db().from('point_transactions').select('amount, reason, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(200).then(must),
+  // 잔액은 내역 전부의 합계, 화면 내역은 최근 20건만
+  const [all, rows, rates] = await Promise.all([
+    fetchAll(() => db().from('point_transactions').select('amount').eq('user_id', userId).order('id')),
+    db().from('point_transactions').select('amount, reason, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(20).then(must),
     reviewPoints(),
   ])
   return {
-    balance: rows.reduce((s, r) => s + r.amount, 0),
-    history: rows.slice(0, 20).map((r) => ({ amount: r.amount, reason: (r.reason ?? '').replace(/ · [0-9a-f-]{36}$/i, ''), at: r.created_at })),
+    balance: all.reduce((s, r) => s + r.amount, 0),
+    history: rows.map((r) => ({ amount: r.amount, reason: (r.reason ?? '').replace(/ · [0-9a-f-]{36}$/i, ''), at: r.created_at })),
     rates,
   }
 }

@@ -26,6 +26,7 @@ import { guessSeason } from '@/lib/ai/seasonGuess.js'
 import { farmerUuid } from '@/lib/db/ids.js'
 import { db, must } from '@/lib/db/supabase.js'
 import { findBannedWords } from './bannedWords.js'
+import { parseWholeNumber } from './numberText.js'
 import { getSellerAccount } from './sellerAccount.js'
 import { isProductImageUrl } from './productImages.js'
 import { optionName } from './productView.js'
@@ -65,10 +66,8 @@ const LIMITS = { name: 40, harvest_note: 300, seller_note: 800, fact: 500 }
 
 const clean = (value, max) => String(value ?? '').trim().slice(0, max)
 
-const toInt = (value) => {
-  const n = Number(String(value ?? '').replace(/[^0-9]/g, ''))
-  return Number.isFinite(n) ? Math.floor(n) : NaN
-}
+// '15,000원'·'1만5천원'은 읽고, '-5'·'1,200.5'·설명 문구처럼 알아볼 수 없는 값은 NaN으로 막습니다. (numberText.js)
+const toInt = (value) => parseWholeNumber(value)
 
 // 비어 있는 컬럼은 null로 둡니다. DB에서도 빈 문자열이 아니라 NULL이어야
 // missing_required_facts()의 "is null" 검사가 맞게 동작합니다.
@@ -666,7 +665,11 @@ export async function updateSellerProduct(id, body, { admin = false } = {}) {
  * @returns {Promise<'deleted' | 'hidden' | null>} 없는 상품이면 null
  */
 export async function removeSellerProduct(id) {
-  const { count } = await db().from('order_items').select('id', { count: 'exact', head: true }).eq('product_id', id)
+  // 주문 수를 못 읽었는데 지워 버리면 주문 내역·후기가 끊기므로, 읽기에 실패하면 지우지 않고 오류로 멈춥니다.
+  const orders = await db().from('order_items').select('id', { count: 'exact', head: true }).eq('product_id', id)
+  must(orders)
+  if (orders.count == null) throw new Error('주문 기록을 확인하지 못해 상품을 지우지 않았어요. 잠시 뒤 다시 해 주세요.')
+  const { count } = orders
   if (count > 0) {
     const rows = must(await db().from('products').update({ status: 'hidden' }).eq('id', id).select('id'))
     return rows.length ? 'hidden' : null

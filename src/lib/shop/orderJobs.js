@@ -5,11 +5,14 @@ import { sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
 import { remindShipping } from '@/lib/seller/alerts.js'
 import { autoCancelLateOrders } from '@/lib/admin/lateOrders.js'
 import { settleShippingOrders } from '@/lib/shop/deliveryCheck.js'
+import { recheckStuckPayments } from '@/lib/shop/orders.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 
 // 주문 자동 처리 (예약 작업 /api/cron/orders 가 한 시간마다 부릅니다)
 //
 // 1) 배송 중 → 배송 완료: 택배 조회 키가 있으면 택배사 기록이 배달 완료인 주문만(기록이 끝내 없으면 며칠 뒤),
 //    키가 없으면 모두 배송 완료로 정리합니다. (src/lib/shop/deliveryCheck.js)
+// 1-1) 결제 재확인: 승인 응답이 끊겨 결과를 모르는 결제를 토스에 다시 물어 승인·실패로 정리합니다. (src/lib/shop/orders.js)
 // 2) 결제 대기 만료: 관리자 → 설정의 '결제 대기 주문 자동 취소(분)'이 지나도록 결제 시도가 없는(또는 실패만 한) 주문을 취소합니다.
 //    재고는 결제 승인 때 빠지므로 되돌릴 것이 없습니다. 가상계좌 입금 대기(결제 'ready')는 건드리지 않습니다.
 // 3) 자동 구매 확정: 배송 완료된 지 '자동 구매 확정(일)'이 지난 주문을 구매 확정합니다. 반품 신청 중인 주문은 그대로 둡니다.
@@ -49,20 +52,24 @@ async function expirePending(minutes) {
 
 async function autoConfirm(days) {
   if (!days) return 0
-  const rows = must(
-    await db().from('orders').select('id, created_at, shipments(shipped_at, delivered_at)').eq('status', 'delivered').limit(2000),
+  const rows = await fetchAll(() =>
+    db().from('orders').select('id, created_at, shipments(shipped_at, delivered_at)').eq('status', 'delivered').order('id'),
   )
   const due = rows.filter((o) => deliveredAt(o) < ago(days * DAY)).map((o) => o.id)
-  if (!due.length) return 0
-  const changed = must(
-    await db()
-      .from('orders')
-      .update({ status: 'confirmed', confirmed_at: new Date().toISOString() })
-      .in('id', due)
-      .eq('status', 'delivered')
-      .select('id'),
-  )
-  return changed.length
+  let count = 0
+  // id 목록이 URL에 실리므로 200개씩 나눠 바꿉니다.
+  for (let i = 0; i < due.length; i += 200) {
+    const changed = must(
+      await db()
+        .from('orders')
+        .update({ status: 'confirmed', confirmed_at: new Date().toISOString() })
+        .in('id', due.slice(i, i + 200))
+        .eq('status', 'delivered')
+        .select('id'),
+    )
+    count += changed.length
+  }
+  return count
 }
 
 /** 받는 사람 이메일 (탈퇴한 계정은 빼고) */
@@ -75,13 +82,13 @@ async function emailOf(userId) {
 async function requestReviews(days) {
   if (!days) return { notified: 0, emailed: 0 }
   // 너무 오래된 주문까지 매번 보지 않게 30일 창 안에서만 봅니다.
-  const rows = must(
-    await db()
+  const rows = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, group_id, created_at, shipments(shipped_at, delivered_at), order_items(id, product_name, reviews(id)), order_groups!inner(buyer_id)')
       .in('status', ['delivered', 'confirmed'])
       .gt('created_at', ago((days + 30) * DAY))
-      .limit(1000),
+      .order('id'),
   )
   const due = rows.filter((o) => {
     const at = deliveredAt(o)
@@ -131,6 +138,7 @@ export async function runOrderJobs() {
   const rules = await getOrderRules()
   const steps = {
     delivered: () => settleShippingOrders(),
+    paymentRecheck: () => recheckStuckPayments(),
     expired: () => expirePending(rules.pendingExpireMin),
     confirmed: () => autoConfirm(rules.autoConfirmDays),
     reviewRequests: () => requestReviews(rules.reviewRequestDays),

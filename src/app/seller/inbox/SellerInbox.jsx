@@ -11,7 +11,7 @@ import { Spinner } from '@/components/Progress.jsx'
 // (GET /api/seller/inbox · POST /api/seller/inquiries/[id] · PATCH /api/seller/reviews/[id])
 
 const MAX = 1000
-const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 const send = async (url, method, payload) => {
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })

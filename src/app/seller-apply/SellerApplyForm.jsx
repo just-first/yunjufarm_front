@@ -22,7 +22,7 @@ const FIELDS = [
 ]
 const EMPTY = Object.fromEntries(FIELDS.map((f) => [f.key, '']))
 
-const date = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR') : '')
+const date = (iso) => (iso ? new Date(iso).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) : '')
 
 export default function SellerApplyForm({ loggedIn, initial, terms }) {
   const router = useRouter()
