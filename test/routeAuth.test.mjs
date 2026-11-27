@@ -92,7 +92,7 @@ test(`관리자 API: 쿠키 없이 부르면 전부 401 (${adminRoutes.length}�
   }
 })
 
-const SELLER_PRODUCT_API = /^products\/(copy|images|import|label|photo-layout|recipes|voice)\//
+const SELLER_PRODUCT_API = /^products\/(brix|copy|images|import|label|photo-layout|recipes|voice)\//
 const sellerRoutes = routes.filter((r) => (r.startsWith('seller/') && r !== 'seller/apply/route.js') || SELLER_PRODUCT_API.test(r))
 test(`판매자 API: 로그인 없이 부르면 401/403 (${sellerRoutes.length}개 파일)`, async (t) => {
   globalThis.__serverUser = null
