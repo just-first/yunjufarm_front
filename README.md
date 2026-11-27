@@ -34,6 +34,46 @@ SITE_URL=https://yunjufarmfront-production.up.railway.app
 
 `NEXT_PUBLIC_SITE_URL`은 네이버 로그인 주소·사이트맵·공유 미리보기에, `SITE_URL`은 메일 링크에 씁니다. 로컬에서 네이버 로그인을 테스트할 때는 두 주소를 `http://localhost:3000`으로 설정하세요.
 
+### 채워야 할 값 한눈에 보기
+
+**필수**는 비면 사이트가 안 돌거나 결제·로그인이 막힙니다. **선택**은 비우면 그 기능만 꺼지고 나머지는 그대로 돕니다. 발급 방법은 아래 각 절과 링크한 문서에 있습니다.
+
+**Railway Variables (= 로컬 `.env.local`)**
+
+| 구분 | 변수 | 비우면 |
+|---|---|---|
+| 필수 · 사이트 | `NEXT_PUBLIC_SITE_URL`, `SITE_URL` | 링크·사이트맵·네이버 로그인 주소가 틀어짐 |
+| 필수 · DB | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | 사이트가 안 돎 (팀 프로젝트 `hlsanjmdhxmjbgrzpzqe`) |
+| 필수 · 결제 | `NEXT_PUBLIC_TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` | 결제 버튼 꺼짐 |
+| 필수 · 예약 작업 | `CRON_SECRET` | 시세 수집·주문 자동 처리·관리자 알림이 안 돎 (Supabase Vault와 같은 값) |
+| 선택 · AI | `OPENROUTER_API_KEY` (+ `OPENROUTER_MODEL`, `AI_MONTHLY_BUDGET_KRW`, `AI_USD_KRW`, `AI_BUDGET_WARN_AT`) | 챗봇·AI 상품 등록 꺼짐 |
+| 선택 · 사업자 확인 | `DATA_GO_KR_SERVICE_KEY` | 입점 신청 때 사업자 자동 확인 안 함 |
+| 선택 · 시세 | `KAMIS_CERT_KEY`, `KAMIS_CERT_ID` | 원물 시세 안 보임 |
+| 선택 · 메일 | `RESEND_API_KEY`, `MAIL_FROM` | 메일 대신 사이트 안 알림만 |
+| 선택 · 택배 조회 | `TRACKER_DELIVERY_CLIENT_ID`, `TRACKER_DELIVERY_CLIENT_SECRET` (+ `TRACKER_FALLBACK_DAYS`) | 발송 = 배송 완료, 택배사 링크만 ([docs/delivery-tracking.md](docs/delivery-tracking.md)) |
+| 선택 · 알림톡 | `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER`, `KAKAO_PFID`, `KAKAO_TPL_*` 6개 (+ `ALIMTALK_SMS_FALLBACK`) | 알림톡 안 보냄 ([docs/alimtalk.md](docs/alimtalk.md)) |
+| 선택 · 네이버 로그인 | `NEXT_PUBLIC_NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 네이버 버튼 숨김 |
+| 선택 · 판매자 정산 송금 | `TOSS_PAYOUT_ENABLED`, `TOSS_PAYOUT_SECURITY_KEY` (+ `TOSS_PAYOUT_SECRET_KEY`) | 토스 지급대행 버튼 숨김 (계약 후에만) |
+| 선택 · 검색 등록 | `GOOGLE_SITE_VERIFICATION`, `NAVER_SITE_VERIFICATION` | 소유 확인 태그 없음 |
+| 선택 · 고객센터 | `NEXT_PUBLIC_KAKAO_CHANNEL_URL` | 카카오 채널 버튼 숨김 |
+| 선택 · 운영 기준 | `AUTO_CANCEL_LATE_DAYS`, `REVIEW_POINTS_PHOTO`, `REVIEW_POINTS_TEXT` | 자동 취소 꺼짐, 후기 적립 500·100원 |
+| 선택 · 직접 만드는 값 | `GUEST_ORDER_SECRET`, `VISIT_SALT` | `SUPABASE_SECRET_KEY`로 대신 (아래 주의) |
+
+**로컬 시연용 — Railway에 넣지 마세요:** `TRACKER_TEST_CARRIER=true`(테스트택배), `ALIMTALK_DRY_RUN=true`(알림톡을 로그로만). 관리자 계정 발급 스크립트의 `ADMIN_PROVISION_ALLOW_PROD`도 쓸 때만 잠깐 넣습니다.
+
+**Railway 밖에 넣는 값**
+
+| 어디 | 무엇 |
+|---|---|
+| Supabase → Authentication | Site URL·Redirect URLs, 이메일 SMTP, Google 공급자 Client ID·Secret |
+| Supabase → SQL (Vault) | `cron_site_url`(배포 주소), `cron_secret`(= `CRON_SECRET`) — [docs/notifications.md](docs/notifications.md) |
+| 토스 상점 관리자 | API 접근 허용(IP·국가), 가상계좌 웹훅 주소 |
+| 네이버 개발자센터 | 서비스 URL·Callback URL |
+| Google Cloud | OAuth 클라이언트 (리디렉션은 Supabase 콜백 주소) |
+| 카카오·솔라피 | 비즈니스 채널, 발신번호, 템플릿 검수 |
+
+값을 바꾼 뒤에는 Railway에서 다시 배포해야 반영됩니다. 특히 `NEXT_PUBLIC_*`는 빌드에 들어갑니다.
+
 ### Supabase — DB, 이메일 로그인, Google 로그인
 
 1. [Supabase Dashboard](https://supabase.com/dashboard)에서 **앱이 실제 쓰는 프로젝트**를 선택합니다. Connect 또는 Project Settings에서 Project URL을 찾아 `NEXT_PUBLIC_SUPABASE_URL`에, Settings → API Keys에서 Publishable key를 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`에, Secret key를 `SUPABASE_SECRET_KEY`에 넣습니다. 세 값은 같은 프로젝트 것이어야 합니다. Secret key는 접근 정책을 우회할 수 있으므로 서버에만 둡니다.
@@ -51,7 +91,7 @@ SITE_URL=https://yunjufarmfront-production.up.railway.app
 2. **`API_KEY_ACCESS_DENIED`가 나면:** 토스 상점 관리자에서 해당 키나 상점의 API 접근 제한을 확인합니다. 등록 기준은 손님 국가나 앱 도메인이 아니라 **결제 승인 요청을 보내는 Railway 서버의 외부 송신 IP**입니다. IP 등록이 가능하면 Railway 서비스의 실제 고정 송신 IP만 허용합니다. 국가만 선택할 수 있다면 Railway 서비스 설정에서 현재 지역과 실제 송신 국가를 확인한 뒤, **미국에서 나가는 게 확인되면 미국을 추가**합니다. 한국에서 승인 API를 호출하는 환경도 실제로 사용한다면 한국은 유지합니다. 지역이나 송신 IP가 바뀌면 허용 설정도 다시 확인하세요. 제한을 통째로 끄는 것은 권장하지 않습니다.
 3. 가상계좌를 운영한다면 개발자센터 **웹훅**에서 해당 환경의 입금 상태 변경 알림을 `https://yunjufarmfront-production.up.railway.app/api/payments/webhook`으로 등록하고 수신까지 확인합니다. 공개·실결제 전에는 [결제 문서](docs/toss-payment.md)를 확인하고, 테스트 키로 회원·비회원 결제 승인과 취소를 끝까지 확인합니다.
 
-### AI·사업자 조회·시세·알림
+### AI·사업자 조회·시세·알림·택배·알림톡
 
 | 서비스 | 발급·승인 방법 | 변수 |
 |---|---|---|
@@ -59,6 +99,8 @@ SITE_URL=https://yunjufarmfront-production.up.railway.app
 | 공공데이터포털 | [국세청 진위확인·상태조회](https://www.data.go.kr/data/15081808/openapi.do)와 [공정위 통신판매사업자 조회](https://www.data.go.kr/data/15126315/openapi.do)를 **각각 활용신청**하고, 마이페이지에서 일반 인증키(Decoding)를 받습니다. | `DATA_GO_KR_SERVICE_KEY` |
 | KAMIS | [Open-API 이용신청](https://www.kamis.or.kr/customer/reference/openapi_write.do) 승인 후 인증키와 신청할 때 쓴 아이디를 함께 넣습니다. 공공데이터포털과 KAMIS는 `npm run api:check`로 확인합니다. | `KAMIS_CERT_KEY`, `KAMIS_CERT_ID` |
 | Resend (앱 알림 메일) | [Domains](https://resend.com/domains)에서 발신 도메인을 추가하고 안내된 DNS 레코드를 등록해 인증합니다. [API Keys](https://resend.com/api-keys)에서 발송용 키를 만들고 `MAIL_FROM`에 인증 도메인의 발신 주소를 넣습니다. 관리자 → 설정에서 이메일 수신자와 알림 항목을 선택합니다. | `RESEND_API_KEY`, `MAIL_FROM` |
+| 택배 조회 (선택) | [tracker.delivery 콘솔](https://console.tracker.delivery)에서 앱을 만들고 Client ID·Secret을 받습니다. | `TRACKER_DELIVERY_CLIENT_ID`, `TRACKER_DELIVERY_CLIENT_SECRET` |
+| 카카오 알림톡 (선택) | 카카오 비즈니스 채널 → [솔라피](https://console.solapi.com) 가입·발신번호·채널 연동 → 템플릿 검수. 순서와 문구는 [docs/alimtalk.md](docs/alimtalk.md). 관리자 → 설정 → 알림톡에 비어 있는 값이 보입니다. | `SOLAPI_*`, `KAKAO_PFID`, `KAKAO_TPL_*` |
 | 검색 등록 (선택) | [Google Search Console](https://search.google.com/search-console)·[네이버 서치어드바이저](https://searchadvisor.naver.com)에서 사이트 추가 → HTML 태그의 `content` 값 등록 → 재배포 → 소유 확인 → `/sitemap.xml` 제출. 로그인 키와는 별개입니다. | `GOOGLE_SITE_VERIFICATION`, `NAVER_SITE_VERIFICATION` |
 
 OpenRouter의 모델·예산·환율·경고 설정은 선택이며 [.env.example](.env.example)을 따릅니다. 사업자 확인과 시세 키의 자세한 신청 방법은 [외부 API 문서](docs/external-apis.md)에 있습니다.
@@ -66,7 +108,7 @@ OpenRouter의 모델·예산·환율·경고 설정은 선택이며 [.env.exampl
 ### 직접 만들어 쓰는 서버 비밀값과 예약 작업
 
 - `CRON_SECRET`: 암호학적으로 안전한 난수(예: 32바이트)를 생성해 웹 서비스와 예약 작업 실행기에만 같은 값으로 저장합니다. 예약 작업은 `Authorization: Bearer <CRON_SECRET>` 헤더로 아래 경로에 GET 요청을 보내야 합니다. 헤더나 비밀값을 URL·로그에 남기지 않습니다.
-- **예약 작업은 Supabase pg_cron이 부릅니다** ([docs/notifications.md](docs/notifications.md)). Vault에 `cron_site_url`·`cron_secret`을 넣어야 돕니다. 기존 시간은 `/api/cron/alerts` 09:00, `/api/cron/orders` 09:30, `/api/cron/market-prices` 16:00(한국시간)입니다. 주문 경로는 결제 대기 만료·자동 구매 확정 등을 실제로 처리하므로 운영에서 임의 호출하지 않습니다.
+- **예약 작업은 Supabase pg_cron이 부릅니다** ([docs/notifications.md](docs/notifications.md)). Vault에 `cron_site_url`·`cron_secret`을 넣어야 돕니다. 시간은 `/api/cron/alerts` 09:00, `/api/cron/orders` 09:30, `/api/cron/market-prices` 16:00(한국시간)입니다. 주문 경로는 결제 대기 만료·자동 구매 확정 등을 실제로 처리하므로 운영에서 임의 호출하지 않습니다.
 - `GUEST_ORDER_SECRET`, `VISIT_SALT`: 직접 만드는 선택 변수입니다. 비우면 `SUPABASE_SECRET_KEY`를 사용하므로 **이미 운영 중이라면** 새로 설정하거나 키를 교체하기 전에 기존 비회원 주문 쿠키와 방문 집계에 미치는 영향을 확인하세요. `ADMIN_API_TOKEN`은 현재 관리자 로그인 설정에 쓰지 않습니다. 관리자 권한은 Supabase 계정과 앱 관리자 권한 설정으로 관리합니다.
 
 ## 페이지
@@ -179,7 +221,8 @@ AI 에이전트(Claude Code 등)용 지침은 [AGENTS.md](AGENTS.md)에 있습�
 - [db-schema.md](docs/db-schema.md) DB 설계 · [toss-payment.md](docs/toss-payment.md) 결제·정산
 - [ai-module.md](docs/ai-module.md) AI 모듈 · [ai-product-copy.md](docs/ai-product-copy.md) AI 상품 문구 · [recommend.md](docs/recommend.md) 추천
 - [external-apis.md](docs/external-apis.md) 사업자 확인·원물 시세 API · [handoff.md](docs/handoff.md) 인수인계
-- [deploy-vercel.md](docs/deploy-vercel.md) Vercel 배포
+- [notifications.md](docs/notifications.md) 알림·예약 작업 · [delivery-tracking.md](docs/delivery-tracking.md) 택배 조회 · [alimtalk.md](docs/alimtalk.md) 카카오 알림톡
+- [deploy-vercel.md](docs/deploy-vercel.md) Vercel 배포 (예전 기록, 지금은 Railway)
 
 ## 참고
 
