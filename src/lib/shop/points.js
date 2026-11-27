@@ -1,8 +1,10 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { getReviewPointsSettings } from '@/lib/settings/site.js'
 
 // 적립금 (point_transactions, 0007). 지금은 구매 후기 적립만 합니다. 결제 때 쓰는 기능은 아직 없습니다.
-// 금액은 환경 변수로 바꿀 수 있고, 0으로 두면 적립하지 않습니다.
+// 켜기/끄기와 금액은 관리자 → 설정에서 바꿉니다. (site_settings.review_points_*, 0037)
+// 관리자가 금액을 비워 두면 환경 변수, 그것도 없으면 기본값을 씁니다. 0이면 적립하지 않습니다.
 //   REVIEW_POINTS_PHOTO  사진 후기 (기본 500)
 //   REVIEW_POINTS_TEXT   글 후기   (기본 100)
 
@@ -11,8 +13,16 @@ const amountFrom = (name, fallback) => {
   return Number.isFinite(n) && n >= 0 ? n : fallback
 }
 
-/** 구매 후기 적립 금액 { photo, text } */
-export const reviewPoints = () => ({ photo: amountFrom('REVIEW_POINTS_PHOTO', 500), text: amountFrom('REVIEW_POINTS_TEXT', 100) })
+/** 관리자가 금액을 비워 뒀을 때 쓰는 값 { photo, text } */
+export const reviewPointsFallback = () => ({ photo: amountFrom('REVIEW_POINTS_PHOTO', 500), text: amountFrom('REVIEW_POINTS_TEXT', 100) })
+
+/** 구매 후기 적립 { on, photo, text }. 꺼져 있으면 금액은 0 */
+export async function reviewPoints() {
+  const s = await getReviewPointsSettings()
+  if (!s.on) return { on: false, photo: 0, text: 0 }
+  const fallback = reviewPointsFallback()
+  return { on: true, photo: s.photo ?? fallback.photo, text: s.text ?? fallback.text }
+}
 
 const reviewReason = (reviewId) => `구매 후기 적립 · ${reviewId}`
 
@@ -22,7 +32,7 @@ const reviewReason = (reviewId) => `구매 후기 적립 · ${reviewId}`
  */
 export async function awardReviewPoints(userId, { reviewId, orderItemId, hasPhoto }) {
   try {
-    const { photo, text } = reviewPoints()
+    const { photo, text } = await reviewPoints()
     const target = hasPhoto ? photo : text
     if (!target) return 0
     const given = must(await db().from('point_transactions').select('amount').eq('user_id', userId).eq('reason', reviewReason(reviewId)))
@@ -40,12 +50,13 @@ export async function awardReviewPoints(userId, { reviewId, orderItemId, hasPhot
 
 /** 내 적립금 잔액과 최근 내역 */
 export async function getMyPoints(userId) {
-  const rows = must(
-    await db().from('point_transactions').select('amount, reason, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(200),
-  )
+  const [rows, rates] = await Promise.all([
+    db().from('point_transactions').select('amount, reason, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(200).then(must),
+    reviewPoints(),
+  ])
   return {
     balance: rows.reduce((s, r) => s + r.amount, 0),
     history: rows.slice(0, 20).map((r) => ({ amount: r.amount, reason: (r.reason ?? '').replace(/ · [0-9a-f-]{36}$/i, ''), at: r.created_at })),
-    rates: reviewPoints(),
+    rates,
   }
 }

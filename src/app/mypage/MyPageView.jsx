@@ -85,6 +85,12 @@ export default function MyPageView({ shipping, initialTab }) {
     setOrders((list) => list.map((o) => (o.id === next.id ? next : o)))
   }
 
+  // 배송 상황을 열어 배송 완료로 바뀐 주문은 다시 읽어 상태 표시를 맞춥니다. (실패해도 화면은 그대로)
+  const refreshOrder = (order) =>
+    orderApi(`/api/orders/${encodeURIComponent(order.id)}`)
+      .then(({ order: next }) => setOrders((list) => list.map((o) => (o.id === next.id ? next : o))))
+      .catch(() => {})
+
   const active = orders?.filter((o) => !CLAIM_STATUSES.includes(o.status)) ?? []
   const claimed = orders?.filter((o) => CLAIM_STATUSES.includes(o.status)) ?? []
   const counts = { orders: active.length, delivery: active.length, claims: claimed.length, wish: ready ? wish.length : undefined }
@@ -102,7 +108,10 @@ export default function MyPageView({ shipping, initialTab }) {
           </div>
           <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {points && (
-              <span className="mk-my__points" title={`사진 후기 ${points.rates.photo}원 · 글 후기 ${points.rates.text}원 적립`}>
+              <span
+                className="mk-my__points"
+                title={points.rates?.on === false ? undefined : `사진 후기 ${points.rates.photo}원 · 글 후기 ${points.rates.text}원 적립`}
+              >
                 적립금 <strong>{points.balance.toLocaleString('ko-KR')}원</strong>
               </span>
             )}
@@ -140,7 +149,7 @@ export default function MyPageView({ shipping, initialTab }) {
           {tab === 'wish' ? (
             <WishTab />
           ) : tab === 'reviews' ? (
-            <ReviewTab />
+            <ReviewTab rates={points?.rates} />
           ) : tab === 'inquiries' ? (
             <InquiryTab />
           ) : orders === null || !now ? (
@@ -161,7 +170,7 @@ export default function MyPageView({ shipping, initialTab }) {
               }
             />
           ) : tab === 'delivery' ? (
-            <DeliveryList orders={active} now={now} rules={shipping} empty={<p className="mk-empty">배송 중인 주문이 없어요.</p>} />
+            <DeliveryList orders={active} now={now} rules={shipping} onRefresh={refreshOrder} empty={<p className="mk-empty">배송 중인 주문이 없어요.</p>} />
           ) : (
             <>
               <p className="mk-shop__hint">

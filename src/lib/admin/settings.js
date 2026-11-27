@@ -2,7 +2,8 @@ import 'server-only'
 import { revalidateTag } from 'next/cache'
 import { company } from '@/data/company.js'
 import { db, must } from '@/lib/db/supabase.js'
-import { SITE_SETTINGS_TAG, readAlimtalkOff, readSiteSettingsRow } from '@/lib/settings/site.js'
+import { SITE_SETTINGS_TAG, readAlimtalkOff, readReviewPointsRow, readSiteSettingsRow } from '@/lib/settings/site.js'
+import { reviewPointsFallback } from '@/lib/shop/points.js'
 import { TEMPLATES } from '@/lib/notify/alimtalk.js'
 
 // 관리자 → 설정. site_settings(id = 1 한 줄)를 화면 모양으로 바꿔 읽고, 섹션별로 저장합니다.
@@ -57,8 +58,32 @@ const toView = (s) => ({
 })
 
 export async function getAdminSettings() {
-  const [row, alimtalkOff] = await Promise.all([readSiteSettingsRow(), readAlimtalkOff().catch(() => [])])
-  return { ...toView(row), alimtalk: { off: alimtalkOff } }
+  const [row, alimtalkOff, points] = await Promise.all([
+    readSiteSettingsRow(),
+    readAlimtalkOff().catch(() => []),
+    readReviewPointsRow().catch(() => ({ on: true, photo: null, text: null })),
+  ])
+  // 금액을 따로 정하지 않았으면 지금 적용 중인 값(환경 변수·기본값)을 보여 줍니다.
+  const fallback = reviewPointsFallback()
+  return {
+    ...toView(row),
+    alimtalk: { off: alimtalkOff },
+    reviewPoints: { on: points.on, photo: points.photo ?? fallback.photo, text: points.text ?? fallback.text },
+  }
+}
+
+// 구매 후기 적립금: { on, photo, text }
+const MAX_REVIEW_POINTS = 100_000
+function reviewPoints(values) {
+  if (typeof values?.on !== 'boolean') return { error: '적립금 켜기 값이 올바르지 않습니다.' }
+  const row = { review_points_on: values.on }
+  for (const [key, column, label] of [['photo', 'review_points_photo', '사진 후기 적립금'], ['text', 'review_points_text', '글 후기 적립금']]) {
+    const n = Number(values[key])
+    if (values[key] === '' || values[key] == null || !Number.isInteger(n)) return { error: `${label}은(는) 정수로 입력하세요.` }
+    if (n < 0 || n > MAX_REVIEW_POINTS) return { error: `${label}은(는) 0~${MAX_REVIEW_POINTS.toLocaleString('ko-KR')}원 사이여야 합니다.` }
+    row[column] = n
+  }
+  return { row }
 }
 
 // 알림톡 종류별 끄기: { off: ['shipped', ...] }
@@ -157,6 +182,7 @@ const SECTIONS = {
   business,
   recipients,
   alimtalk,
+  reviewPoints,
 }
 
 /** 섹션 하나 저장 → { settings } 또는 { error, status } */

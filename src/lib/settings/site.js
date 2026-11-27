@@ -107,3 +107,35 @@ const cachedAlimtalkOff = unstable_cache(
 
 /** 관리자가 끈 알림톡 종류 key 목록 */
 export const getAlimtalkOff = () => cachedAlimtalkOff()
+
+// 구매 후기 적립금 (0037). 칸이 아직 없거나 못 읽으면 켜짐 + 금액은 환경 변수·기본값(null)으로 봅니다.
+const REVIEW_POINTS_DEFAULT = { on: true, photo: null, text: null }
+
+export async function readReviewPointsRow() {
+  const { data, error } = await db()
+    .from('site_settings')
+    .select('review_points_on, review_points_photo, review_points_text')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) throw new Error(`Supabase: ${error.message}`)
+  return {
+    on: data?.review_points_on ?? true,
+    photo: data?.review_points_photo ?? null,
+    text: data?.review_points_text ?? null,
+  }
+}
+
+const cachedReviewPoints = unstable_cache(
+  async () => {
+    try {
+      return await readReviewPointsRow()
+    } catch {
+      return REVIEW_POINTS_DEFAULT
+    }
+  },
+  ['site-settings-review-points'],
+  { tags: [SITE_SETTINGS_TAG], revalidate: 3600 },
+)
+
+/** 관리자가 정한 구매 후기 적립 설정 { on, photo, text } (금액 null = 따로 안 정함) */
+export const getReviewPointsSettings = () => cachedReviewPoints()
