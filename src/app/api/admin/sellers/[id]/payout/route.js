@@ -1,4 +1,5 @@
-import { requireAdmin } from '@/lib/admin/apiGuard.js'
+import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { refreshTossSeller, registerTossSeller, tossSellerDraft } from '@/lib/admin/payouts.js'
 import { handle } from '@/lib/api/handle.js'
 import { payoutEnabled } from '@/lib/payments/tossPayout.js'
@@ -15,19 +16,23 @@ const reply = (result) =>
 
 export const GET = handle(async (request, { params }) => {
   if (!payoutEnabled()) return off()
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const { id } = await params
   return reply(await tossSellerDraft(id))
 })
 
 export const POST = handle(async (request, { params }) => {
   if (!payoutEnabled()) return off()
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const { id } = await params
   const body = await request.json().catch(() => null)
-  if (body?.action === 'register') return reply(await registerTossSeller(id, { businessType: body.businessType, bankCode: body.bankCode }))
+  if (body?.action === 'register') {
+    const result = await registerTossSeller(id, { businessType: body.businessType, bankCode: body.bankCode })
+    if (!result.error) audit(admin, { action: 'payout.registerSeller', targetType: 'seller', targetId: id, after: { businessType: body.businessType } })
+    return reply(result)
+  }
   if (body?.action === 'refresh') return reply(await refreshTossSeller(id))
   return Response.json({ error: 'action은 register, refresh 중 하나입니다.' }, { status: 400 })
 })

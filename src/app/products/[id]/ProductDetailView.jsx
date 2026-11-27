@@ -11,6 +11,7 @@ import WishButton from '@/components/WishButton.jsx'
 import { company } from '@/data/company.js'
 import MarketCard from '@/components/MarketCard.jsx'
 import { averageRating } from '@/lib/catalog/rating.js'
+import { BRIX_BASIS } from '@/lib/catalog/brixCertificate.js'
 import FarmerStory from './FarmerStory.jsx'
 import ShippingSchedule, { ShelfLife } from './ShippingSchedule.jsx'
 import { SHIPPING_RULES, closedDaysLabel, hourLabel, shippingFeeLabel } from '@/data/shipping.js'
@@ -102,6 +103,7 @@ export default function ProductDetailView({
   reviewStats = null,
   related = [],
   shipping,
+  brix = null,
   preview = false,
   previewRecipes = [],
 }) {
@@ -309,6 +311,15 @@ export default function ProductDetailView({
                     <span>시장 소매가 참고</span>
                     {product.produceItem} {market.unit}
                     {market.grade ? `(${market.grade})` : ''} {formatPrice(market.price)} · {market.source} {market.date} 기준
+                  </p>
+                )}
+                {/* 당도 성적서: 판매자가 결과지를 올려 저장했을 때만 (src/lib/catalog/brix.js) */}
+                {brix && (
+                  <p className="detail__brix">
+                    <span>당도 {brix.brix} Brix</span>
+                    {' · '}
+                    {brix.measuredOn} {brix.agency} 측정 · {BRIX_BASIS}
+                    {brix.sampleNote ? ` (시료: ${brix.sampleNote})` : ''}
                   </p>
                 )}
               </div>

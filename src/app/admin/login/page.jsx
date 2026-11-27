@@ -23,6 +23,9 @@ const writeKeep = (keep) => {
 
 export default function AdminLoginPage() {
   const [form, setForm] = useState({ login_id: '', password: '' })
+  // 2단계 인증을 켠 계정이면 서버가 mfaRequired로 답합니다. 그때부터 6자리 코드 칸을 보여 줍니다.
+  const [mfa, setMfa] = useState(false)
+  const [code, setCode] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -47,10 +50,14 @@ export default function AdminLoginPage() {
       const res = await fetch('/api/auth/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify(mfa ? { ...form, code } : form),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
+        if (data.mfaRequired) {
+          setMfa(true)
+          setCode('')
+        }
         setError(data.error ?? DEFAULT_ERROR)
         setSubmitting(false)
         return
@@ -110,6 +117,22 @@ export default function AdminLoginPage() {
               </button>
             </div>
           </label>
+
+          {mfa && (
+            <label className="field">
+              <span>인증 앱 코드</span>
+              <input
+                name="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6자리 숫자"
+                required
+                autoFocus
+              />
+            </label>
+          )}
 
           <label className="form__keep">
             <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />

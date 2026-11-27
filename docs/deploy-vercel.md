@@ -1,5 +1,8 @@
 # Vercel 배포 (GitHub Actions)
 
+> **지금은 쓰지 않습니다 (2026-11-27).** 배포는 Railway로 옮겼고, `vercel-deploy.yml`은 시크릿이 없어 main에 머지될 때마다 실패만 해서 지웠습니다.
+> 다시 Vercel을 쓰려면 아래 설명대로 워크플로를 되살리세요. (git 기록에 남아 있습니다)
+
 Vercel 무료(Hobby)는 조직의 비공개 저장소를 직접 연결할 수 없어서, GitHub Actions가 Vercel CLI로 빌드해 올립니다.
 `main`에 push(머지)되면 자동 배포됩니다. 설정 파일: `.github/workflows/vercel-deploy.yml`
 

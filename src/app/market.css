@@ -1081,6 +1081,17 @@
   line-height: 1.6;
 }
 
+/* 당도 성적서 칸 (src/app/seller/BrixCertificate.jsx) */
+.brix-cert {
+  margin-top: 20px;
+}
+
+.brix-cert__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .mk-scan__warn {
   margin-top: 6px;
   color: var(--mk-red);

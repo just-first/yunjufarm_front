@@ -1,5 +1,6 @@
 import { after } from 'next/server'
 import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { changeSellerStatus, updateSellerCommission } from '@/lib/admin/sellers.js'
 import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
@@ -24,11 +25,13 @@ export const PATCH = handle(async (request, { params }) => {
   if (body.action === 'commission') {
     const result = await updateSellerCommission(id, body.rate)
     if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+    audit(admin, { action: 'seller.commission', targetType: 'seller', targetId: id, after: { rate: body.rate } })
     return Response.json({ item: result.item })
   }
 
   const result = await changeSellerStatus(id, body.action, body.reason, admin.id)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  audit(admin, { action: `seller.${body.action}`, targetType: 'seller', targetId: id, after: { action: body.action, reason: body.reason ?? null } })
   // 상추봇이 정지된 판매자의 상품을 안내하지 않게(또는 다시 안내하게) 지식을 새로 읽습니다.
   if (body.action !== 'reject') after(() => refreshKnowledge({ force: true }))
   return Response.json({ item: result.item })

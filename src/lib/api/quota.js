@@ -18,6 +18,8 @@ export const QUOTAS = {
   copy: { perMinute: 10, perDay: 60, allDay: 400 },
   // 표시사항 사진 읽기 (Sonnet + 사진, 약 3원) — 하루 최대 약 600원
   label: { perMinute: 10, perDay: 30, allDay: 200 },
+  // 당도 성적서 사진 읽기 (Sonnet + 사진, 약 3원) — 상품마다 가끔 한 번이라 적게. 하루 최대 약 300원
+  brix: { perMinute: 5, perDay: 20, allDay: 100 },
   // 레시피 새로 쓰기 (Sonnet, 약 3원) — 하루 최대 약 600원. 저장된 레시피를 보는 건 세지 않음
   recipe: { perMinute: 10, perDay: 30, allDay: 200 },
   // 상품 등록 '말로 한 번에 채우기' (Haiku, 1원 미만)

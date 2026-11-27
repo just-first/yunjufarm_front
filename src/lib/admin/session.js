@@ -2,6 +2,7 @@ import 'server-only'
 import { createClient } from '@supabase/supabase-js'
 import { db, must } from '@/lib/db/supabase.js'
 import { ADMIN_ACCESS_COOKIE, unsealAdminCookie } from './cookies.js'
+import { mfaSatisfied } from './mfa.js'
 
 // 쿠키 이름·심기·서명은 ./cookies.js 한 곳에서 정합니다.
 export { ADMIN_ACCESS_COOKIE }
@@ -34,6 +35,8 @@ export async function getAdminUser(cookieValue) {
 
   const { data, error } = await client.auth.getUser(accessToken)
   if (error || !data.user) return null
+  // 2단계 인증을 켠 계정인데 코드 확인 전(aal1) 토큰이면 막습니다. (src/lib/admin/mfa.js)
+  if (!mfaSatisfied(data.user, accessToken)) return null
 
   try {
     const roles = must(

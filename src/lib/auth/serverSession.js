@@ -2,6 +2,7 @@ import 'server-only'
 import { redirect } from 'next/navigation'
 import { db, must } from '@/lib/db/supabase.js'
 import { createSupabaseServerClient } from '@/lib/db/supabaseServer.js'
+import { mfaSatisfied, verifiedTotp } from '@/lib/auth/mfa.js'
 
 // 구매자·판매자 공통 로그인 세션을 서버에서 확인합니다 — src/lib/admin/session.js의
 // getAdminUser()와 같은 원칙입니다: 실패 이유(토큰 없음·만료·권한 없음)를 구분하지 않고
@@ -14,6 +15,13 @@ export async function getServerUser() {
   const supabase = await createSupabaseServerClient()
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) return null
+
+  // 2단계 인증을 켠 계정은 코드까지 확인한 세션(aal2)이어야 로그인한 것으로 봅니다.
+  // getUser()가 방금 서버에서 확인한 토큰과 같은 쿠키의 토큰이라 aal만 읽습니다. (src/lib/auth/mfa.js)
+  if (verifiedTotp(data.user)) {
+    const { data: s } = await supabase.auth.getSession()
+    if (!mfaSatisfied(data.user, s?.session?.access_token)) return null
+  }
   return data.user
 }
 

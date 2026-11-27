@@ -1,4 +1,5 @@
-import { requireAdmin } from '@/lib/admin/apiGuard.js'
+import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { generateSettlements, settlementAction } from '@/lib/admin/orders.js'
 import { handle } from '@/lib/api/handle.js'
 
@@ -9,20 +10,22 @@ import { handle } from '@/lib/api/handle.js'
 //   응답: { items } — 바뀐 정산들
 
 export const POST = handle(async (request) => {
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const body = await request.json().catch(() => null)
   const result = await generateSettlements(body?.periodEnd)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  audit(admin, { action: 'settlement.generate', targetType: 'settlement', after: { periodEnd: body.periodEnd, created: result.created, ids: result.items?.map((s) => s.id) } })
   return Response.json(result)
 })
 
 export const PATCH = handle(async (request) => {
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const body = await request.json().catch(() => null)
   if (!body) return Response.json({ error: '잘못된 요청 형식입니다.' }, { status: 400 })
   const result = await settlementAction(body.ids, body.action, body.reason)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  audit(admin, { action: `settlement.${body.action}`, targetType: 'settlement', after: { ids: result.items?.map((s) => s.id) ?? body.ids, reason: body.reason ?? null } })
   return Response.json(result)
 })
