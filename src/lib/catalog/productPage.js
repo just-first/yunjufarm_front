@@ -4,6 +4,7 @@ import { getLatestMarketPrices } from '@/lib/prices/market.js'
 import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import { listProductReviews, productReviewStats } from '@/lib/shop/reviews.js'
 import { getSellerShipping, sellerShipping } from '@/lib/shop/shippingRules.js'
+import { getProductBrix } from './brix.js'
 import { toPage, toProduct } from './productView.js'
 import { recipeCardsFor } from './recipes.js'
 import { getSellerAccount } from './sellerAccount.js'
@@ -31,13 +32,13 @@ async function marketOf(produceItem) {
  * 함께 부르므로 cache()로 묶어 DB를 한 번만 읽습니다.
  *
  * @param {string} slug products.slug (또는 uuid)
- * @returns {Promise<null | {product, detail, farmer, seller, market, reviews, reviewStats, related, shipping}>} 손님에게 안 보이는 상품(작성 중·숨김)이면 null
+ * @returns {Promise<null | {product, detail, farmer, seller, market, reviews, reviewStats, related, shipping, brix}>} 손님에게 안 보이는 상품(작성 중·숨김)이면 null
  */
 export const getProductPage = cache(async (slug) => {
   const row = await findSellerProduct(slug, { publicOnly: true })
   if (!row) return null
 
-  const [account, reviews, reviewStats, others, recipeCards, market, shipping] = await Promise.all([
+  const [account, reviews, reviewStats, others, recipeCards, market, shipping, brix] = await Promise.all([
     getSellerAccount(row.farmer_id),
     listProductReviews(row.id),
     // 화면에 그리는 후기는 최근 50개까지라, 전체 수·평균은 따로 셉니다. (상품 카드와 같은 숫자)
@@ -47,6 +48,8 @@ export const getProductPage = cache(async (slug) => {
     marketOf(row.produce_item),
     // 발송 일정은 관리자 설정, 배송비는 이 상품 판매자의 설정
     getSellerShipping([row.seller_id]).then((s) => sellerShipping(s, row.seller_id)),
+    // 당도 성적서. 없거나 표 준비 전·오류면 null이라 화면에 아무것도 안 그립니다. (src/lib/catalog/brix.js)
+    getProductBrix(row.id),
   ])
   const page = toPage(row, {
     account,
@@ -55,5 +58,5 @@ export const getProductPage = cache(async (slug) => {
     market,
     related: others.filter((p) => p.id !== row.id).slice(0, RELATED_COUNT).map(toProduct),
   })
-  return { ...page, shipping, reviewStats }
+  return { ...page, shipping, reviewStats, brix }
 })

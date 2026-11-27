@@ -8,6 +8,7 @@ import { INHERITED_FIELDS, inheritedValues } from '@/data/sellerProfile.js'
 import { MARKET_GROUPS, MARKET_ITEMS } from '@/data/marketItems.js'
 import { SHOW_MARKET_PRICE } from '@/lib/prices/visibility.js'
 import LabelScanner from '../LabelScanner.jsx'
+import BrixCertificate from '../BrixCertificate.jsx'
 import OptionsEditor from '../OptionsEditor.jsx'
 import ProductPreview from '../ProductPreview.jsx'
 import VoiceButton from '../VoiceButton.jsx'
@@ -1455,6 +1456,12 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
                           </>
                         )}
                       </div>
+                    {/* 당도 성적서는 상품 id가 있어야 해서 이미 저장한 상품에서만 (상품 저장과 따로 바로 저장) */}
+                    {editing && !demo ? (
+                      <BrixCertificate productId={editing} />
+                    ) : (
+                      !demo && <p className="mk-field__hint">당도 성적서는 상품을 저장한 뒤 &apos;고치기&apos;에서 올릴 수 있어요.</p>
+                    )}
                   </>
                 )}
 

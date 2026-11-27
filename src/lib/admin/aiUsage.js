@@ -29,11 +29,12 @@ export const FEATURES = [
   { key: 'chatSaved', label: '상추봇 상담 (저장된 답변 · 무료)', free: true },
   { key: 'copy', label: '상품 소개 문구' },
   { key: 'label', label: '표시사항 사진 읽기' },
+  { key: 'brix', label: '당도 성적서 읽기' },
   { key: 'recipe', label: '레시피 쓰기' },
   { key: 'voice', label: '말로 상품 채우기' },
   { key: 'photoLayout', label: '사진 정리·배치' },
 ]
-const QUOTA_FEATURES = ['copy', 'label', 'recipe', 'voice', 'photoLayout']
+const QUOTA_FEATURES = ['copy', 'label', 'brix', 'recipe', 'voice', 'photoLayout']
 
 // 기능별 모델·요금표. 가격은 OpenRouter 실시간 값, 못 받으면 models.js에 적어 둔 값을 씁니다.
 const PRICED_FEATURES = [
@@ -41,6 +42,7 @@ const PRICED_FEATURES = [
   { key: 'search', label: '상추봇 검색 (문장 → 벡터)', alias: DEFAULT_EMBEDDING_MODEL, embedding: true },
   { key: 'copy', label: '상품 소개 문구', alias: FEATURE_MODELS.copy },
   { key: 'label', label: '표시사항 사진 읽기', alias: FEATURE_MODELS.label },
+  { key: 'brix', label: '당도 성적서 읽기', alias: FEATURE_MODELS.brix },
   { key: 'recipe', label: '레시피 쓰기', alias: FEATURE_MODELS.recipe },
   { key: 'voice', label: '말로 상품 채우기', alias: FEATURE_MODELS.voice },
   { key: 'photoLayout', label: '사진 정리·배치', alias: FEATURE_MODELS.photoLayout },
