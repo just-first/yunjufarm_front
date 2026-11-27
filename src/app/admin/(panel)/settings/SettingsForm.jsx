@@ -474,7 +474,9 @@ function AlimtalkSection({ section, status }) {
     <Section
       title="알림톡"
       desc={
-        status.connected
+        status.dryRun
+          ? '시험 모드입니다(ALIMTALK_DRY_RUN). 실제로 보내지 않고, 보냈다면 나갔을 문구를 서버 로그에 남깁니다.'
+          : status.connected
           ? '카카오 알림톡이 연결되어 있습니다. 켠 알림 중 템플릿 ID가 있는 것만 나갑니다.'
           : '아직 연결 전입니다. 솔라피 키·발신번호·카카오 채널 ID를 넣으면 켠 알림이 바로 나갑니다. (docs/alimtalk.md)'
       }
