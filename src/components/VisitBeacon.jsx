@@ -16,7 +16,9 @@ export default function VisitBeacon() {
   useEffect(() => {
     if (!pathname || pathname === lastPath || /^\/(admin|seller)(\/|$)/.test(pathname)) return
     lastPath = pathname
-    const body = JSON.stringify({ path: pathname, ref: firstSent ? undefined : document.referrer || undefined })
+    // 첫 화면에서만: 들어온 사이트 주소와, 링크에 붙은 utm_source(예: 인스타그램 소개 링크 ?utm_source=instagram)
+    const utm = firstSent ? undefined : new URLSearchParams(window.location.search).get('utm_source') || undefined
+    const body = JSON.stringify({ path: pathname, ref: firstSent ? undefined : document.referrer || undefined, utm })
     firstSent = true
     try {
       if (!navigator.sendBeacon?.('/api/visit', body)) {

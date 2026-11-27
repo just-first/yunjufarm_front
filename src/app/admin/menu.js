@@ -75,6 +75,12 @@ export const ADMIN_MENU = [
     features: ['구매자 조회', '구매자별 주문·문의 내역'],
   },
   {
+    slug: 'analytics',
+    label: '유입·전환 분석',
+    phase: 1,
+    features: ['어디서 들어왔나 (유입 경로)', '어디서 빠져나가나 (단계별 이탈)', '경로별 주문·전환율'],
+  },
+  {
     slug: 'settings',
     label: '설정',
     phase: 1,
@@ -101,7 +107,7 @@ export const findMenu = (slug) => ADMIN_MENU.find((m) => m.slug === slug)
 export const ADMIN_GROUPS = [
   { label: '주문·돈', slugs: ['orders', 'payments', 'settlements', 'vat'] },
   { label: '판매자·상품', slugs: ['sellers', 'products', 'banned-words'] },
-  { label: '손님', slugs: ['members', 'inquiries', 'chatbot'] },
+  { label: '손님', slugs: ['members', 'inquiries', 'chatbot', 'analytics'] },
   { label: '홈페이지', slugs: ['content'] },
   { label: '설정·사용량', slugs: ['settings', 'usage'] },
 ]

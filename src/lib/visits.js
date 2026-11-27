@@ -36,6 +36,11 @@ function referrerHost(raw, ownHost) {
   }
 }
 
+/** 링크에 붙은 utm_source(예: ?utm_source=instagram)를 유입 경로로 씁니다. 영문·숫자·_-만, 40자까지 */
+function utmSource(raw) {
+  return typeof raw === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(raw) ? `utm:${raw.toLowerCase()}` : null
+}
+
 /**
  * 손님 화면 조회 한 번을 기록합니다. 봇·관리자 화면·잘못된 값은 조용히 건너뜁니다. 실패해도 throw하지 않습니다.
  * @param {Request} request /api/visit 요청 (헤더에서 IP·브라우저를 읽습니다)
@@ -57,7 +62,7 @@ export async function recordVisit(request, body) {
 
   const { error } = await db()
     .from('site_visits')
-    .insert({ day, visitor, path, referrer_host: referrerHost(body?.ref, ownHost), is_mobile: MOBILE.test(ua) })
+    .insert({ day, visitor, path, referrer_host: utmSource(body?.utm) ?? referrerHost(body?.ref, ownHost), is_mobile: MOBILE.test(ua) })
   // 테이블이 아직 없으면(0032 미적용) 조용히 넘어갑니다. 다른 오류만 로그에 남깁니다.
   if (error && !isMissingTable(error)) console.error('[visit] 방문 기록 실패', error.message)
 }

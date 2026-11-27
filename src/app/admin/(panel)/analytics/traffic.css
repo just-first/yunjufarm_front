@@ -1,0 +1,96 @@
+/* 관리자 → 유입·전환 분석 */
+.tr-period {
+  display: flex;
+  gap: 6px;
+}
+
+.tr-period a {
+  padding: 6px 14px;
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tr-period a[aria-current='page'] {
+  border-color: var(--forest, #2c5530);
+  background: var(--forest, #2c5530);
+  color: #ffffff;
+}
+
+.tr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.tr-grid + .admin-panel {
+  margin-top: 20px;
+}
+
+.tr-funnel {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.tr-funnel li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) 7.5em;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.tr-funnel__track {
+  display: block;
+}
+
+.tr-funnel__fill {
+  display: inline-block;
+  min-width: 2.6em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--forest, #2c5530);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tr-funnel__rate {
+  text-align: right;
+  color: var(--muted, #555b56);
+}
+
+.tr-funnel__rate strong {
+  color: var(--ink, #232a25);
+}
+
+.tr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tr-hint {
+  font-size: 0.85rem;
+  color: var(--muted, #555b56);
+}
+
+.admin-table .tr-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
