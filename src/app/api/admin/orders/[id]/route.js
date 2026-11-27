@@ -1,4 +1,5 @@
 import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { adminOrderAction } from '@/lib/admin/orders.js'
 import { handle } from '@/lib/api/handle.js'
 
@@ -20,5 +21,6 @@ export const PATCH = handle(async (request, { params }) => {
 
   const result = await adminOrderAction(id, body, admin.id)
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  audit(admin, { action: `order.${body.action}`, targetType: 'order', targetId: id, after: body, memo: result.message })
   return Response.json(result)
 })

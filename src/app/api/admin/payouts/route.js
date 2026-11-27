@@ -1,4 +1,5 @@
-import { requireAdmin } from '@/lib/admin/apiGuard.js'
+import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { cancelTossPayout, payoutBalance, requestTossPayouts, resetTossPayout } from '@/lib/admin/payouts.js'
 import { handle } from '@/lib/api/handle.js'
 import { payoutEnabled } from '@/lib/payments/tossPayout.js'
@@ -18,26 +19,31 @@ const reply = (result) =>
 
 export const GET = handle(async (request) => {
   if (!payoutEnabled()) return off()
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   return reply(await payoutBalance())
 })
 
 export const POST = handle(async (request) => {
   if (!payoutEnabled()) return off()
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const body = await request.json().catch(() => null)
   if (!body) return Response.json({ error: '잘못된 요청 형식입니다.' }, { status: 400 })
-  return reply(await requestTossPayouts(body.ids, { scheduleType: body.scheduleType, payoutDate: body.payoutDate }))
+  const result = await requestTossPayouts(body.ids, { scheduleType: body.scheduleType, payoutDate: body.payoutDate })
+  if (!result.error) audit(admin, { action: 'payout.request', targetType: 'settlement', after: { ids: body.ids, scheduleType: body.scheduleType, payoutDate: body.payoutDate } })
+  return reply(result)
 })
 
 export const PATCH = handle(async (request) => {
   if (!payoutEnabled()) return off()
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const body = await request.json().catch(() => null)
-  if (body?.action === 'cancel') return reply(await cancelTossPayout(body.id))
-  if (body?.action === 'reset') return reply(await resetTossPayout(body.id))
+  if (body?.action === 'cancel' || body?.action === 'reset') {
+    const result = await (body.action === 'cancel' ? cancelTossPayout : resetTossPayout)(body.id)
+    if (!result.error) audit(admin, { action: `payout.${body.action}`, targetType: 'settlement', targetId: body.id })
+    return reply(result)
+  }
   return Response.json({ error: 'action은 cancel, reset 중 하나입니다.' }, { status: 400 })
 })

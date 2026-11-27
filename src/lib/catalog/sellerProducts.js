@@ -364,6 +364,13 @@ async function getProduct(id) {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// 상품 slug는 uuid 앞 8자리나 시드의 영문 이름(pear 등)입니다.
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/i
+
+/** 상품 주소에 쓸 수 있는 slug 모양인지 (장바구니 ids 검사용) */
+export const isSlug = (value) => typeof value === 'string' && SLUG.test(value)
+/** 농가 id: 화면 숫자 id(1~) 또는 uuid */
+export const isFarmerId = (value) => /^\d{1,12}$/.test(String(value)) || UUID.test(String(value))
 
 // 손님에게 보여도 되는 판매자(seller_profiles.status = 'active'). 정지·반려된 판매자의 상품은
 // 판매 중 상태여도 손님 화면·검색·상추봇에서 빠져야 합니다. (src/lib/admin/sellers.js의 정지)
@@ -411,10 +418,15 @@ export async function listSellerProducts({ status, farmerId, sellerId, ids, slug
     .select(forCustomers ? PUBLIC_SELECT : SELECT)
     .order('created_at', { ascending: false })
   if (wanted) query = query.in('status', wanted)
-  if (farmerId !== undefined) query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
+  if (farmerId !== undefined) {
+    // 숫자·uuid가 아니면 DB가 uuid 변환에 실패해 500이 났습니다. 그런 농가는 없으니 빈 목록입니다.
+    if (!isFarmerId(farmerId)) return []
+    query = query.eq('farmer_id', UUID.test(String(farmerId)) ? farmerId : farmerUuid(farmerId))
+  }
   if (sellerId) query = query.eq('seller_id', sellerId)
   if (ids) query = query.in('id', ids.filter((id) => UUID.test(id)))
-  if (slugs) query = query.in('slug', slugs)
+  // 쉼표·따옴표·괄호가 든 값은 PostgREST in() 필터 문법을 깨므로 slug 모양만 넘깁니다.
+  if (slugs) query = query.in('slug', slugs.filter(isSlug))
   if (limit) query = query.limit(limit)
   const rows = must(await query)
   // 손님용 목록이면 정지·반려된 판매자의 상품을 뺍니다.

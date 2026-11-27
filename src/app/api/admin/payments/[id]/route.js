@@ -1,4 +1,5 @@
-import { requireAdmin } from '@/lib/admin/apiGuard.js'
+import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { handle } from '@/lib/api/handle.js'
 import { TossError } from '@/lib/payments/toss.js'
 import { resyncPayment } from '@/lib/shop/orders.js'
@@ -8,8 +9,8 @@ import { resyncPayment } from '@/lib/shop/orders.js'
 //   상점관리자에서 직접 취소·환불했거나 웹훅을 놓쳤을 때 씁니다.
 
 export const POST = handle(async (request, { params }) => {
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) return Response.json({ error: '결제를 찾을 수 없습니다.' }, { status: 404 })
   try {
@@ -19,5 +20,6 @@ export const POST = handle(async (request, { params }) => {
     if (err instanceof TossError) return Response.json({ error: `토스 조회 실패: ${err.message}` }, { status: 400 })
     throw err
   }
+  audit(admin, { action: 'payment.resync', targetType: 'payment', targetId: id })
   return Response.json({ ok: true })
 })
