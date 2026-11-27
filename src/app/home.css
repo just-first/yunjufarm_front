@@ -739,6 +739,18 @@ html.m-enter .hm-hero[data-enter] .hm-hero__media {
     linear-gradient(155deg, #578a5f 0%, #3f6b48 48%, #2a4b31 100%);
 }
 
+/* 카드 구간(판매 중인 상품 등) 바로 다음에 띠가 오면, 위 구간의 '상품 전체보기' 버튼이 띠에 붙지 않게 띄웁니다.
+   구간 순서는 관리자가 바꾸므로 어느 순서에서도 맞게 '바로 다음'일 때만 겁니다. */
+.mk-home .mk-section + .hm {
+  margin-top: 80px;
+}
+
+@media (max-width: 720px) {
+  .mk-home .mk-section + .hm {
+    margin-top: 56px;
+  }
+}
+
 /* 초록 띠 위쪽 여백: 다른 칸(PC 120px·휴대폰 96px)보다 짧게 */
 .hm.hm-band {
   padding-top: 72px;
