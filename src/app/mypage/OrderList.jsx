@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CANCELABLE, CONFIRMABLE, RETURNABLE } from '@/components/orders.js'
 import { formatPrice } from '@/data/products.js'
 import PhotoPicker from '@/components/PhotoPicker.jsx'
+import { trackingUrl } from '@/lib/shop/tracking.js'
 
 const REASONS = {
   cancel: ['단순 변심', '주문 정보를 잘못 입력함', '다른 상품으로 다시 주문', '기타'],
@@ -27,6 +28,7 @@ export default function OrderList({ orders, onClaim, onConfirm, empty, withPhoto
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [photos, setPhotos] = useState([])
+  const [want, setWant] = useState('refund')
   const [uploading, setUploading] = useState(false)
 
   if (orders.length === 0) return empty
@@ -56,7 +58,16 @@ export default function OrderList({ orders, onClaim, onConfirm, empty, withPhoto
             </strong>
             {o.claim && (
               <p className="mk-orders__claim">
-                {o.claim.kind === 'cancel' ? '취소' : '반품'} 사유: {o.claim.reason} · {formatDate(o.claim.at)}
+                {o.claim.kind === 'cancel' ? '취소' : (o.claim.label ?? '반품')} 사유: {o.claim.reason} · {formatDate(o.claim.at)}
+                {o.claim.resultNote && <span className="mk-orders__claim-result"> · {o.claim.resultNote}</span>}
+              </p>
+            )}
+            {o.claim?.returnTrackingNo && (
+              <p className="mk-orders__claim">
+                회수 송장 {o.claim.returnCarrier} {o.claim.returnTrackingNo}{' '}
+                <a className="mk-track-link" href={trackingUrl(o.claim.returnCarrier, o.claim.returnTrackingNo)} target="_blank" rel="noreferrer">
+                  회수 조회
+                </a>
               </p>
             )}
             <div className="mk-orders__foot">
@@ -103,7 +114,7 @@ export default function OrderList({ orders, onClaim, onConfirm, empty, withPhoto
                   setBusy(true)
                   setError('')
                   try {
-                    await onClaim(o, open.kind, reason, open.kind === 'return' ? photos.map((p) => p.url) : undefined)
+                    await onClaim(o, open.kind, reason, open.kind === 'return' ? photos.map((p) => p.url) : undefined, open.kind === 'return' ? want : undefined)
                     setPhotos([])
                     setOpen(null)
                   } catch (err) {
@@ -119,6 +130,18 @@ export default function OrderList({ orders, onClaim, onConfirm, empty, withPhoto
                     <option key={r}>{r}</option>
                   ))}
                 </select>
+                {open.kind === 'return' && (
+                  <div className="mk-claim__want" role="group" aria-label="원하는 처리">
+                    {[
+                      ['refund', '환불'],
+                      ['exchange', '교환'],
+                    ].map(([k, l]) => (
+                      <button key={k} type="button" className={`mk-chip ${want === k ? 'is-on' : ''}`} aria-pressed={want === k} onClick={() => setWant(k)}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {open.kind === 'return' && withPhotos && (
                   <div className="mk-claim__photos">
                     <span className="mk-field__label">상품 사진 (상한 부분·상자, 최대 3장)</span>

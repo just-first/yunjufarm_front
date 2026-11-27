@@ -539,7 +539,7 @@ export async function confirmMyOrder(userId, groupId) {
 }
 
 /** 받은 뒤(배송 중·배송 완료) 반품 신청. 관리자가 확인하고 환불합니다. */
-export async function requestReturn(userId, groupId, reason, images) {
+export async function requestReturn(userId, groupId, reason, images, want) {
   // 신선식품은 상한 부분 사진이 있어야 빨리 판단할 수 있어 사진(최대 3장, 구매 후기와 같은 버킷)을 함께 받습니다.
   const photos = cleanReviewImages(images ?? [], userId)
   if (photos.error) return fail(photos.error)
@@ -559,7 +559,7 @@ export async function requestReturn(userId, groupId, reason, images) {
   must(
     await db()
       .from('refunds')
-      .insert(refundRows(targets, payment, { kind: 'refund', reason: why, by: userId, status: 'requested' }).map((r) => ({ ...r, images: photos.images }))),
+      .insert(refundRows(targets, payment, { kind: want === 'exchange' ? 'exchange' : 'refund', reason: why, by: userId, status: 'requested' }).map((r) => ({ ...r, images: photos.images }))),
   )
   return { ok: true }
 }

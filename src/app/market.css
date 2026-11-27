@@ -4247,3 +4247,15 @@
 /* 마이페이지 적립금 */
 .mk-my__points { display: inline-flex; gap: 6px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: #e6f0df; color: #1f3d23; font-size: 0.9rem; }
 .mk-my__points strong { font-size: 1.05rem; }
+
+/* 판매자 반품·교환 의견 */
+.mk-claim-seller { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 14px; border: 1px solid #e3e6df; border-radius: 10px; background: #fafbf8; }
+.mk-claim-seller small { color: #2c5530; font-weight: 700; }
+.mk-claim-seller .mk-claim__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-claim-seller .mk-claim__actions input, .mk-claim-seller .mk-claim__actions select { flex: 1 1 140px; min-width: 0; }
+
+/* 반품 신청: 환불·교환 고르기 */
+.mk-claim__want { display: flex; gap: 8px; }
+.mk-claim__want .mk-chip { min-height: 44px; padding: 0 18px; border: 1.5px solid #c7ccc4; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.mk-claim__want .mk-chip.is-on { border-color: #2c5530; background: #e6f0df; color: #1f3d23; }
+.mk-orders__claim-result { color: #2c5530; font-weight: 600; }

@@ -67,10 +67,10 @@ export default function MyPageView({ shipping, initialTab }) {
 
   // 취소는 토스 결제까지 바로 취소('취소 완료'), 반품은 관리자 확인이 필요해 '반품 신청'으로 남깁니다.
   // 실패하면 메시지를 던져 OrderList가 보여 줍니다.
-  const claim = async (order, kind, reason, images) => {
+  const claim = async (order, kind, reason, images, want) => {
     const { order: next } = await orderApi(`/api/orders/${encodeURIComponent(order.id)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ action: kind, reason, ...(images?.length && { images }) }),
+      body: JSON.stringify({ action: kind, reason, ...(images?.length && { images }), ...(want && { want }) }),
     })
     setOrders((list) => list.map((o) => (o.id === next.id ? next : o)))
     pick('claims')

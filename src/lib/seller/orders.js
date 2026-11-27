@@ -4,6 +4,7 @@ import { adminOrderAction } from '@/lib/admin/orders.js'
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 import { getShippingDefaults } from '@/lib/settings/site.js'
 import { dayLabel, shipLate } from '@/lib/seller/shipDeadline.js'
+import { isMissingColumn, MIGRATION_NEEDED } from '@/lib/db/missingColumn.js'
 
 // 판매자 센터: 주문 확인(발송·송장) · 정산 내역. 본인(seller_id = 로그인한 판매자) 것만 읽고 씁니다.
 // 취소·발송 처리는 관리자 처리(src/lib/admin/orders.js)를 그대로 써서 토스 취소·재고 복구가 똑같이 됩니다.
@@ -64,7 +65,19 @@ function toSellerOrder(o) {
     shipment: shipment
       ? { carrier: shipment.carrier, trackingNo: shipment.tracking_no, shippedAt: kst(shipment.shipped_at), deliveredAt: kst(shipment.delivered_at) }
       : null,
-    claim: requested ? { reason: requested.reason ?? '반품 신청', at: kst(requested.created_at), images: requested.images ?? [] } : null,
+    claim: requested
+      ? {
+          id: requested.id,
+          kind: requested.kind === 'exchange' ? '교환' : '반품',
+          reason: requested.reason ?? '반품 신청',
+          at: kst(requested.created_at),
+          images: requested.images ?? [],
+          decision: requested.seller_decision ?? null,
+          note: requested.seller_note ?? '',
+          returnCarrier: requested.return_carrier ?? '',
+          returnTrackingNo: requested.return_tracking_no ?? '',
+        }
+      : null,
     closeNote: lastDone ? `${lastDone.kind === 'cancel' ? '취소' : '환불'} ${lastDone.amount.toLocaleString('ko-KR')}원 · ${lastDone.reason ?? ''}` : null,
   }
 }
@@ -128,6 +141,8 @@ async function loadSellerOrder(sellerId, id) {
  *   ship     { carrier, trackingNo }   결제 완료·상품 준비 중 → 배송 완료 + 송장 등록 (택배 조회 연동 전이라 발송 = 배송 완료)
  *   tracking { carrier, trackingNo }   보낸 주문(배송 중·배송 완료)의 송장 고치기
  *   cancel   { reason }           보내기 전 판매 취소 (품절 등). 이 판매자 몫만 토스 부분 취소 + 재고 복구
+ *   claim    { decision: 'agree'|'reject', note }  손님 반품·교환 신청에 대한 판매자 의견 (환불·거절은 관리자가 확정)
+ *   returnTracking { carrier, trackingNo }         반품 회수 송장 입력
  * @returns {Promise<{ item: object, message: string } | { error: string, status: number }>}
  */
 export async function sellerOrderAction(sellerId, id, body) {
@@ -159,6 +174,37 @@ export async function sellerOrderAction(sellerId, id, body) {
       if (latest) must(await db().from('shipments').update({ carrier, tracking_no: trackingNo }).eq('id', latest.id))
       else must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: new Date().toISOString() }))
       message = `송장을 ${trackingNo}(으)로 고쳤어요.`
+      break
+    }
+    case 'claim': {
+      const decision = body.decision === 'agree' || body.decision === 'reject' ? body.decision : null
+      const note = clean(body.note, 300)
+      if (!decision) return fail('동의 또는 거절을 골라 주세요.')
+      if (decision === 'reject' && !note) return fail('거절하는 까닭을 적어 주세요.')
+      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·교환 신청 중인 주문이 아니에요.', 409)
+      const { error } = await db()
+        .from('refunds')
+        .update({ seller_decision: decision, seller_note: note || null, seller_decided_at: new Date().toISOString() })
+        .eq('order_id', id)
+        .eq('status', 'requested')
+      if (isMissingColumn(error)) return fail(MIGRATION_NEEDED, 503)
+      must({ error })
+      message = decision === 'agree' ? '동의했어요. 관리자가 환불을 마무리해요.' : '거절 의견을 남겼어요. 관리자가 확인해요.'
+      break
+    }
+    case 'returnTracking': {
+      const trackingNo = clean(body.trackingNo, 50)
+      const carrier = clean(body.carrier, 30) || null
+      if (!trackingNo) return fail('회수 송장번호를 입력해 주세요.')
+      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·교환 신청 중인 주문이 아니에요.', 409)
+      const { error } = await db()
+        .from('refunds')
+        .update({ return_carrier: carrier, return_tracking_no: trackingNo })
+        .eq('order_id', id)
+        .eq('status', 'requested')
+      if (isMissingColumn(error)) return fail(MIGRATION_NEEDED, 503)
+      must({ error })
+      message = `회수 송장 ${trackingNo}을(를) 넣었어요.`
       break
     }
     case 'cancel': {

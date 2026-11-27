@@ -101,8 +101,14 @@ function toAdminOrder(o, { buyers, sellers, now }) {
               openedAt: kst(requested.created_at),
               requestedAmount: Math.min(requested.amount, orderTotal(o) - refunded),
               buyerClaim: requested.reason,
-              sellerClaim: null,
+              sellerClaim: requested.seller_decision
+                ? `${requested.seller_decision === 'agree' ? '동의' : '거절'}${requested.seller_note ? ` · ${requested.seller_note}` : ''}`
+                : null,
               images: requested.images ?? [],
+              kind: requested.kind === 'exchange' ? '교환' : '반품',
+              returnTracking: requested.return_tracking_no
+                ? `${requested.return_carrier ?? ''} ${requested.return_tracking_no}`.trim()
+                : null,
             }
           : null,
   }
@@ -202,6 +208,41 @@ export async function adminOrderAction(id, body, adminId) {
       const result = await refundAfterShipping(order, body, adminId)
       if (result.error) return result
       message = result.message
+      break
+    }
+    case 'compensate': {
+      // 환불 대신 적립금으로 보상하고 반품·교환 신청을 닫습니다. (신선식품 일부 상함 등)
+      const points = Math.floor(Number(body.points))
+      const note = clean(body.note, 300)
+      if (!Number.isInteger(points) || points < 1 || points > 1_000_000) return fail('보상할 적립금을 1원 이상으로 입력하세요.')
+      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
+      const group = must(await db().from('order_groups').select('buyer_id').eq('id', order.group_id).maybeSingle())
+      if (!group?.buyer_id) return fail('구매자를 찾을 수 없습니다.', 409)
+      must(await db().from('point_transactions').insert({ user_id: group.buyer_id, amount: points, reason: `보상 · ${note || '상품 문제'}`, order_id: id }))
+      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'rejected', reject_reason: `적립금 ${points.toLocaleString('ko-KR')}원 보상${note ? ` · ${note}` : ''}`, processed_by: adminId, processed_at: now })
+          .eq('order_id', id)
+          .eq('status', 'requested'),
+      )
+      message = `적립금 ${points.toLocaleString('ko-KR')}원으로 보상하고 신청을 닫았습니다.`
+      break
+    }
+    case 'exchangeDone': {
+      // 교환: 새 상품을 보냈으면 환불 없이 신청을 닫습니다.
+      const note = clean(body.note, 300)
+      if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
+      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
+      must(
+        await db()
+          .from('refunds')
+          .update({ status: 'approved', reject_reason: `교환 완료${note ? ` · ${note}` : ''}`, processed_by: adminId, processed_at: now })
+          .eq('order_id', id)
+          .eq('status', 'requested'),
+      )
+      message = '교환 완료로 신청을 닫았습니다.'
       break
     }
     case 'reject': {

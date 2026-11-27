@@ -44,7 +44,7 @@ export default function GuestOrderLookup({ initialOrder }) {
           <>
             <OrderList
               orders={[order]}
-              onClaim={(o, kind, reason) => patch(o, { action: kind, reason })}
+              onClaim={(o, kind, reason, images, want) => patch(o, { action: kind, reason, ...(want && { want }) })}
               onConfirm={(o) => patch(o, { action: 'confirm' })}
               empty={null}
             />
