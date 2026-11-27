@@ -41,7 +41,7 @@ DB의 `product_price_comparisons` 테이블은 2차를 위해 남겨 둡니다.
 | `POST /api/biz/lookup` `{ bizNumber }` | 입점 신청서 자동 채움(공정위: 상호·대표자·통신판매번호·주소) + 휴·폐업 확인(국세청) |
 | `POST /api/biz/verify` `{ bizNumber, openDate, ceoName }` | 제출 때 국세청 등록 내용과 대조 (상호를 불러오지는 않음) |
 | `GET /api/prices/market?items=배,사과` | 원물별 최근 소매 시세 (DB에 모은 값, 조사 지역 평균가) |
-| `GET /api/cron/market-prices` | KAMIS 시세 수집 → `market_prices`. `vercel.json`이 매일 16시(KST) 부름 |
+| `GET /api/cron/market-prices` | KAMIS 시세 수집 → `market_prices`. Supabase pg_cron이 매일 16시(KST) 부름 |
 
 코드: `src/lib/biz/` · `src/lib/prices/` · `src/lib/external/http.js`, 시세 대상 원물 목록: `src/data/marketItems.js`
 

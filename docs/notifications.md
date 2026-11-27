@@ -2,7 +2,16 @@
 
 ## 예약 작업
 
-`vercel.json`의 crons가 부릅니다. Vercel 무료(Hobby)는 하루 한 번만 돕니다.
+Supabase **pg_cron**이 정해진 시각에 배포 주소(Railway)의 `/api/cron/*`를 `Authorization: Bearer <CRON_SECRET>`으로 부릅니다 ([0035_cron_schedule.sql](../supabase/migrations/0035_cron_schedule.sql)). `vercel.json` crons는 Railway 이전 후 지웠습니다.
+
+처음 한 번(또는 주소·비밀값이 바뀌면) Supabase SQL Editor에서 Vault에 넣습니다. 비밀값은 Railway의 `CRON_SECRET`과 같아야 합니다.
+
+```sql
+select vault.create_secret('https://yunjufarmfront-production.up.railway.app', 'cron_site_url');
+select vault.create_secret('<CRON_SECRET 값>', 'cron_secret');
+```
+
+확인: `select * from cron.job;` · `select * from cron.job_run_details order by start_time desc limit 10;` · `select status_code, left(content, 200) from net._http_response order by created desc limit 10;`
 
 | 주소 | 시각 | 하는 일 |
 |---|---|---|

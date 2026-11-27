@@ -66,7 +66,7 @@ OpenRouter의 모델·예산·환율·경고 설정은 선택이며 [.env.exampl
 ### 직접 만들어 쓰는 서버 비밀값과 예약 작업
 
 - `CRON_SECRET`: 암호학적으로 안전한 난수(예: 32바이트)를 생성해 웹 서비스와 예약 작업 실행기에만 같은 값으로 저장합니다. 예약 작업은 `Authorization: Bearer <CRON_SECRET>` 헤더로 아래 경로에 GET 요청을 보내야 합니다. 헤더나 비밀값을 URL·로그에 남기지 않습니다.
-- **Railway 예약 작업은 별도 구성**입니다. `vercel.json`은 Railway에서 실행되지 않습니다. Railway의 별도 예약 서비스 또는 신뢰할 수 있는 스케줄러에서 실행하고 **예전 Vercel 예약과 중복되지 않도록** 전환하세요. 기존 시간은 `/api/cron/alerts` 09:00, `/api/cron/orders` 09:30, `/api/cron/market-prices` 16:00(한국시간)입니다. 주문 경로는 결제 대기 만료·자동 구매 확정 등을 실제로 처리하므로 운영에서 임의 호출하지 않습니다.
+- **예약 작업은 Supabase pg_cron이 부릅니다** ([docs/notifications.md](docs/notifications.md)). Vault에 `cron_site_url`·`cron_secret`을 넣어야 돕니다. 기존 시간은 `/api/cron/alerts` 09:00, `/api/cron/orders` 09:30, `/api/cron/market-prices` 16:00(한국시간)입니다. 주문 경로는 결제 대기 만료·자동 구매 확정 등을 실제로 처리하므로 운영에서 임의 호출하지 않습니다.
 - `GUEST_ORDER_SECRET`, `VISIT_SALT`: 직접 만드는 선택 변수입니다. 비우면 `SUPABASE_SECRET_KEY`를 사용하므로 **이미 운영 중이라면** 새로 설정하거나 키를 교체하기 전에 기존 비회원 주문 쿠키와 방문 집계에 미치는 영향을 확인하세요. `ADMIN_API_TOKEN`은 현재 관리자 로그인 설정에 쓰지 않습니다. 관리자 권한은 Supabase 계정과 앱 관리자 권한 설정으로 관리합니다.
 
 ## 페이지
