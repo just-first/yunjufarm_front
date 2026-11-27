@@ -5,6 +5,7 @@ import { FEATURE_MODELS } from '@/lib/ai/models.js'
 import { chat, chatStream } from '@/lib/ai/openrouter.js'
 import { maskConversation } from '@/lib/ai/privacy.js'
 import { takeQuota } from '@/lib/api/quota.js'
+import { cleanAnswer, cleanStream } from '@/lib/ai/support/answerFilter.js'
 import { logChat } from '@/lib/ai/support/chatLog.js'
 import { bumpHits, findCachedAnswer } from '@/lib/ai/support/faqStore.js'
 import { fixedAnswer } from '@/lib/ai/support/fixedAnswers.js'
@@ -293,7 +294,8 @@ export async function POST(request) {
     if (!body.stream) {
       const whole = await chatWhole(messages, options)
       const { text, unanswered } = splitMark(whole.text)
-      const answer = text.trim() || FALLBACK
+      // 혼잣말·가짜 주소·다시 쓴 답을 걸러 냅니다. (answerFilter.js)
+      const answer = cleanAnswer(text).text || FALLBACK
       record(answer, unanswered || whole.truncated || answer === FALLBACK ? 'failed' : 'ok', 'ai')
       return Response.json({ text: answer, ...meta })
     }
@@ -301,7 +303,8 @@ export async function POST(request) {
     // 첫 조각을 응답 전에 미리 받아 둡니다. OpenRouter 호출 자체가 실패하면
     // 200으로 빈 답을 보내는 대신 아래 catch에서 502를 돌려주기 위해서입니다.
     const state = { unanswered: false, truncated: false }
-    const pieces = stripMark(streamWhole(messages, options, state), state)
+    // 표시를 뗀 뒤 혼잣말·가짜 주소·다시 쓴 답을 문장 단위로 걸러 내보냅니다. (answerFilter.js)
+    const pieces = cleanStream(stripMark(streamWhole(messages, options, state), state), state)
     const first = await pieces.next()
 
     let full = first.done ? FALLBACK : first.value

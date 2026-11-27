@@ -215,3 +215,25 @@
   font-size: 0.86rem;
   color: var(--muted);
 }
+
+/* 2단계 인증: QR + 코드 입력 */
+.settings-mfa {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.settings-mfa__qr {
+  background: #fff;
+  border: 1px solid var(--line, #e5e1d8);
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.settings-mfa__secret {
+  display: inline-block;
+  margin: 4px 0 12px;
+  word-break: break-all;
+  font-size: 0.82rem;
+}

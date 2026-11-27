@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
+    "test": "node --import ./test/register.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.mjs\"",
     "ai:check": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ai-check.mjs",
     "template:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-import-template.mjs",
     "api:check": "node --conditions=react-server --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/api-check.mjs"

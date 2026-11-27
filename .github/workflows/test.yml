@@ -1,0 +1,32 @@
+# PR과 develop·main push마다 자동 시험(npm test)과 린트(oxlint)를 돌립니다.
+# 시험은 실제 DB·토스·AI를 부르지 않습니다(가짜로 바꿔 끼움). 그래서 GitHub Secrets가 필요 없습니다. (test/register.mjs)
+name: 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: 자동 시험
+        run: npm test
+      - name: 린트
+        run: npm run lint

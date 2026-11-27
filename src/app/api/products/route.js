@@ -1,7 +1,7 @@
 import { after } from 'next/server'
 import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
-import { addSellerProduct, listSellerProducts } from '@/lib/catalog/sellerProducts.js'
+import { addSellerProduct, isFarmerId, listSellerProducts } from '@/lib/catalog/sellerProducts.js'
 import { requireSeller, requireSellerAccount } from '@/lib/catalog/sellerAuth.js'
 
 // 생산자 센터(/seller)에서 올린 상품을 저장·조회합니다.
@@ -31,6 +31,9 @@ export const GET = handle(async (request) => {
 
   if (PUBLIC_STATUS_PARAMS.has(status)) {
     const farmerId = params.get('farmerId') ?? undefined
+    if (farmerId !== undefined && !isFarmerId(farmerId)) {
+      return Response.json({ error: 'farmerId는 숫자나 uuid여야 합니다.' }, { status: 400 })
+    }
     const products = await listSellerProducts({ status, farmerId })
     return Response.json({ products })
   }

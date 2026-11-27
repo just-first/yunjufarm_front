@@ -1,5 +1,6 @@
 import { after } from 'next/server'
-import { requireAdmin } from '@/lib/admin/apiGuard.js'
+import { adminFromRequest } from '@/lib/admin/apiGuard.js'
+import { audit } from '@/lib/admin/audit.js'
 import { forceEditProduct, hideProduct, setProductTaxType, unhideProduct } from '@/lib/admin/products.js'
 import { refreshKnowledge } from '@/lib/ai/support/prompt.js'
 import { handle } from '@/lib/api/handle.js'
@@ -13,8 +14,8 @@ import { handle } from '@/lib/api/handle.js'
 //   응답: { item: { id, status, price?, stock, hidden_reason, tax_type? } }
 
 export const PATCH = handle(async (request, { params }) => {
-  const denied = await requireAdmin(request)
-  if (denied) return denied
+  const admin = await adminFromRequest(request)
+  if (!admin) return Response.json({ error: '관리자 권한이 필요합니다.' }, { status: 401 })
 
   const { id } = await params
   let body
@@ -32,6 +33,7 @@ export const PATCH = handle(async (request, { params }) => {
   else return Response.json({ error: 'action은 hide, unhide, edit, tax 중 하나입니다.' }, { status: 400 })
 
   if (result.error) return Response.json({ error: result.error }, { status: result.status ?? 400 })
+  audit(admin, { action: `product.${body.action}`, targetType: 'product', targetId: id, after: body })
   after(() => refreshKnowledge({ force: true })) // 상추봇이 숨긴 상품을 안내하지 않게
   return Response.json({ item: result.item })
 })
