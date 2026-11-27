@@ -1,5 +1,6 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 import { getShippingDefaults } from '@/lib/settings/site.js'
 import { dayLabel, itemsLabel, shipLate } from '@/lib/seller/shipDeadline.js'
 import { adminOrderAction } from '@/lib/admin/orders.js'
@@ -50,13 +51,13 @@ async function rulesBySeller(ids) {
  * @returns {Promise<{ id: string, sellerId: string, shopName: string, items: string, total: number, paidAt: string, shipBy: string, shipByLabel: string, lateDays: number }[]>}
  */
 export async function listLateOrders(now = new Date()) {
-  const rows = must(
-    await db()
+  const rows = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, seller_id, created_at, amount, shipping_fee, order_items(product_name, qty), order_groups!inner(payments(status, paid_at))')
       .in('status', ['paid', 'preparing'])
       .gt('created_at', new Date(now.getTime() - 30 * DAY).toISOString())
-      .limit(2000),
+      .order('id'),
   )
   const rulesOf = await rulesBySeller(rows.map((o) => o.seller_id))
   return rows

@@ -1,7 +1,11 @@
-export const currentMonth = () => new Date().getMonth() + 1
+// 서버(UTC)와 브라우저가 같은 값을 내야 화면이 어긋나지 않으므로 한국 시간으로 셉니다. (한국은 서머타임이 없어 +9시간 고정)
+const KST_OFFSET = 9 * 60 * 60 * 1000
 
-// 날마다 1씩 늘어나는 수. '오늘의 추천'을 날짜마다 바꿀 때 씁니다.
-export const todayIndex = () => Math.floor(Date.now() / 86_400_000)
+/** 한국 시간 기준 이번 달 (1~12) */
+export const currentMonth = () => new Date(Date.now() + KST_OFFSET).getUTCMonth() + 1
+
+// 날마다 1씩 늘어나는 수. '오늘의 추천'을 날짜마다 바꿀 때 씁니다. (한국 자정에 바뀜)
+export const todayIndex = () => Math.floor((Date.now() + KST_OFFSET) / 86_400_000)
 
 // 제철은 '9월 ~ 11월', '11월 ~ 이듬해 2월', '연중' 모양으로 저장합니다.
 // 등록 화면은 시작 월·끝 월을 골라서 이 모양으로 만들고(formatSeason),

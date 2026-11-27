@@ -22,14 +22,25 @@ export default function ResetPasswordForm() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (active && (event === 'PASSWORD_RECOVERY' || session)) setState((s) => (s === 'done' ? s : 'ready'))
     })
+    const invalid = () => active && setState((s) => (s === 'checking' ? 'invalid' : s))
+    // 만료된 링크는 Supabase가 주소에 error(예: otp_expired)를 붙여 돌려보냅니다. 기다릴 것 없이 바로 안내합니다.
+    const params = new URLSearchParams(`${window.location.search.slice(1)}&${window.location.hash.slice(1)}`)
+    if (params.get('error') || params.get('error_code')) invalid()
     // 링크의 인증 정보를 세션으로 바꾸는 데 잠깐 걸리므로, 조금 기다린 뒤에도 세션이 없으면 잘못된 링크로 봅니다.
     const timer = setTimeout(async () => {
-      const { data: current } = await supabase.auth.getSession()
-      if (active && !current.session) setState((s) => (s === 'checking' ? 'invalid' : s))
+      try {
+        const { data: current } = await supabase.auth.getSession()
+        if (!current.session) invalid()
+      } catch {
+        invalid()
+      }
     }, 1500)
+    // 세션 확인이 응답 없이 멈춰도 '확인하고 있어요'에 계속 머물지 않게 마지막으로 한 번 더 끊습니다.
+    const giveUp = setTimeout(invalid, 6000)
     return () => {
       active = false
       clearTimeout(timer)
+      clearTimeout(giveUp)
       data.subscription.unsubscribe()
     }
   }, [])
@@ -59,10 +70,15 @@ export default function ResetPasswordForm() {
 
         {state === 'invalid' && (
           <>
-            <p className="form__notice">링크가 만료됐거나 올바르지 않아요. 비밀번호 찾기를 다시 해주세요.</p>
+            <p className="form__notice">
+              링크가 만료됐거나 잘못됐어요. 재설정 메일의 링크는 한 번만, 잠깐 동안만 쓸 수 있어요. 아래에서 메일을 다시 받아 주세요.
+            </p>
             <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 16 }} onClick={() => openModal('forgot')}>
-              비밀번호 찾기
+              재설정 메일 다시 받기
             </button>
+            <Link href="/" className="btn btn--outline btn--block" style={{ marginTop: 8 }}>
+              홈으로
+            </Link>
           </>
         )}
 

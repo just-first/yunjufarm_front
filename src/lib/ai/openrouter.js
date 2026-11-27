@@ -34,14 +34,19 @@ export function toMessages(input, system) {
   return list
 }
 
-async function request({ input, system, model, temperature, maxTokens, responseFormat, stream, signal }) {
+// 응답이 끝없이 늦어지면 서버 함수가 붙잡혀 있으므로 기본 상한을 둡니다. 더 짧게 끊으려면 signal이나 timeoutMs를 넘기세요.
+// 시간이 다 되면 name이 'TimeoutError'인 오류가 납니다.
+const DEFAULT_TIMEOUT_MS = 120_000
+
+async function request({ input, system, model, temperature, maxTokens, responseFormat, stream, signal, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   // models 배열을 함께 보내면 앞 모델이 과부하·오류일 때 OpenRouter가
   // 다음 모델로 알아서 넘깁니다. 무료 모델의 잦은 429를 이걸로 흡수합니다.
   const { model: primary, models } = resolveModel(model || process.env.OPENROUTER_MODEL)
+  const timeout = AbortSignal.timeout(timeoutMs)
 
   const res = await fetch(API_URL, {
     method: 'POST',
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       Authorization: `Bearer ${apiKey()}`,
       'Content-Type': 'application/json',
@@ -79,6 +84,7 @@ async function request({ input, system, model, temperature, maxTokens, responseF
  * @param {object} [options.responseFormat] 구조화 출력. 예: { type: 'json_schema', json_schema: { name, strict: true, schema } }
  *   답은 여전히 문자열이라 JSON.parse는 호출하는 쪽에서 합니다.
  * @param {AbortSignal} [options.signal]
+ * @param {number} [options.timeoutMs] 이 시간(ms)이 지나면 끊습니다. 기본 120초
  * @param {(reason: string | null) => void} [options.onFinish] 답이 끝난 이유('stop' · 'length' 등). 'length'면 max_tokens에 걸려 잘린 것
  * @returns {Promise<string>} 답변 텍스트
  */

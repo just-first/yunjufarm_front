@@ -53,8 +53,9 @@ export default function OrderList({ orders, onClaim, onConfirm, empty, withPhoto
               <span className={`mk-pill ${o.claim ? 'mk-pill--warn' : 'mk-pill--tint'}`}>{o.status}</span>
             </div>
             <strong>
-              {o.items[0].name} {o.items[0].option}
-              {o.items.length > 1 && ` 외 ${o.items.length - 1}건`}
+              {/* 상품이 지워져 품목이 비어 있어도 목록이 깨지지 않게 합니다. */}
+              {o.items?.[0] ? `${o.items[0].name} ${o.items[0].option ?? ''}` : '주문 상품'}
+              {o.items?.length > 1 && ` 외 ${o.items.length - 1}건`}
             </strong>
             {o.claim && (
               <p className="mk-orders__claim">

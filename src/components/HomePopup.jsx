@@ -55,12 +55,21 @@ function hideForWeek(id) {
   window.dispatchEvent(new Event(CHANGED))
 }
 
+// 로그인 창 등 다른 모달이 떠 있는지. 떠 있으면 팝업이 그 위를 가리지 않게 잠시 숨깁니다.
+const otherModalOpen = () => !!document.querySelector('[aria-modal="true"]:not(.popup)')
+function subscribeModals(onChange) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.body, { childList: true, subtree: true })
+  return () => observer.disconnect()
+}
+
 export default function HomePopup({ popups }) {
   // 서버에서는 null이라 아무것도 그리지 않고, 브라우저에서 숨김 기록을 읽은 뒤에 띄웁니다. (화면 어긋남 방지)
   const raw = useSyncExternalStore(subscribe, readRaw, () => null)
+  const modalOpen = useSyncExternalStore(subscribeModals, otherModalOpen, () => false)
   // 이번 방문에서 닫은 팝업
   const [closed, setClosed] = useState([])
-  if (raw === null) return null
+  if (raw === null || modalOpen) return null
 
   const hidden = parse(raw)
   const day = today()

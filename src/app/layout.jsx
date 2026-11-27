@@ -5,7 +5,7 @@ import Footer from '@/components/Footer.jsx'
 import FloatingButtons from '@/components/FloatingButtons.jsx'
 import SiteChrome from '@/components/SiteChrome.jsx'
 import VisitBeacon from '@/components/VisitBeacon.jsx'
-import { FONT_SIZE_BOOT } from '@/components/fontSize.js'
+import FontSizeBoot from '@/components/FontSizeBoot.jsx'
 import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site.js'
 import './globals.css'
 
@@ -48,8 +48,8 @@ export default function RootLayout({ children }) {
     // data-font-size는 아래 스크립트가 화면을 그리기 전에 붙이므로 서버 HTML과 다를 수 있습니다.
     <html lang="ko" suppressHydrationWarning>
       <head>
-        {/* 손님이 고른 글자 크기(오른쪽 아래 '가가' 버튼)를 첫 화면부터 적용합니다. (src/components/FontSizeFab.jsx) */}
-        <script dangerouslySetInnerHTML={{ __html: FONT_SIZE_BOOT }} />
+        {/* 손님이 고른 글자 크기(오른쪽 아래 '가가' 버튼)를 첫 화면부터 적용합니다. (src/components/FontSizeBoot.jsx) */}
+        <FontSizeBoot />
         {/* 글꼴: 프리텐다드(Pretendard) 하나로 통일합니다. 제목은 굵게(700), 본문은 보통(400)으로 위계를 줍니다.
             SIL OFL 1.1이라 상업적으로 써도 됩니다. 필요한 글자만 받아 오는 dynamic subset 판입니다. */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />

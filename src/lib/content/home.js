@@ -1,5 +1,6 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { SITE_URL } from '@/lib/site.js'
 
 // 메인 화면이 쓰는 관리자 콘텐츠(메인 배너·팝업·메인 섹션)입니다. 관리자 쪽 읽기·쓰기는 lib/admin/content.js
 //
@@ -12,6 +13,18 @@ export const HOME_SECTION_KINDS = ['season', 'processed', 'farmers', 'join']
 // 0031(배너 영상)을 아직 DB에 적용하지 않았으면 video_url 칸이 없습니다. 그때는 영상 없이 읽습니다.
 export const MISSING_COLUMN = '42703'
 const BANNER_FIELDS = 'id, title, subtitle, image_url, link, starts_at, ends_at'
+
+// 관리자가 우리 사이트 주소를 통째로(https://우리주소/products/1) 넣으면 바깥 링크로 보고 새 창으로 열리므로,
+// 우리 주소면 뒤쪽 경로(/products/1)만 남겨 사이트 안 이동으로 바꿉니다.
+const SITE_ORIGIN = new URL(SITE_URL).origin
+function sameSiteLink(link) {
+  try {
+    const url = new URL(link)
+    return url.origin === SITE_ORIGIN ? `${url.pathname}${url.search}${url.hash}` : link
+  } catch {
+    return link // '/products/1' 같은 사이트 안 경로나 빈 값은 그대로
+  }
+}
 
 const readBanners = (columns) => db().from('banners').select(columns).eq('active', true).order('sort_order')
 
@@ -34,7 +47,7 @@ export async function listHomeBanners(now = new Date()) {
         subtitle: b.subtitle ?? '',
         image: b.image_url,
         video: b.video_url ?? '',
-        link: b.link ?? '',
+        link: sameSiteLink(b.link ?? ''),
       }))
   } catch (error) {
     console.error('[home] 메인 배너를 읽지 못했습니다', error.message)

@@ -8,7 +8,7 @@ import { Spinner } from '@/components/Progress.jsx'
 // 마이페이지 → 구매 후기. 받은 주문(배송 완료·구매 확정)의 상품에 구매 후기를 쓰고, 쓴 구매 후기를 고칩니다. (/api/reviews)
 
 const MAX = 1000
-const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 const send = async (url, method, payload) => {
   const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
