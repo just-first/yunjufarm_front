@@ -5,6 +5,7 @@ import { describeCartProducts } from './cartProducts.js'
 import { summarize } from './cartSummary.js'
 import { currentPayment, toBuyerOrder } from './orderView.js'
 import { notifyPaidOrdersLater } from '@/lib/seller/alerts.js'
+import { cleanReviewImages } from '@/lib/storage/userImages.js'
 
 // 주문·결제 (토스페이먼츠). 흐름과 테스트 방법: docs/toss-payment.md
 // 비회원 주문은 비회원 구매자 계정을 만들어 같은 함수로 처리합니다. (src/lib/shop/guestOrders.js)
@@ -538,7 +539,10 @@ export async function confirmMyOrder(userId, groupId) {
 }
 
 /** 받은 뒤(배송 중·배송 완료) 반품 신청. 관리자가 확인하고 환불합니다. */
-export async function requestReturn(userId, groupId, reason) {
+export async function requestReturn(userId, groupId, reason, images, want) {
+  // 신선식품은 상한 부분 사진이 있어야 빨리 판단할 수 있어 사진(최대 3장, 구매 후기와 같은 버킷)을 함께 받습니다.
+  const photos = cleanReviewImages(images ?? [], userId)
+  if (photos.error) return fail(photos.error)
   const group = await loadGroup(groupId)
   if (!group || group.buyer_id !== userId) return fail('주문을 찾을 수 없어요.', 404)
   const payment = currentPayment(group.payments)
@@ -552,7 +556,11 @@ export async function requestReturn(userId, groupId, reason) {
       .update({ status: 'refund_requested' })
       .in('id', targets.map((o) => o.id)),
   )
-  must(await db().from('refunds').insert(refundRows(targets, payment, { kind: 'refund', reason: why, by: userId, status: 'requested' })))
+  must(
+    await db()
+      .from('refunds')
+      .insert(refundRows(targets, payment, { kind: want === 'exchange' ? 'exchange' : 'refund', reason: why, by: userId, status: 'requested' }).map((r) => ({ ...r, images: photos.images }))),
+  )
   return { ok: true }
 }
 

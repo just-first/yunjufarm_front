@@ -4228,3 +4228,34 @@
     transition-duration: 0.08s;
   }
 }
+
+/* 판매자 주문 확인: 발송 기한 지남 경고 */
+.mk-late-alert { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 12px 0 0; padding: 12px 16px; border: 1px solid #f3b1a9; border-radius: 10px; background: #fff5f4; }
+.mk-late-alert strong { color: #b42318; }
+.mk-late-alert span { color: #5d665f; font-size: 0.9rem; }
+.mk-late-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #fde7e4; color: #b42318; font-size: 0.75rem; font-weight: 700; }
+.mk-late-tag--today { background: #e6f0df; color: #2c5530; }
+
+/* 송장 옆 배송 조회 링크 */
+.mk-track-link { display: inline-flex; align-items: center; min-height: 32px; margin-left: 6px; padding: 0 10px; border: 1px solid #2c5530; border-radius: 6px; color: #2c5530; font-size: 0.85rem; font-weight: 700; }
+
+/* 반품 사진 (판매자 주문 확인 · 손님 반품 신청) */
+.mk-claim-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mk-claim-photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid #e3e6df; }
+.mk-claim__photos { display: flex; flex-direction: column; gap: 6px; }
+
+/* 마이페이지 적립금 */
+.mk-my__points { display: inline-flex; gap: 6px; align-items: baseline; padding: 8px 12px; border-radius: 8px; background: #e6f0df; color: #1f3d23; font-size: 0.9rem; }
+.mk-my__points strong { font-size: 1.05rem; }
+
+/* 판매자 반품·교환 의견 */
+.mk-claim-seller { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 14px; border: 1px solid #e3e6df; border-radius: 10px; background: #fafbf8; }
+.mk-claim-seller small { color: #2c5530; font-weight: 700; }
+.mk-claim-seller .mk-claim__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-claim-seller .mk-claim__actions input, .mk-claim-seller .mk-claim__actions select { flex: 1 1 140px; min-width: 0; }
+
+/* 반품 신청: 환불·교환 고르기 */
+.mk-claim__want { display: flex; gap: 8px; }
+.mk-claim__want .mk-chip { min-height: 44px; padding: 0 18px; border: 1.5px solid #c7ccc4; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.mk-claim__want .mk-chip.is-on { border-color: #2c5530; background: #e6f0df; color: #1f3d23; }
+.mk-orders__claim-result { color: #2c5530; font-weight: 600; }

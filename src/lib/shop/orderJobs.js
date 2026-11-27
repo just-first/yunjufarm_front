@@ -3,6 +3,7 @@ import { db, must } from '@/lib/db/supabase.js'
 import { getOrderRules } from '@/lib/settings/site.js'
 import { sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
 import { remindShipping } from '@/lib/seller/alerts.js'
+import { autoCancelLateOrders } from '@/lib/admin/lateOrders.js'
 
 // 주문 자동 처리 (예약 작업 /api/cron/orders 가 한 시간마다 부릅니다)
 //
@@ -149,6 +150,8 @@ export async function runOrderJobs() {
     confirmed: () => autoConfirm(rules.autoConfirmDays),
     reviewRequests: () => requestReviews(rules.reviewRequestDays),
     shipReminders: () => remindShipping(),
+    // AUTO_CANCEL_LATE_DAYS가 있을 때만 실제로 취소합니다 (src/lib/admin/lateOrders.js)
+    lateCancels: () => autoCancelLateOrders(),
   }
   const result = {}
   for (const [key, run] of Object.entries(steps)) {

@@ -3,6 +3,9 @@ import { takeQuota } from '@/lib/api/quota.js'
 import { getServerUser } from '@/lib/auth/serverSession.js'
 import { createGuestBuyer, parseGuest, rememberGuestOrder, removeGuestBuyer } from '@/lib/shop/guestOrders.js'
 import { createOrder, listMyOrders } from '@/lib/shop/orders.js'
+import { db } from '@/lib/db/supabase.js'
+import { isMissingColumn } from '@/lib/db/missingColumn.js'
+import { visitKeyOf } from '@/lib/visits.js'
 
 // 구매자 주문
 // GET  /api/orders   → { orders: [...] } 마이페이지 주문 목록 (회원만, src/lib/shop/orderView.js 모양)
@@ -24,6 +27,7 @@ export const POST = handle(async (request) => {
   if (user) {
     const result = await createOrder(user.id, body)
     if (result.error) return Response.json({ error: result.error }, { status: result.status })
+    await rememberVisit(request, result.orderId)
     return Response.json(result)
   }
 
@@ -47,5 +51,14 @@ export const POST = handle(async (request) => {
     return Response.json({ error: result.error }, { status: result.status })
   }
   await rememberGuestOrder(result.orderId)
+  await rememberVisit(request, result.orderId)
   return Response.json(result)
 })
+
+/** 주문에 그날의 방문 키를 남깁니다 (유입 경로별 주문 수). visit_key 칸(0034)이 없거나 실패해도 주문은 그대로 진행합니다. */
+async function rememberVisit(request, orderId) {
+  const key = visitKeyOf(request)
+  if (!key || !orderId) return
+  const { error } = await db().from('order_groups').update({ visit_key: key }).eq('id', orderId)
+  if (error && !isMissingColumn(error)) console.error('[orders] 방문 키를 남기지 못했습니다', error.message)
+}
