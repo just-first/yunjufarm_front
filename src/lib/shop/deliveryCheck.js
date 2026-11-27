@@ -1,6 +1,7 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
 import { fallbackDays, fetchTracking, trackingEnabled } from '@/lib/shop/tracker.js'
+import { alimtalkDelivered } from '@/lib/notify/orderAlimtalk.js'
 
 // '배송 중' 주문을 택배사 기록으로 '배송 완료'로 바꿉니다. 예약 작업(orderJobs)과 손님 조회(/api/tracking)가 씁니다.
 // 바꿀 때는 '지금도 배송 중일 때만'(eq status) 바꿔서 관리자 처리와 겹쳐도 안전합니다.
@@ -13,6 +14,7 @@ export async function markDelivered(orderId, at) {
   const changed = must(await db().from('orders').update({ status: 'delivered' }).eq('id', orderId).eq('status', 'shipping').select('id'))
   if (!changed.length) return false
   must(await db().from('shipments').update({ delivered_at: when }).eq('order_id', orderId).is('delivered_at', null))
+  alimtalkDelivered(orderId)
   return true
 }
 

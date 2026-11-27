@@ -1,6 +1,7 @@
 import { connection } from 'next/server'
 import { ALERT_SOURCES } from '@/lib/admin/alerts.js'
 import { getSettings } from '@/lib/admin/repo.js'
+import { alimtalkStatus } from '@/lib/notify/alimtalk.js'
 import SettingsForm from './SettingsForm.jsx'
 import './settings.css'
 
@@ -19,5 +20,5 @@ export default async function AdminSettingsPage() {
       </p>
     )
   }
-  return <SettingsForm initial={settings} topics={topics} />
+  return <SettingsForm initial={settings} topics={topics} alimtalk={alimtalkStatus()} />
 }

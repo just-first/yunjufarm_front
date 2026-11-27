@@ -85,3 +85,25 @@ export async function getDefaultCommissionRate() {
   const s = await cachedRow()
   return s.default_commission_rate == null ? 10 : Number(s.default_commission_rate)
 }
+
+// 알림톡 종류별 끄기 (0036). 칸이 아직 없거나 못 읽으면 아무것도 끄지 않은 것으로 봅니다.
+export async function readAlimtalkOff() {
+  const { data, error } = await db().from('site_settings').select('alimtalk_off').eq('id', 1).maybeSingle()
+  if (error) throw new Error(`Supabase: ${error.message}`)
+  return data?.alimtalk_off ?? []
+}
+
+const cachedAlimtalkOff = unstable_cache(
+  async () => {
+    try {
+      return await readAlimtalkOff()
+    } catch {
+      return []
+    }
+  },
+  ['site-settings-alimtalk-off'],
+  { tags: [SITE_SETTINGS_TAG], revalidate: 3600 },
+)
+
+/** 관리자가 끈 알림톡 종류 key 목록 */
+export const getAlimtalkOff = () => cachedAlimtalkOff()

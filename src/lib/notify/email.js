@@ -3,7 +3,7 @@ import 'server-only'
 // 메일 보내기 (Resend HTTP API). RESEND_API_KEY·MAIL_FROM이 없으면 보내지 않고 { skipped: true }를 돌려줍니다.
 // 그래서 키가 없는 개발 환경에서도 예약 작업이 멈추지 않습니다. 설명: docs/notifications.md
 //
-// 알림톡(카카오)은 비즈니스 채널·발송 대행사 계약이 있어야 해서 아직 붙이지 않았습니다.
+// 카카오 알림톡은 src/lib/notify/alimtalk.js (솔라피 키·템플릿을 넣으면 켜집니다. docs/alimtalk.md)
 
 const API = 'https://api.resend.com/emails'
 

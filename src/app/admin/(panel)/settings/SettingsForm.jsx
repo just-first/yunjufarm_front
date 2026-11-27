@@ -128,7 +128,7 @@ function NumberField({ label, unit, value, onChange, error, hint, step }) {
 const errorsOf = (draft, rules) => Object.fromEntries(Object.entries(rules).map(([k, r]) => [k, numberError(draft[k], r)]))
 const firstError = (errors) => Object.values(errors).find(Boolean) ?? ''
 
-export default function SettingsForm({ initial, topics }) {
+export default function SettingsForm({ initial, topics, alimtalk }) {
   const shipping = useSection(toStrings(initial.shipping), { name: 'shipping', fromSettings: (s) => toStrings(s.shipping) })
   const schedule = useSection(toStrings(initial.schedule), { name: 'schedule', fromSettings: (s) => toStrings(s.schedule) })
   const commission = useSection(
@@ -137,6 +137,7 @@ export default function SettingsForm({ initial, topics }) {
   )
   const business = useSection(initial.business, { name: 'business', fromSettings: (s) => s.business })
   const recipients = useSection(initial.recipients, { name: 'recipients', fromSettings: (s) => s.recipients })
+  const alimtalkOff = useSection(initial.alimtalk?.off ?? [], { name: 'alimtalk', toValues: (off) => ({ off }), fromSettings: (s) => s.alimtalk?.off ?? [] })
 
   const shippingErrors = errorsOf(shipping.draft, { baseFee: {}, freeOver: {}, cutoffHour: { max: 23 } })
   const scheduleErrors = errorsOf(schedule.draft, {
@@ -152,7 +153,7 @@ export default function SettingsForm({ initial, topics }) {
 
   return (
     <>
-      <PageHead title="설정" desc="배송비·기준일·수수료율·사업자 정보·알림 수신자를 관리합니다." />
+      <PageHead title="설정" desc="배송비·기준일·수수료율·사업자 정보·알림 수신자·알림톡을 관리합니다." />
 
       <Section
         title="배송비"
@@ -259,6 +260,8 @@ export default function SettingsForm({ initial, topics }) {
       <BusinessSection section={business} />
 
       <RecipientsSection section={recipients} topics={topics} />
+
+      {alimtalk && <AlimtalkSection section={alimtalkOff} status={alimtalk} />}
     </>
   )
 }
@@ -447,6 +450,55 @@ function RecipientsSection({ section, topics }) {
         >
           + 수신자 추가
         </button>
+      </div>
+    </Section>
+  )
+}
+
+// 알림톡: 종류별 켜기·끄기 + 보낼 문구 미리보기. 실제 발송은 키·채널·템플릿 ID가 있어야 합니다. (docs/alimtalk.md)
+function AlimtalkSection({ section, status }) {
+  const off = section.draft
+  const [open, setOpen] = useState(status.templates[0]?.key)
+  const toggle = (key, on) => section.setDraft(on ? off.filter((k) => k !== key) : [...off, key])
+  const shown = status.templates.find((t) => t.key === open)
+  return (
+    <Section
+      title="알림톡"
+      desc={
+        status.connected
+          ? '카카오 알림톡이 연결되어 있습니다. 켠 알림 중 템플릿 ID가 있는 것만 나갑니다.'
+          : '아직 연결 전입니다. 솔라피 키·발신번호·카카오 채널 ID를 넣으면 켠 알림이 바로 나갑니다. (docs/alimtalk.md)'
+      }
+      section={section}
+    >
+      <div className="settings-alimtalk">
+        <ul className="settings-alimtalk__list">
+          {status.templates.map((t) => {
+            const on = !off.includes(t.key)
+            return (
+              <li key={t.key} className={open === t.key ? 'is-open' : undefined}>
+                <label className="settings-check">
+                  <input type="checkbox" checked={on} onChange={(e) => toggle(t.key, e.target.checked)} />
+                  <span>
+                    <small>{t.audience}</small> {t.label}
+                  </span>
+                </label>
+                <span className={`settings-alimtalk__state${status.connected && t.ready ? ' is-ready' : ''}`}>
+                  {!status.connected ? '연결 전' : t.ready ? (on ? '발송 중' : '꺼짐') : `템플릿 ID 필요 (${t.env})`}
+                </span>
+                <button type="button" className="admin-btn" onClick={() => setOpen(t.key)} aria-pressed={open === t.key}>
+                  미리보기
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {shown && (
+          <figure className="settings-alimtalk__preview" aria-label={`${shown.label} 미리보기`}>
+            <figcaption>{shown.label} · 예시</figcaption>
+            <p>{shown.preview}</p>
+          </figure>
+        )}
       </div>
     </Section>
   )
