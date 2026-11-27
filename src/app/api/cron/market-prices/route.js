@@ -2,7 +2,7 @@ import { handle } from '@/lib/api/handle.js'
 import { ExternalApiError } from '@/lib/external/http.js'
 import { collectMarketPrices } from '@/lib/prices/market.js'
 
-// KAMIS 소매 시세를 하루 한 번 모읍니다. vercel.json의 crons가 매일 부릅니다.
+// KAMIS 소매 시세를 하루 한 번 모읍니다. Supabase pg_cron이 매일 부릅니다. (0035_cron_schedule.sql)
 //
 // GET /api/cron/market-prices[?date=2026-11-02]
 //   둘 다 Authorization: Bearer <CRON_SECRET> 헤더를 붙여 부릅니다. 같은 값이어야 통과합니다.
