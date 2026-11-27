@@ -25,8 +25,18 @@ const CARRIER_IDS = {
 
 export const trackingEnabled = () => Boolean(process.env.TRACKER_DELIVERY_CLIENT_ID && process.env.TRACKER_DELIVERY_CLIENT_SECRET)
 
+// 시연·시험용 가짜 택배사 (tracker.delivery 'dev.track.dummy'). TRACKER_TEST_CARRIER=true 일 때만 켜집니다.
+// 송장번호에 배달 완료 시각을 넣습니다. 예) 2026-11-27T09:00:00Z → 그 전 하루 동안 3시간마다 '배송 중', 그 시각에 '배달 완료'.
+export const TEST_CARRIER = '테스트택배'
+const DUMMY_ID = 'dev.track.dummy'
+const testCarrierOn = () => process.env.TRACKER_TEST_CARRIER === 'true'
+
 /** 조회할 수 있는 택배사인지 (이름 → ID, 없으면 null) */
-export const carrierId = (carrier) => CARRIER_IDS[String(carrier ?? '').replace(/\s+/g, '')] ?? null
+export const carrierId = (carrier) => {
+  const name = String(carrier ?? '').replace(/\s+/g, '')
+  if (name === TEST_CARRIER) return testCarrierOn() ? DUMMY_ID : null
+  return CARRIER_IDS[name] ?? null
+}
 
 /** 발송 처리 때 '배송 중'으로 둘지 (키가 있고 조회 가능한 택배사) */
 export const canTrack = (carrier) => trackingEnabled() && Boolean(carrierId(carrier))
@@ -44,6 +54,19 @@ const QUERY = `query Track($carrierId: ID!, $trackingNumber: String!) {
   }
 }`
 
+// 택배사 상태 코드 → 손님 화면에 보일 말 (API의 status.name은 영어라 코드로 바꿉니다)
+const STATUS_KO = {
+  INFORMATION_RECEIVED: '접수',
+  AT_PICKUP: '집화',
+  IN_TRANSIT: '이동 중',
+  OUT_FOR_DELIVERY: '배달 출발',
+  ATTEMPT_FAIL: '배달 못 함',
+  DELIVERED: '배달 완료',
+  AVAILABLE_FOR_PICKUP: '찾아가실 곳 도착',
+  EXCEPTION: '확인 필요',
+}
+const statusKo = (status) => STATUS_KO[status?.code] ?? status?.name ?? ''
+
 // 같은 송장을 짧은 시간에 여러 번 부르지 않게 (서버 한 대 기준, 5분)
 const cache = new Map()
 const TTL = 5 * 60_000
@@ -58,7 +81,8 @@ const TTL = 5 * 60_000
  */
 export async function fetchTracking(carrier, trackingNo) {
   const id = carrierId(carrier)
-  const no = String(trackingNo ?? '').replace(/[^0-9A-Za-z]/g, '')
+  // 시험용 택배사는 송장번호가 시각(2026-11-27T09:00:00Z)이라 기호를 지우지 않습니다.
+  const no = id === DUMMY_ID ? String(trackingNo ?? '').trim() : String(trackingNo ?? '').replace(/[^0-9A-Za-z]/g, '')
   if (!trackingEnabled() || !id || !no) return { skipped: true }
 
   const key = `${id}:${no}`
@@ -89,7 +113,7 @@ export async function fetchTracking(carrier, trackingNo) {
         .map(({ node }) => ({
           time: node.time,
           code: node.status?.code ?? 'UNKNOWN',
-          status: node.status?.name ?? '',
+          status: statusKo(node.status),
           description: node.description ?? '',
           location: node.location?.name ?? '',
         }))
@@ -99,7 +123,7 @@ export async function fetchTracking(carrier, trackingNo) {
       value = {
         delivered,
         deliveredAt: delivered ? last.time : null,
-        status: last?.status?.name || (events.length ? events[0].status : '택배사 접수 전'),
+        status: statusKo(last?.status) || (events.length ? events[0].status : '택배사 접수 전'),
         events,
       }
     }

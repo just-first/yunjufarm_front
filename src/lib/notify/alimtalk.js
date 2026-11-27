@@ -90,6 +90,7 @@ const templateId = (key) => process.env[BY_KEY.get(key)?.env ?? ''] || null
 export function alimtalkStatus() {
   return {
     connected: alimtalkEnabled(),
+    dryRun: dryRun(),
     // 비어 있는 값의 이름만 (값은 내보내지 않음)
     missing: BASE_KEYS.filter((k) => !process.env[k.env]),
     templates: TEMPLATES.map(({ key, env, audience, label, text, sample }) => ({
@@ -132,6 +133,14 @@ const isOff = async (key) => (await getAlimtalkOff().catch(() => [])).includes(k
 export async function sendAlimtalk(key, to, vars) {
   const tpl = BY_KEY.get(key)
   if (!tpl) return { skipped: 'unknown' }
+  if (dryRun()) {
+    const phone = mobileNumber(to)
+    if (!phone) return { skipped: 'no-phone' }
+    if (await isOff(key)) return { skipped: 'off' }
+    console.log(`[alimtalk:시험] ${tpl.label} → ${maskPhone(phone)}
+${fill(tpl.text, vars)}`)
+    return { dryRun: true }
+  }
   if (!alimtalkEnabled()) return { skipped: 'not-configured' }
   const id = templateId(key)
   if (!id) return { skipped: 'no-template' }
@@ -174,8 +183,13 @@ export async function sendAlimtalk(key, to, vars) {
   }
 }
 
-/** 이 종류를 보낼 준비가 됐는지 (키·템플릿 ID). 준비 전이면 DB 조회도 하지 않게 먼저 봅니다. */
-export const alimtalkReady = (key) => alimtalkEnabled() && Boolean(templateId(key))
+// 시험 모드: ALIMTALK_DRY_RUN=true 면 키 없이도 '보냈다면 나갔을 문구'를 서버 로그에 찍고 실제로는 보내지 않습니다.
+const dryRun = () => process.env.ALIMTALK_DRY_RUN === 'true'
+
+/** 이 종류를 보낼 준비가 됐는지 (키·템플릿 ID, 또는 시험 모드). 준비 전이면 DB 조회도 하지 않게 먼저 봅니다. */
+export const alimtalkReady = (key) => (dryRun() && BY_KEY.has(key)) || (alimtalkEnabled() && Boolean(templateId(key)))
+
+const maskPhone = (p) => p.replace(/^(\d{3})\d+(\d{4})$/, '$1-****-$2')
 
 /**
  * 응답을 늦추지 않게 응답 뒤에 보냅니다. 실패해도 로그만 남깁니다.
