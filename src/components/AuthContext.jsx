@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { AuthContext } from './auth.js'
 import { setKeepLogin, supabase } from '@/lib/db/supabaseClient.js'
 import { isSafeNext } from '@/lib/auth/safeNext.js'
+import { needsMfa, verifiedTotp } from '@/lib/auth/mfa.js'
 
 // 회원은 이메일 + 비밀번호(또는 Google·네이버)로만 로그인합니다. 아이디 로그인은 관리자만 씁니다
 // (홈페이지 로그인 창에 아이디를 넣거나 /admin/login).
@@ -93,6 +94,23 @@ export function AuthProvider({ children }) {
   const [oauthError, setOauthError] = useState(null)
   // 로그인한 뒤 돌아갈 경로(로그인이 필요한 화면에서 넘어온 경우)
   const [nextPath, setNextPath] = useState(null)
+  // 2단계 인증을 켠 계정이 비밀번호(또는 구글·네이버)까지만 확인한 상태 { factorId, email }.
+  // 이때는 로그인하지 않은 것으로 보고(user = null), 로그인 창의 'mfa' 화면에서 6자리 코드를 받습니다. (src/lib/auth/mfa.js)
+  const [mfaPending, setMfaPending] = useState(null)
+
+  // 세션 하나를 화면 상태로 옮깁니다. 코드 확인 전(aal1) 세션이면 로그인으로 치지 않고 코드 입력 창을 띄웁니다.
+  // onAuthStateChange 안에서도 부르므로 Supabase를 다시 부르지 않고 토큰만 읽습니다(supabase-js 잠금 교착 방지).
+  const applySession = (session) => {
+    if (needsMfa(session)) {
+      setUser(null)
+      setMfaPending({ factorId: verifiedTotp(session.user).id, email: session.user.email ?? '' })
+      setModalView('mfa')
+      setModalOpen(true)
+      return
+    }
+    setMfaPending(null)
+    setUser(toProfile(session?.user))
+  }
 
   // 새로고침 후에도 로그인 상태가 유지되도록 현재 세션을 복원하고,
   // 이후 로그인/로그아웃/토큰 갱신 이벤트를 구독해 user 상태를 Supabase와 동기화합니다.
@@ -123,15 +141,14 @@ export function AuthProvider({ children }) {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return
-      // oxlint-disable-next-line react/set-state-in-effect
-      setUser(toProfile(session?.user))
+      applySession(session)
       setAuthReady(true)
     })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(toProfile(session?.user))
+      applySession(session)
     })
 
     return () => {
@@ -203,6 +220,8 @@ export function AuthProvider({ children }) {
     const data = await res?.json().catch(() => ({}))
     if (!res || res.status >= 500) return { ok: false, message: '로그인 처리 중 문제가 발생했어요. 잠시 후 다시 시도해주세요.' }
     if (res.status === 429) return { ok: false, message: data.error }
+    // 2단계 인증을 켠 관리자 계정은 관리자 로그인 화면에서 코드까지 넣어야 합니다(서버가 안내 문구를 줌).
+    if (data.mfaRequired) return { ok: false, message: data.error }
     if (!res.ok || !data.session) return { ok: false, notEmail: true }
     const { error } = await supabase.auth.setSession(data.session)
     return error ? { ok: false, message: '로그인 처리 중 문제가 발생했어요. 잠시 후 다시 시도해주세요.' } : { ok: true }
@@ -212,8 +231,9 @@ export function AuthProvider({ children }) {
   const login = async ({ email, password, keep }) => {
     setKeepLogin(keep)
     if (!email.includes('@')) return loginAsAdmin(email.trim(), password)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (!error) return { ok: true }
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    // 2단계 인증을 켠 계정: 비밀번호는 맞았고, 이어서 로그인 창이 'mfa' 화면으로 바뀝니다(applySession).
+    if (!error) return needsMfa(data.session) ? { ok: false, mfa: true } : { ok: true }
     return { ok: false, notConfirmed: error.message === 'Email not confirmed', message: translateError(error.message) }
   }
 
@@ -263,6 +283,26 @@ export function AuthProvider({ children }) {
     return { ok: true }
   }
 
+  // 로그인 창 'mfa' 화면: 인증 앱의 6자리 코드를 확인하면 같은 세션이 aal2로 올라갑니다.
+  // 성공하면 onAuthStateChange(MFA_CHALLENGE_VERIFIED)도 오지만, 화면이 바로 바뀌도록 여기서도 반영합니다.
+  const verifyMfa = async (code) => {
+    if (!mfaPending) return { ok: false, message: '로그인을 처음부터 다시 해주세요.' }
+    const { data, error } = await supabase.auth.mfa.challengeAndVerify({ factorId: mfaPending.factorId, code: code.trim() })
+    if (error) {
+      if (/rate limit|too many/i.test(error.message)) return { ok: false, message: '요청이 너무 잦아요. 잠시 후 다시 시도해주세요.' }
+      return { ok: false, message: '인증 코드가 맞지 않아요. 앱에 표시된 새 코드로 다시 시도해주세요.' }
+    }
+    const { data: current } = await supabase.auth.getSession()
+    applySession(current.session ?? data)
+    return { ok: true }
+  }
+
+  // 코드 입력을 그만두면 비밀번호까지만 확인한 세션을 이 브라우저에서 지웁니다.
+  const cancelMfa = async () => {
+    setMfaPending(null)
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  }
+
   // 관리자는 관리자 세션(HttpOnly 쿠키)도 함께 끊습니다. 쿠키는 JS가 못 읽으니 서버에 지워 달라고 합니다.
   const logout = async () => {
     if (roles.includes('admin')) await fetch('/api/auth/admin/logout', { method: 'POST' }).catch(() => {})
@@ -303,6 +343,9 @@ export function AuthProvider({ children }) {
         saveConsents,
         changePassword,
         withdraw,
+        mfaPending,
+        verifyMfa,
+        cancelMfa,
         nextPath,
         clearNextPath: () => setNextPath(null),
         logout,

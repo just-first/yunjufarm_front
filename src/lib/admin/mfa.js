@@ -7,23 +7,8 @@
 //
 // 로그인 라우트·session.js·시험(test/)에서 함께 쓰므로 'server-only'를 넣지 않았습니다. 브라우저 코드에서 import하지 마세요.
 
-/** 인증을 마친 TOTP 수단. 없으면 null (Supabase user.factors) */
-export function verifiedTotp(user) {
-  return user?.factors?.find((f) => f.factor_type === 'totp' && f.status === 'verified') ?? null
-}
-
-/** 접근 토큰(JWT)의 aal 값('aal1'|'aal2'). 서명 검증은 하지 않습니다 — Supabase가 확인한 토큰에만 씁니다. */
-export function aalOf(accessToken) {
-  try {
-    const payload = JSON.parse(Buffer.from(String(accessToken).split('.')[1], 'base64url').toString('utf8'))
-    return typeof payload.aal === 'string' ? payload.aal : null
-  } catch {
-    return null
-  }
-}
-
-/** 이 토큰으로 관리자 화면을 열어도 되는지 (2단계 인증을 켠 계정이면 aal2여야 함) */
-export const mfaSatisfied = (user, accessToken) => !verifiedTotp(user) || aalOf(accessToken) === 'aal2'
+// 판단 함수(verifiedTotp·aalOf·mfaSatisfied)는 구매자·판매자와 같이 씁니다 → src/lib/auth/mfa.js
+export { aalOf, mfaSatisfied, verifiedTotp } from '@/lib/auth/mfa.js'
 
 // Supabase Auth REST(/auth/v1/factors)를 관리자 본인 토큰으로 부릅니다. (supabase-js mfa.*는 브라우저 세션 저장소를 전제로 해서)
 async function gotrue(path, accessToken, init = {}) {
