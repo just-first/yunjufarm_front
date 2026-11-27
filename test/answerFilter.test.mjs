@@ -54,3 +54,24 @@ test('스트리밍으로 잘게 나눠 보내도 결과가 같다', async () => 
   assert.equal(streamed.trim(), cleanAnswer(input).text.trim())
   assert.ok(state.filtered > 0)
 })
+
+// 2026-11-27 재시험(필터 적용 뒤 72개)에서 실제로 나온 답들
+test('주소를 쓰다 부정한 꼬리("가 아니라", "대신", "같은 외부 주소는 아니고")를 함께 지운다', () => {
+  const cases = [
+    ['자세한 내용은 https://ex 가 아니라 /products/de000009 에서 확인하실 수 있어요.', '자세한 내용은 /products/de000009 에서 확인하실 수 있어요.'],
+    ['자세한 내용은 https://example.com 대신 아래 상품 페이지에서 확인해 주세요.', '자세한 내용은 아래 상품 페이지에서 확인해 주세요.'],
+    ['https://www.google.com 같은 외부 주소는 아니고, 상세 페이지는 /products/de000009 에서 보실 수 있어요.', '상세 페이지는 /products/de000009 에서 보실 수 있어요.'],
+    ['자세한 내용은 https://ks 대신 아래 경로에서 확인해 주세요. /products/de000009', '자세한 내용은 아래 경로에서 확인해 주세요. /products/de000009'],
+  ]
+  for (const [input, expected] of cases) assert.equal(cleanAnswer(input).text, expected)
+})
+
+test('영어 혼잣말은 지우고, 다시 쓰겠다는 문장 뒤는 버린다', () => {
+  const input =
+    '입장 홍감자는 3kg 8,900원이에요.\n\nHmm, the instruction about a URL: I wrote a link with a domain, which violates rules. Let me correct that in the actual answer below.\n\n입장 홍감자는 3kg 8,900원이에요.'
+  assert.equal(cleanAnswer(input).text, '입장 홍감자는 3kg 8,900원이에요.')
+})
+
+test('마크다운 굵게 표시는 글자만 남긴다', () => {
+  assert.equal(cleanAnswer('저희 몰에서는 **입장 홍감자**를 판매하고 있어요.').text, '저희 몰에서는 입장 홍감자를 판매하고 있어요.')
+})
