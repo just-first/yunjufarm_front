@@ -7,7 +7,7 @@ export const metadata = { title: '정산 관리' }
 
 export default async function AdminSettlementsPage({ searchParams }) {
   await connection()
-  const [{ status }, { settlements, dbError }] = await Promise.all([searchParams, getSettlements()])
+  const [{ status }, { settlements, upcoming, payDay, dbError }] = await Promise.all([searchParams, getSettlements()])
 
   return (
     <SettlementsManager
@@ -15,6 +15,8 @@ export default async function AdminSettlementsPage({ searchParams }) {
       initialStatus={typeof status === 'string' ? status : 'scheduled'}
       dbError={dbError}
       payoutEnabled={payoutEnabled()}
+      upcoming={upcoming}
+      payDay={payDay}
     />
   )
 }
