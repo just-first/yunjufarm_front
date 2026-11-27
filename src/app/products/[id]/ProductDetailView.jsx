@@ -36,7 +36,7 @@ const TALL_RATIO = 2
 // 농가 이야기는 이름·지역 말고 보여 줄 값이 있을 때만 엽니다.
 const hasStory = (farmer) => Boolean(farmer && (farmer.image || farmer.quote || farmer.story?.length || farmer.years))
 
-const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 // 카드 글 → 문단. 판매자가 줄을 바꿨으면 그대로, 아니면 두 문장씩 묶습니다.
 function paragraphs(text) {

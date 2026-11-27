@@ -19,7 +19,8 @@ const MENU = [
 const isCurrent = (path, item) =>
   item.match ? item.match.some((m) => path === m || path.startsWith(`${m}/`)) : path === item.href || (item.href !== '/seller' && path.startsWith(`${item.href}/`))
 
-export default function SellerBar({ farmer = null }) {
+// demo: 로그인 없이 보는 데모(/demo/seller-new)에서는 알림 API를 부르지 않습니다. (부르면 401)
+export default function SellerBar({ farmer = null, demo = false }) {
   const path = usePathname() ?? ''
   return (
     <>
@@ -42,7 +43,7 @@ export default function SellerBar({ farmer = null }) {
           ))}
         </div>
       </nav>
-      <SellerNotices />
+      {!demo && <SellerNotices />}
     </>
   )
 }

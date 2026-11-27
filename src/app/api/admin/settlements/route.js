@@ -4,7 +4,7 @@ import { handle } from '@/lib/api/handle.js'
 
 // 관리자 → 정산 관리
 // POST  /api/admin/settlements  { periodEnd: 'YYYY-MM-DD' }
-//   그날까지 배송 완료·구매 확정된, 아직 정산 안 된 주문으로 판매자별 정산을 만듭니다. 응답: { created, items }
+//   그날까지 구매 확정된, 아직 정산 안 된 주문으로 판매자별 정산을 만듭니다. 응답: { created, items }
 // PATCH /api/admin/settlements  { ids: [...], action: 'hold' | 'release' | 'pay', reason? }
 //   응답: { items } — 바뀐 정산들
 

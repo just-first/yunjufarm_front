@@ -1,6 +1,7 @@
 import 'server-only'
 import { after } from 'next/server'
 import { db, must } from '@/lib/db/supabase.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 import { emailEnabled, sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
 import { alimtalkLater } from '@/lib/notify/alimtalk.js'
 import { getShippingDefaults } from '@/lib/settings/site.js'
@@ -176,13 +177,13 @@ const paidAtOf = (o) =>
  */
 export async function remindShipping(now = new Date()) {
   // 관리자 '미발송' 집계(countUnshipped)와 같은 상태. 너무 오래된 주문까지 매번 보지 않게 30일 안에서만 봅니다.
-  const rows = must(
-    await db()
+  const rows = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, seller_id, created_at, order_items(product_name, qty), order_groups!inner(payments(status, paid_at))')
       .in('status', ['paid', 'preparing'])
       .gt('created_at', new Date(now.getTime() - 30 * DAY).toISOString())
-      .limit(2000),
+      .order('id'),
   )
   if (!rows.length) return { due: 0, late: 0, emailed: 0 }
 

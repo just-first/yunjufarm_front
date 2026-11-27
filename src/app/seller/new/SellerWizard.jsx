@@ -944,7 +944,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
   if (done) {
     return (
       <div className="mk mk-studio sw-page">
-        <SellerBar farmer={farmer} />
+        <SellerBar farmer={farmer} demo={demo} />
         <div className="mk-wrap sw">
           <div className="mk-done" role="status">
             <span className="mk-done__check" aria-hidden="true">
@@ -989,7 +989,7 @@ export default function SellerWizard({ farmer, profile, product = null, demo = f
 
   return (
     <div className="mk mk-studio sw-page">
-      <SellerBar farmer={farmer} />
+      <SellerBar farmer={farmer} demo={demo} />
       {/* 저장하는 동안 화면 전체 로딩 창 (두 번 누르거나 다른 걸 고치지 않게) */}
       <LoadingOverlay open={saving} label={editing ? '고친 내용을 저장하고 있어요' : '상품을 저장하고 있어요'} />
 

@@ -1,5 +1,6 @@
 import 'server-only'
 import { db, must } from '@/lib/db/supabase.js'
+import { fetchAll } from '@/lib/db/fetchAll.js'
 import { TossError } from '@/lib/payments/toss.js'
 import { cancelTossPayment, loadGroup, releaseOrders } from '@/lib/shop/orders.js'
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
@@ -7,6 +8,8 @@ import { isSold } from '@/lib/shop/soldStatus.js'
 import { averageRating } from '@/lib/catalog/rating.js'
 import { canTrack } from '@/lib/shop/tracker.js'
 import { alimtalkDelivered, alimtalkShipped } from '@/lib/notify/orderAlimtalk.js'
+import { holdSettlementsForOrders } from '@/lib/shop/settlementHold.js'
+import { PAYOUT_ACTIVE, PAYOUT_STATUS } from '@/lib/payments/payoutLabels.js'
 
 // 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
 // 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
@@ -129,8 +132,18 @@ async function mapOrders(rows) {
   return rows.map((o) => toAdminOrder(o, { buyers, sellers, now }))
 }
 
+/** 목록에 늘 보이는 최근 주문 수. 이보다 오래된 주문은 처리할 일이 남은 것만 함께 보입니다. */
+export const ADMIN_ORDERS_RECENT = 500
+// 오래됐어도 관리자가 처리해야 하는 상태 (발송 전·배송 중·반품·분쟁)
+const OPEN_STATUSES = ['paid', 'preparing', 'shipping', 'refund_requested', 'disputed']
+
 export async function listAdminOrders() {
-  const rows = must(await db().from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(500))
+  const [recent, open] = await Promise.all([
+    db().from('orders').select(ORDER_SELECT).order('created_at', { ascending: false }).limit(ADMIN_ORDERS_RECENT).then(must),
+    fetchAll(() => db().from('orders').select(ORDER_SELECT).in('status', OPEN_STATUSES).order('created_at', { ascending: false }).order('id')),
+  ])
+  const byId = new Map([...recent, ...open].map((o) => [o.id, o]))
+  const rows = [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   return mapOrders(rows.filter(shown))
 }
 
@@ -284,7 +297,11 @@ export async function adminOrderAction(id, body, adminId) {
       const note = clean(body.note, 500)
       if (!note) return fail('거절 사유를 입력하세요.')
       if (!['refund_requested', 'disputed'].includes(order.status)) return fail('반품·분쟁 중인 주문이 아닙니다.', 409)
-      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id))
+      // 지금도 반품·분쟁 중일 때만 바꿉니다. 그사이 환불·취소된 주문을 '배송 완료'로 되살리지 않게.
+      const changed = must(
+        await db().from('orders').update({ status: 'delivered' }).eq('id', id).in('status', ['refund_requested', 'disputed']).select('id'),
+      )
+      if (!changed.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
       must(
         await db()
           .from('refunds')
@@ -327,8 +344,9 @@ async function cancelBeforeShipping(order, reason, adminId) {
     if (err instanceof TossError) return fail(`토스 취소 실패: ${err.message}`, 400)
     throw err
   }
-  await releaseOrders(group, targets.map((o) => o.id))
-  if (!whole) {
+  // 이번에 실제로 취소된 주문에만 환불 기록을 남깁니다. (두 번 눌렀거나 웹훅이 먼저 반영했으면 건너뜀)
+  const released = await releaseOrders(group, targets.map((o) => o.id))
+  if (!whole && released.includes(order.id)) {
     must(
       await db().from('refunds').insert({
         order_id: order.id,
@@ -420,6 +438,8 @@ async function refundAfterShipping(order, body, adminId) {
       .eq('order_id', order.id)
       .neq('status', 'resolved'),
   )
+  // 이미 정산에 들어간 주문이면 아직 지급 전인 정산을 보류합니다. (환불한 돈까지 판매자에게 나가지 않게)
+  await holdSettlementsForOrders([order.id], `${full ? '전액' : '부분'} 환불 ${amount.toLocaleString('ko-KR')}원`)
   return { message: `${amount.toLocaleString('ko-KR')}원 ${full ? '전액' : '부분'} 환불했습니다.` }
 }
 
@@ -471,13 +491,13 @@ export async function listAdminPayments() {
  * 결제 전 주문, 입금 전에 취소된 가상계좌 주문은 빠집니다.
  */
 async function salesRows(since) {
-  const rows = must(
-    await db()
+  const rows = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, seller_id, amount, shipping_fee, status, created_at, refunds(amount, status), order_items(product_id, product_name, qty)')
       .gte('created_at', since.toISOString())
       .neq('status', 'pending')
-      .limit(10000),
+      .order('id'),
   )
   return rows
     .map((o) => ({ ...o, gross: orderTotal(o), refunded: Math.min(orderTotal(o), doneRefunds(o)) }))
@@ -580,24 +600,20 @@ export async function getSalesAnalytics() {
   const since = new Date(`${first.toISOString().slice(0, 7)}-01T00:00:00+09:00`)
 
   const [rows, shops, reviews] = await Promise.all([
-    db()
-      .from('orders')
-      .select('id, seller_id, amount, shipping_fee, status, created_at, order_groups(buyer_id), refunds(amount, status), order_items(product_id, product_name, unit_price, qty)')
-      .gte('created_at', since.toISOString())
-      .neq('status', 'pending')
-      .limit(10000)
-      .then((r) => must(r)),
+    fetchAll(() =>
+      db()
+        .from('orders')
+        .select('id, seller_id, amount, shipping_fee, status, created_at, order_groups(buyer_id), refunds(amount, status), order_items(product_id, product_name, unit_price, qty)')
+        .gte('created_at', since.toISOString())
+        .neq('status', 'pending')
+        .order('id'),
+    ),
     db()
       .from('seller_profiles')
       .select('user_id, shop_name, created_at')
       .order('created_at')
       .then((r) => must(r)),
-    db()
-      .from('reviews')
-      .select('product_id, rating, products(name, seller_id)')
-      .eq('status', 'visible')
-      .limit(20000)
-      .then((r) => must(r)),
+    fetchAll(() => db().from('reviews').select('product_id, rating, products(name, seller_id)').eq('status', 'visible').order('id')),
   ])
 
   const orders = []
@@ -692,9 +708,15 @@ export async function listSettlements() {
 }
 
 /**
+ * 정산에 넣는 주문 상태. 배송 완료(delivered)는 아직 반품 신청·환불이 될 수 있어서 넣지 않고,
+ * 구매 확정(손님이 누르거나, 배송 완료 뒤 '자동 구매확정' 일수가 지나 예약 작업이 확정)된 주문만 넣습니다.
+ */
+const SETTLE_STATUSES = ['confirmed']
+
+/**
  * 판매자별 정산 예정 금액. 아직 정산에 안 들어간 주문을 판매자별로 모아 미리 계산합니다. (DB에 쓰지 않음)
- *   ready   = 배송 완료·구매 확정 → 다음 정산을 만들면 바로 들어갈 주문
- *   coming  = 결제 완료·준비 중·배송 중 → 배송이 끝나면 정산 대상이 될 주문
+ *   ready   = 구매 확정 → 다음 정산을 만들면 바로 들어갈 주문
+ *   coming  = 결제 완료·준비 중·배송 중·배송 완료 → 구매 확정되면 정산 대상이 될 주문
  * 지급 예정액 = 판매 금액(상품+배송비) − 환불 − 수수료(판매자별 수수료율). 정산 만들기와 같은 계산입니다.
  * @returns {Promise<{ sellerId: string, sellerName: string, commissionRate: number,
  *   ready: { orders: number, sales: number, refunds: number, commission: number, payout: number },
@@ -704,12 +726,12 @@ export async function listSettlements() {
 export const nextPayoutDay = (now = new Date()) => kstDay(new Date(now.getTime() + 6 * DAY))
 
 export async function listUpcomingBySeller() {
-  const orders = must(
-    await db()
+  const orders = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, seller_id, status, amount, shipping_fee, refunds(amount, status), settlement_items(id)')
       .in('status', ['paid', 'preparing', 'shipping', 'delivered', 'confirmed'])
-      .limit(10000),
+      .order('id'),
   )
   const open = orders.filter((o) => !(o.settlement_items ?? []).length)
   if (!open.length) return []
@@ -721,7 +743,7 @@ export async function listUpcomingBySeller() {
     .map((sellerId) => {
       const list = open.filter((o) => o.seller_id === sellerId)
       const rate = Number(byId[sellerId]?.commission_rate ?? 10)
-      const ready = list.filter((o) => o.status === 'delivered' || o.status === 'confirmed')
+      const ready = list.filter((o) => SETTLE_STATUSES.includes(o.status))
       const coming = list.filter((o) => !ready.includes(o))
       const net = (o) => orderTotal(o) - Math.min(orderTotal(o), doneRefunds(o))
       const sales = ready.reduce((sum, o) => sum + orderTotal(o), 0)
@@ -739,7 +761,7 @@ export async function listUpcomingBySeller() {
 }
 
 /**
- * 정산 만들기: periodEnd(KST 날짜)까지 배송 완료·구매 확정된 주문 중 아직 정산에 안 들어간 것을
+ * 정산 만들기: periodEnd(KST 날짜)까지 주문된 것 가운데 구매 확정된 주문(SETTLE_STATUSES) 중 아직 정산에 안 들어간 것을
  * 판매자별로 묶어 '지급 예정' 정산을 만듭니다. 지급 예정일 = 기간 끝 + 7일.
  * @returns {Promise<{ created: number, skipped: number, items: object[] } | { error: string, status: number }>}
  */
@@ -749,13 +771,13 @@ export async function generateSettlements(periodEnd) {
   }
   if (periodEnd >= kstDay(new Date())) return fail('정산 기간은 어제까지만 정할 수 있습니다.')
 
-  const orders = must(
-    await db()
+  const orders = await fetchAll(() =>
+    db()
       .from('orders')
       .select('id, seller_id, amount, shipping_fee, created_at, refunds(amount, status)')
-      .in('status', ['delivered', 'confirmed'])
+      .in('status', SETTLE_STATUSES)
       .lt('created_at', kstDayEnd(periodEnd).toISOString())
-      .limit(10000),
+      .order('id'),
   )
   if (!orders.length) return { created: 0, items: [] }
 
@@ -851,6 +873,17 @@ export async function settlementAction(ids, action, reason) {
   const plan = plans[action]
   if (!plan) return fail('알 수 없는 처리입니다.')
   if (action === 'hold' && !plan.patch.hold_reason) return fail('보류 사유를 입력하세요.')
+
+  // 토스 송금이 진행 중(요청됨·송금 중)인 정산은 직접 지급 완료·보류하지 않습니다. 두 번 지급되거나 상태가 엇갈립니다.
+  // (토스 송금이 끝나면 웹훅이 'pay'를 부르는데, 그때는 COMPLETED라 여기 걸리지 않습니다)
+  if (action !== 'release') {
+    const current = must(await db().from('settlements').select('*, seller_profiles(shop_name)').in('id', list))
+    const busy = current.filter((s) => PAYOUT_ACTIVE.includes(s.payout_status))
+    if (busy.length) {
+      const names = busy.map((s) => `${s.seller_profiles?.shop_name ?? '판매자'}(${PAYOUT_STATUS[s.payout_status][0]})`).join(', ')
+      return fail(`토스 송금이 진행 중인 정산은 직접 처리할 수 없습니다: ${names}. 송금이 끝나거나 취소된 뒤 다시 하세요.`, 409)
+    }
+  }
 
   const changed = must(
     await db().from('settlements').update(plan.patch).in('id', list).eq('status', plan.from).select('id'),

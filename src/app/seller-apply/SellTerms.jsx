@@ -17,7 +17,7 @@ export default function SellTerms({ rate, autoConfirmDays }) {
         </div>
         <div>
           <dt>정산 대상</dt>
-          <dd>배송 완료·구매 확정된 주문 (배송 완료 후 {autoConfirmDays}일이 지나면 자동 구매 확정)</dd>
+          <dd>구매 확정된 주문 (손님이 확정하거나, 배송 완료 후 {autoConfirmDays}일이 지나면 자동 확정. 확정 전에는 환불될 수 있어 정산하지 않아요)</dd>
         </div>
         <div>
           <dt>지급일</dt>

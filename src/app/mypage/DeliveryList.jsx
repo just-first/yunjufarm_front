@@ -34,7 +34,7 @@ export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULE
             const step = STEP_OF[o.status] ?? 0
             // 아직 입금 전이면 '지금 입금이 확인된다면'을 기준으로 예상 날짜를 보여줍니다.
             const schedule = getShippingSchedule(step === 0 ? now : new Date(o.paidAt ?? o.createdAt), rules)
-            const sellers = [...new Set(o.items.map((it) => it.farmer).filter(Boolean))]
+            const sellers = [...new Set((o.items ?? []).map((it) => it.farmer).filter(Boolean))]
             return (
               <li key={o.id} className="mk-panel">
                 <div className="mk-orders__head">
@@ -42,8 +42,8 @@ export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULE
                   <span className="mk-pill mk-pill--tint">{o.status}</span>
                 </div>
                 <strong>
-                  {o.items[0].name}
-                  {o.items.length > 1 && ` 외 ${o.items.length - 1}건`}
+                  {o.items?.[0]?.name ?? '주문 상품'}
+                  {o.items?.length > 1 && ` 외 ${o.items.length - 1}건`}
                 </strong>
 
                 <ol className="mk-track" aria-label="배송 진행 단계">

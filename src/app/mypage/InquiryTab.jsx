@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 // 마이페이지 → 문의. 내가 남긴 상품 문의(판매자 답변)와 1:1 문의(윤주농장 답변)를 함께 봅니다. (/api/inquiries?mine=1)
 
-const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
+const formatDate = (iso) => new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Seoul' })
 
 export default function InquiryTab() {
   const [items, setItems] = useState(null)

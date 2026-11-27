@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { FONT_SIZES, FONT_SIZE_KEY } from './fontSize.js'
+import { FONT_SIZES, FONT_SIZE_EVENT, FONT_SIZE_KEY } from './fontSize.js'
 
 // 글자 크기 고르기. 어르신도 글씨를 키워 볼 수 있게 세 단계로 둡니다.
 // 오른쪽 아래 떠 있는 '가가' 버튼(FontSizeFab)을 누르면 큰 버튼 세 개가 펼쳐집니다. (FloatingButtons.jsx)
@@ -9,7 +9,7 @@ import { FONT_SIZES, FONT_SIZE_KEY } from './fontSize.js'
 // 화면을 그리기 전에 <html data-font-size>를 먼저 붙여 깜빡임 없이 그 크기로 엽니다.
 // 실제 크기는 globals.css의 html[data-font-size] 규칙이 정합니다. (사이트 글씨가 rem이라 함께 커집니다)
 
-const EVENT = 'yunju-font-size'
+const EVENT = FONT_SIZE_EVENT
 
 // 지금 크기는 <html data-font-size>가 기준입니다. 서버에서는 알 수 없으니 '보통'으로 그립니다.
 const read = () => document.documentElement.dataset.fontSize || 'normal'

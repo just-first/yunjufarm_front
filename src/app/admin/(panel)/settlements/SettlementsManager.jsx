@@ -60,7 +60,8 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
   const visible = settlements
     .filter((s) => status === 'all' || s.status === status)
     .filter((s) => matches(s, query, ['sellerName']))
-  const selectable = visible.filter((s) => s.status === 'scheduled')
+  // 토스 송금이 진행 중인 정산은 직접 지급 완료·다시 요청할 수 없어 고르지 못하게 합니다. (서버도 막음)
+  const selectable = visible.filter((s) => s.status === 'scheduled' && !payoutActive(s))
   // 탭·검색으로 안 보이게 된 행은 선택에서 빼고 셉니다.
   const picked = selected.filter((id) => selectable.some((s) => s.id === id))
   const allPicked = selectable.length > 0 && picked.length === selectable.length
@@ -169,7 +170,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
           </button>
         </Toolbar>
         <p className="admin-panel__note">
-          이 날짜까지 배송 완료·구매 확정된 주문 중 아직 정산되지 않은 주문을 판매자별로 묶습니다. 수수료는 판매자별
+          이 날짜까지 구매 확정된 주문(배송 완료 뒤 손님이 확정했거나 자동 확정된 주문) 중 아직 정산되지 않은 주문을 판매자별로 묶습니다. 수수료는 판매자별
           수수료율, 지급 예정일은 기간 끝 + 7일입니다.
         </p>
       </section>
@@ -238,7 +239,7 @@ export default function SettlementsManager({ initialSettlements, initialStatus, 
                   <tr key={s.id} className="is-clickable" onClick={() => setOpenId(s.id)}>
                     {/* 체크박스를 눌러도 상세 패널이 열리지 않도록 클릭을 여기서 멈춥니다. */}
                     <td onClick={(e) => e.stopPropagation()}>
-                      {s.status === 'scheduled' && (
+                      {s.status === 'scheduled' && !payoutActive(s) && (
                         <input
                           type="checkbox"
                           aria-label={`${s.sellerName} 선택`}

@@ -2,6 +2,7 @@ import 'server-only'
 import { db } from '@/lib/db/supabase.js'
 import { isMissingTable, koreaDay } from '@/lib/visits.js'
 import { isMissingColumn } from '@/lib/db/missingColumn.js'
+import { fetchAllResult } from '@/lib/db/fetchAll.js'
 
 // 대시보드 '방문자': 오늘 시간대별(어제 같은 시간 비교) + 최근 7일 추세. (0032_site_visits.sql의 site_visit_stats 집계)
 // 방문자 = 그날 안에서 같은 IP·브라우저를 한 사람으로 센 수, 조회 = 화면을 연 횟수.
@@ -73,7 +74,9 @@ const sourceName = (host) => (host ? (SOURCES.find(([re]) => re.test(host))?.[1]
  */
 export async function getTrafficSources(days = DAYS) {
   const from = addDays(koreaDay(new Date()), -(days - 1))
-  const read = (cols) => db().from('site_visits').select(cols).gte('day', from).order('visited_at', { ascending: true }).limit(50000)
+  // PostgREST는 한 번에 1000줄만 주므로 나눠 끝까지 읽습니다. (최대 5만 줄)
+  const read = (cols) =>
+    fetchAllResult(() => db().from('site_visits').select(cols).gte('day', from).order('visited_at', { ascending: true }).order('id'), { max: 50000 })
   let { data, error } = await read('day, visitor, path, referrer_host, utm_source, visited_at')
   // utm_source 칸(0034)이 아직 없으면 그 칸 없이 읽습니다.
   if (isMissingColumn(error)) ({ data, error } = await read('day, visitor, path, referrer_host, visited_at'))
@@ -101,12 +104,10 @@ export async function getTrafficSources(days = DAYS) {
 
   // 같은 기간 결제된 주문 묶음. visit_key(0034)가 있으면 경로별로도 셉니다.
   const fromIso = new Date(`${from}T00:00:00+09:00`).toISOString()
-  const paid = await db()
-    .from('payments')
-    .select('group_id')
-    .in('status', ['paid', 'partial_cancelled'])
-    .gte('paid_at', fromIso)
-    .limit(5000)
+  const paid = await fetchAllResult(
+    () => db().from('payments').select('group_id').in('status', ['paid', 'partial_cancelled']).gte('paid_at', fromIso).order('id'),
+    { max: 5000 },
+  )
   const groupIds = [...new Set((paid.data ?? []).map((p) => p.group_id))]
   const orders = groupIds.length
 

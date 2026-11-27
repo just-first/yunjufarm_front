@@ -1,5 +1,7 @@
 // 글자 크기 단계. 크기 값(%)은 globals.css의 html[data-font-size] 규칙에 있습니다.
 export const FONT_SIZE_KEY = 'yunju-font-size'
+// 글자 크기가 바뀌었다고 알리는 브라우저 이벤트 이름 (FontSizeFab이 듣습니다)
+export const FONT_SIZE_EVENT = 'yunju-font-size'
 
 export const FONT_SIZES = [
   { value: 'normal', label: '보통' },
