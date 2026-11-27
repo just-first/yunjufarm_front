@@ -6,6 +6,7 @@ import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 import { isSold } from '@/lib/shop/soldStatus.js'
 import { averageRating } from '@/lib/catalog/rating.js'
 import { canTrack } from '@/lib/shop/tracker.js'
+import { alimtalkDelivered, alimtalkShipped } from '@/lib/notify/orderAlimtalk.js'
 
 // 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
 // 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
@@ -227,6 +228,7 @@ export async function adminOrderAction(id, body, adminId) {
           .from('shipments')
           .insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: tracked ? null : now }),
       )
+      alimtalkShipped(id)
       message = tracked
         ? `발송 처리했습니다. 배송 중이며, 택배사에서 배달 완료되면 자동으로 배송 완료로 바뀝니다. (송장 ${trackingNo})`
         : `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
@@ -234,8 +236,10 @@ export async function adminOrderAction(id, body, adminId) {
     }
     case 'deliver': {
       if (order.status !== 'shipping') return fail('배송 중인 주문만 배송 완료 처리할 수 있습니다.', 409)
-      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id).eq('status', 'shipping'))
+      const done = must(await db().from('orders').update({ status: 'delivered' }).eq('id', id).eq('status', 'shipping').select('id'))
+      if (!done.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
       must(await db().from('shipments').update({ delivered_at: now }).eq('order_id', id).is('delivered_at', null))
+      alimtalkDelivered(id)
       message = '배송 완료 처리했습니다.'
       break
     }

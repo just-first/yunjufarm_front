@@ -5,6 +5,7 @@ import { describeCartProducts } from './cartProducts.js'
 import { summarize } from './cartSummary.js'
 import { currentPayment, toBuyerOrder } from './orderView.js'
 import { notifyPaidOrdersLater } from '@/lib/seller/alerts.js'
+import { alimtalkOrderPaid } from '@/lib/notify/orderAlimtalk.js'
 import { cleanReviewImages } from '@/lib/storage/userImages.js'
 
 // 주문·결제 (토스페이먼츠). 흐름과 테스트 방법: docs/toss-payment.md
@@ -246,6 +247,7 @@ export async function applyTossPayment(group, payment, toss) {
   if (toss.status === 'DONE' || toss.status === 'PARTIAL_CANCELED') {
     const paid = must(await db().from('orders').update({ status: 'paid' }).eq('group_id', group.id).eq('status', 'pending').select('id'))
     notifyPaidOrdersLater(paid.map((o) => o.id)) // 판매자 새 주문 알림 (응답 뒤에 보내고, 실패해도 결제에는 영향 없음)
+    alimtalkOrderPaid(group, paid.map((o) => o.id)) // 구매자 '주문 접수' 알림톡 (키·템플릿이 있을 때만)
   } else if (toss.status === 'CANCELED' && payment.status !== 'failed') {
     // 전액 취소: 상점관리자에서 직접 환불했거나 입금 전 가상계좌를 취소한 경우.
     // 앱에서 취소한 주문은 이미 cancelled라 건너뜁니다.

@@ -2,7 +2,8 @@ import 'server-only'
 import { revalidateTag } from 'next/cache'
 import { company } from '@/data/company.js'
 import { db, must } from '@/lib/db/supabase.js'
-import { SITE_SETTINGS_TAG, readSiteSettingsRow } from '@/lib/settings/site.js'
+import { SITE_SETTINGS_TAG, readAlimtalkOff, readSiteSettingsRow } from '@/lib/settings/site.js'
+import { TEMPLATES } from '@/lib/notify/alimtalk.js'
 
 // 관리자 → 설정. site_settings(id = 1 한 줄)를 화면 모양으로 바꿔 읽고, 섹션별로 저장합니다.
 // 알림 수신자는 alert_recipients(text[])에 한 명씩 JSON 문자열로 넣습니다.
@@ -56,7 +57,16 @@ const toView = (s) => ({
 })
 
 export async function getAdminSettings() {
-  return toView(await readSiteSettingsRow())
+  const [row, alimtalkOff] = await Promise.all([readSiteSettingsRow(), readAlimtalkOff().catch(() => [])])
+  return { ...toView(row), alimtalk: { off: alimtalkOff } }
+}
+
+// 알림톡 종류별 끄기: { off: ['shipped', ...] }
+function alimtalk(values) {
+  const keys = new Set(TEMPLATES.map((t) => t.key))
+  const off = Array.isArray(values?.off) ? [...new Set(values.off.filter((k) => keys.has(k)))] : null
+  if (!off) return { error: '알림톡 설정 값이 올바르지 않습니다.' }
+  return { row: { alimtalk_off: off } }
 }
 
 // 숫자 칸 확인: [화면 이름, DB 칸, 이름, 최대, 정수 여부]
@@ -146,6 +156,7 @@ const SECTIONS = {
   commission,
   business,
   recipients,
+  alimtalk,
 }
 
 /** 섹션 하나 저장 → { settings } 또는 { error, status } */

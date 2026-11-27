@@ -2,10 +2,13 @@ import 'server-only'
 import { after } from 'next/server'
 import { db, must } from '@/lib/db/supabase.js'
 import { emailEnabled, sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
+import { alimtalkLater } from '@/lib/notify/alimtalk.js'
 import { getShippingDefaults } from '@/lib/settings/site.js'
 import {
   classifyShipping,
+  dayLabel,
   inquiryLink,
+  itemsLabel,
   newInquiryText,
   newOrderText,
   orderLink,
@@ -17,6 +20,7 @@ import {
 // 판매자 알림: 새 주문 · 발송 기한(오늘 마감 / 지남) · 새 문의.
 // 사이트 알림(notifications 표, 판매자 센터 위쪽)은 항상 남기고, 메일은 판매자가 '알림 메일 받기'를 켜 두었고
 // 메일 설정(RESEND_API_KEY·MAIL_FROM)이 있을 때만 보냅니다. 받는 주소는 판매자 정보의 이메일(없으면 계정 이메일).
+// 카카오 알림톡은 솔라피 키·템플릿이 있을 때만 판매자 정보의 연락처로 보냅니다. (src/lib/notify/alimtalk.js)
 //
 // - 새 주문: 결제 완료로 바뀐 주문마다 (src/lib/shop/orders.js applyTossPayment → notifyPaidOrdersLater)
 // - 새 문의: 손님이 상품 문의를 남기면 (src/lib/shop/inquiries.js createProductInquiry → notifyNewInquiryLater)
@@ -43,7 +47,7 @@ function runLater(label, task) {
 // 판매자 정보 · 보내기
 // ---------------------------------------------------------------------------
 
-const CONTACT_COLUMNS = 'user_id, shop_name, contact_email, ship_weekdays, ship_cutoff_hour'
+const CONTACT_COLUMNS = 'user_id, shop_name, contact_email, contact_phone, ship_weekdays, ship_cutoff_hour'
 
 /** 판매자 id → 연락처·발송 규칙. notify_orders 칸(0033 마이그레이션)이 아직 없으면 메일은 켜진 것으로 봅니다. */
 async function sellerContacts(ids) {
@@ -134,6 +138,16 @@ export async function notifyPaidOrders(orderIds) {
     )
     notified++
     if (await tryMail(contact, [row.id], { ...text, link: '/seller/orders' })) emailed++
+    // 알림톡 (키·템플릿이 있을 때만, 판매자 정보의 연락처로). 메일 설정과는 따로 관리자 → 설정 → 알림톡에서 끕니다.
+    alimtalkLater('sellerNewOrder', async () => ({
+      to: contact?.contact_phone,
+      vars: {
+        상품: itemsLabel(o.order_items),
+        금액: (o.amount + o.shipping_fee).toLocaleString('ko-KR'),
+        발송기한: dayLabel(shipByDay(now, rules)),
+        링크: `${siteUrl()}${link}`,
+      },
+    }))
   }
   return { notified, emailed }
 }
@@ -194,7 +208,9 @@ export async function remindShipping(now = new Date()) {
         .insert(list.map((a) => ({ user_id: sellerId, kind: a.kind, link: orderLink(a.id), ...shipAlertText({ ...a, cutoffHour }) })))
         .select('id'),
     )
-    if (await tryMail(contact, inserted.map((r) => r.id), { ...shipDigestText(list, cutoffHour), link: '/seller/orders' })) emailed++
+    const digest = shipDigestText(list, cutoffHour)
+    if (await tryMail(contact, inserted.map((r) => r.id), { ...digest, link: '/seller/orders' })) emailed++
+    alimtalkLater('sellerShipLate', async () => ({ to: contact?.contact_phone, vars: { 제목: digest.title, 링크: `${siteUrl()}/seller/orders` } }))
   }
   return {
     due: fresh.filter((a) => a.kind === 'ship_due').length,

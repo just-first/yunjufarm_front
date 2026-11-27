@@ -52,4 +52,4 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<도메인>/api/cron/orders
 
 ## 알림톡
 
-카카오 비즈니스 채널과 발송 대행사 계약이 필요해 붙이지 않았습니다. 설정 화면에서 '알림톡'을 골라도 저장만 됩니다.
+솔라피 키·카카오 채널·템플릿 ID를 넣으면 바로 나갑니다. 넣기 전에는 아무것도 보내지 않습니다. 켜는 법·템플릿 문구: [alimtalk.md](alimtalk.md)
