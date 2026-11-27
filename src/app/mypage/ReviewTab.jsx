@@ -17,7 +17,7 @@ const send = async (url, method, payload) => {
   return data
 }
 
-export default function ReviewTab() {
+export default function ReviewTab({ rates }) {
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   // 지금 쓰거나 고치는 것: { kind: 'new', id: orderItemId } | { kind: 'edit', id: reviewId }
@@ -67,6 +67,7 @@ export default function ReviewTab() {
                 </div>
                 {editing?.kind === 'new' && editing.id === it.orderItemId && (
                   <ReviewForm
+                    rates={rates}
                     onCancel={() => setEditing(null)}
                     onSubmit={(v) => send('/api/reviews', 'POST', { orderItemId: it.orderItemId, ...v }).then(saved)}
                   />
@@ -102,6 +103,7 @@ export default function ReviewTab() {
                 {editing?.kind === 'edit' && editing.id === r.id ? (
                   <ReviewForm
                     initial={r}
+                    rates={rates}
                     onCancel={() => setEditing(null)}
                     onSubmit={(v) => send(`/api/reviews/${r.id}`, 'PATCH', v).then(saved)}
                   />
@@ -138,7 +140,16 @@ export default function ReviewTab() {
   )
 }
 
-function ReviewForm({ initial, onSubmit, onCancel }) {
+// 적립 안내 (관리자 → 설정 → 구매 후기 적립금). 꺼져 있거나 아직 못 불러왔으면 숨깁니다.
+const won = (n) => `${n.toLocaleString('ko-KR')}원`
+function pointsHint(rates) {
+  if (!rates || rates.on === false || (!rates.photo && !rates.text)) return ''
+  if (!rates.text) return `사진을 붙이면 적립금 ${won(rates.photo)}을 드려요`
+  if (rates.photo > rates.text) return `사진을 붙이면 적립금을 더 드려요 (글 ${won(rates.text)} · 사진 ${won(rates.photo)})`
+  return `구매 후기를 쓰면 적립금 최대 ${won(Math.max(rates.photo, rates.text))}을 드려요`
+}
+
+function ReviewForm({ initial, rates, onSubmit, onCancel }) {
   const [rating, setRating] = useState(initial?.rating ?? 5)
   const [body, setBody] = useState(initial?.body ?? '')
   const [photos, setPhotos] = useState((initial?.images ?? []).map((url) => ({ url })))
@@ -183,7 +194,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
         onChange={(e) => setBody(e.target.value)}
       />
       <PhotoPicker kind="review" value={photos} onChange={setPhotos} onBusy={setUploading} />
-      <p className="mk-field__hint">사진을 붙이면 적립금을 더 드려요</p>
+      {pointsHint(rates) && <p className="mk-field__hint">{pointsHint(rates)}</p>}
       {error && (
         <p className="mk-field__error" role="alert">
           {error}

@@ -56,7 +56,7 @@ SITE_URL=https://yunjufarmfront-production.up.railway.app
 | 선택 · 판매자 정산 송금 | `TOSS_PAYOUT_ENABLED`, `TOSS_PAYOUT_SECURITY_KEY` (+ `TOSS_PAYOUT_SECRET_KEY`) | 토스 지급대행 버튼 숨김 (계약 후에만) |
 | 선택 · 검색 등록 | `GOOGLE_SITE_VERIFICATION`, `NAVER_SITE_VERIFICATION` | 소유 확인 태그 없음 |
 | 선택 · 고객센터 | `NEXT_PUBLIC_KAKAO_CHANNEL_URL` | 카카오 채널 버튼 숨김 |
-| 선택 · 운영 기준 | `AUTO_CANCEL_LATE_DAYS`, `REVIEW_POINTS_PHOTO`, `REVIEW_POINTS_TEXT` | 자동 취소 꺼짐, 후기 적립 500·100원 |
+| 선택 · 운영 기준 | `AUTO_CANCEL_LATE_DAYS`, `REVIEW_POINTS_PHOTO`, `REVIEW_POINTS_TEXT` | 자동 취소 꺼짐, 후기 적립 500·100원 (관리자 → 설정에서 바꾸면 그 값이 먼저) |
 | 선택 · 직접 만드는 값 | `GUEST_ORDER_SECRET`, `VISIT_SALT` | `SUPABASE_SECRET_KEY`로 대신 (아래 주의) |
 
 **로컬 시연용 — Railway에 넣지 마세요:** `TRACKER_TEST_CARRIER=true`(테스트택배), `ALIMTALK_DRY_RUN=true`(알림톡을 로그로만). 관리자 계정 발급 스크립트의 `ADMIN_PROVISION_ALLOW_PROD`도 쓸 때만 잠깐 넣습니다.

@@ -4,7 +4,7 @@ import { handle } from '@/lib/api/handle.js'
 
 // 관리자 → 설정 저장
 // PATCH /api/admin/settings  { section, values }  → { settings }
-//   section: shipping | schedule | commission | business | recipients
+//   section: shipping | schedule | commission | business | recipients | alimtalk | reviewPoints
 export const PATCH = handle(async (request) => {
   const denied = await requireAdmin(request)
   if (denied) return denied

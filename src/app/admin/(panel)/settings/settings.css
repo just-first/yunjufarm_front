@@ -201,3 +201,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 구매 후기 적립금: 켜기 줄 */
+.settings-switch {
+  display: flex;
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.settings-note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}

@@ -108,7 +108,10 @@ export default function MyPageView({ shipping, initialTab }) {
           </div>
           <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {points && (
-              <span className="mk-my__points" title={`사진 후기 ${points.rates.photo}원 · 글 후기 ${points.rates.text}원 적립`}>
+              <span
+                className="mk-my__points"
+                title={points.rates?.on === false ? undefined : `사진 후기 ${points.rates.photo}원 · 글 후기 ${points.rates.text}원 적립`}
+              >
                 적립금 <strong>{points.balance.toLocaleString('ko-KR')}원</strong>
               </span>
             )}
@@ -146,7 +149,7 @@ export default function MyPageView({ shipping, initialTab }) {
           {tab === 'wish' ? (
             <WishTab />
           ) : tab === 'reviews' ? (
-            <ReviewTab />
+            <ReviewTab rates={points?.rates} />
           ) : tab === 'inquiries' ? (
             <InquiryTab />
           ) : orders === null || !now ? (
