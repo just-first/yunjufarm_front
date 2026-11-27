@@ -49,6 +49,7 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
   const [openId, setOpenId] = useState(null)
   const [memo, setMemo] = useState('')
   const [refund, setRefund] = useState('')
+  const [points, setPoints] = useState('')
   const [tracking, setTracking] = useState('')
   const [carrier, setCarrier] = useState('CJ대한통운')
   const [flash, setFlash] = useState('')
@@ -65,6 +66,7 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
     setTracking('')
     setError('')
     setRefund(o.dispute ? String(o.dispute.requestedAmount) : '')
+    setPoints('')
   }
 
   // 토스 취소 API까지 부르므로 끝날 때까지 버튼을 막습니다.
@@ -182,6 +184,7 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
               order={open}
               memo={memo}
               refund={refund}
+              points={points}
               tracking={tracking}
               carrier={carrier}
               saving={saving}
@@ -231,7 +234,9 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
                 <h3>{isDispute(open) ? '환불·분쟁 내용' : '분쟁 기록'}</h3>
                 <DetailList
                   rows={[
+                    ['구분', open.dispute.kind ?? '반품'],
                     ['사유', open.dispute.reason],
+                    ...(open.dispute.returnTracking ? [['회수 송장', open.dispute.returnTracking]] : []),
                     ['접수일', open.dispute.openedAt],
                     ['요청 금액', won(open.dispute.requestedAmount)],
                   ]}
@@ -244,6 +249,18 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
                   <span>판매자 주장</span>
                   <p className="admin-quote">{open.dispute.sellerClaim}</p>
                 </div>
+                {open.dispute.images?.length > 0 && (
+                  <div className="admin-field">
+                    <span>구매자 사진</span>
+                    <div className="admin-claim-photos">
+                      {open.dispute.images.map((src) => (
+                        <a key={src} href={src} target="_blank" rel="noreferrer">
+                          <img src={src} alt="반품 사진" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -262,6 +279,11 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
                   <small>
                     1원 이상, 환불 가능 금액 {won(open.refundable)} 이하로 입력하세요. 전액이면 주문이 취소로 닫힙니다.
                   </small>
+                </label>
+                <label className="admin-field">
+                  <span>적립금 보상 (원)</span>
+                  <input type="number" className="admin-input" min="1" value={points} onChange={(e) => setPoints(e.target.value)} placeholder="예: 3000" />
+                  <small>환불 대신 적립금으로 보상하고 신청을 닫습니다.</small>
                 </label>
                 <label className="admin-field">
                   <span>처리 메모</span>
@@ -325,7 +347,7 @@ export default function OrdersManager({ initialOrders, initialTab, delayAlertDay
   )
 }
 
-function OrderActions({ order, memo, refund, tracking, carrier, saving, onRun }) {
+function OrderActions({ order, memo, refund, tracking, carrier, saving, onRun, points = '' }) {
   const note = memo.trim()
 
   if (isDispute(order)) {
@@ -359,6 +381,16 @@ function OrderActions({ order, memo, refund, tracking, carrier, saving, onRun })
         >
           전액 환불 ({won(order.refundable)})
         </button>
+        {Number(points) > 0 && (
+          <button type="button" className="admin-btn" disabled={saving} onClick={() => onRun(order.id, { action: 'compensate', points: Number(points), note })}>
+            적립금 {won(Number(points))} 보상
+          </button>
+        )}
+        {order.dispute?.kind === '교환' && (
+          <button type="button" className="admin-btn" disabled={saving} onClick={() => onRun(order.id, { action: 'exchangeDone', note })}>
+            교환 완료
+          </button>
+        )}
       </>
     )
   }

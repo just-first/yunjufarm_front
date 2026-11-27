@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { db } from '@/lib/db/supabase.js'
+import { isMissingColumn } from '@/lib/db/missingColumn.js'
 
 // 사이트 방문 기록 (0032_site_visits.sql). 쓰기는 /api/visit, 집계는 src/lib/admin/visits.js.
 // IP·User-Agent는 해시에만 쓰고 저장하지 않습니다.
@@ -36,6 +37,29 @@ function referrerHost(raw, ownHost) {
   }
 }
 
+/** utm_source 정리: 영문·숫자·_.- 만, 소문자 40자. 없거나 이상하면 null */
+const cleanUtm = (raw) => {
+  const v = typeof raw === 'string' ? raw.trim().toLowerCase().slice(0, 40) : ''
+  return /^[a-z0-9_.-]+$/.test(v) ? v : null
+}
+
+/** 요청 → 그날의 방문자 키 (IP·브라우저·날짜 해시). 저장하지 않는 값으로만 만듭니다. */
+function visitorOf(request, day) {
+  const ua = request.headers.get('user-agent') ?? ''
+  const salt = process.env.VISIT_SALT || process.env.SUPABASE_SECRET_KEY
+  if (!ua || !salt) return null
+  // Railway 프록시가 붙여 주는 x-forwarded-for의 첫 번째가 손님 IP입니다.
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || request.headers.get('x-real-ip') || ''
+  return createHash('sha256').update(`${ip}|${ua}|${day}|${salt}`).digest('base64url').slice(0, 22)
+}
+
+/** 주문에 남길 방문 키 'YYYY-MM-DD visitor'. 유입 경로별 주문 수를 셀 때 site_visits와 맞춰 봅니다. */
+export function visitKeyOf(request) {
+  const day = koreaDay()
+  const visitor = visitorOf(request, day)
+  return visitor ? `${day} ${visitor}` : null
+}
+
 /**
  * 손님 화면 조회 한 번을 기록합니다. 봇·관리자 화면·잘못된 값은 조용히 건너뜁니다. 실패해도 throw하지 않습니다.
  * @param {Request} request /api/visit 요청 (헤더에서 IP·브라우저를 읽습니다)
@@ -47,17 +71,18 @@ export async function recordVisit(request, body) {
   if (!path || !ua || BOT.test(ua)) return
   if (/prefetch|prerender/i.test(request.headers.get('sec-purpose') ?? request.headers.get('purpose') ?? '')) return
 
-  const salt = process.env.VISIT_SALT || process.env.SUPABASE_SECRET_KEY
-  if (!salt) return
-  // Railway 프록시가 붙여 주는 x-forwarded-for의 첫 번째가 손님 IP입니다.
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || request.headers.get('x-real-ip') || ''
   const day = koreaDay()
-  const visitor = createHash('sha256').update(`${ip}|${ua}|${day}|${salt}`).digest('base64url').slice(0, 22)
+  const visitor = visitorOf(request, day)
+  if (!visitor) return
   const ownHost = (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '').split(':')[0].toLowerCase()
 
-  const { error } = await db()
+  const row = { day, visitor, path, referrer_host: referrerHost(body?.ref, ownHost), is_mobile: MOBILE.test(ua) }
+  const utm = cleanUtm(body?.utm)
+  let { error } = await db()
     .from('site_visits')
-    .insert({ day, visitor, path, referrer_host: referrerHost(body?.ref, ownHost), is_mobile: MOBILE.test(ua) })
+    .insert(utm ? { ...row, utm_source: utm } : row)
+  // utm_source 칸(0034)이 아직 없으면 그 칸만 빼고 다시 남깁니다.
+  if (utm && isMissingColumn(error)) ({ error } = await db().from('site_visits').insert(row))
   // 테이블이 아직 없으면(0032 미적용) 조용히 넘어갑니다. 다른 오류만 로그에 남깁니다.
   if (error && !isMissingTable(error)) console.error('[visit] 방문 기록 실패', error.message)
 }

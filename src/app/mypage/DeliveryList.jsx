@@ -1,4 +1,5 @@
 import { SHIPPING_RULES, formatDay, getShippingSchedule, hourLabel, shippingFeeLabel, weekdaysLabel } from '@/data/shipping.js'
+import TrackingInfo from './TrackingInfo.jsx'
 
 const STEPS = ['주문 접수', '결제 확인', '배송 중', '배송 완료']
 
@@ -81,7 +82,8 @@ export default function DeliveryList({ orders, now, empty, rules = SHIPPING_RULE
                       <div key={`${s.seller}-${s.trackingNo}`}>
                         <dt>송장{s.seller && ` (${s.seller})`}</dt>
                         <dd>
-                          {s.carrier} {s.trackingNo}
+                          {s.carrier} {s.trackingNo}{' '}
+                          <TrackingInfo carrier={s.carrier} trackingNo={s.trackingNo} />
                         </dd>
                       </div>
                     ))}

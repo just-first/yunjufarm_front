@@ -76,6 +76,12 @@ export default function SellerOrders() {
             <p className="mk-shop__hint">
               결제 완료 주문 · 송장 입력 → [발송 처리]
             </p>
+            {(orders ?? []).some((o) => o.lateDays > 0) && (
+              <p className="mk-late-alert" role="alert">
+                <strong>보낼 날짜가 지난 주문 {(orders ?? []).filter((o) => o.lateDays > 0).length}건</strong>
+                <span>계속 보내지 않으면 주문이 취소되고 손님께 환불될 수 있어요</span>
+              </p>
+            )}
             {flash && (
               <p className="mk-seller-flash" role="status">
                 {flash}
@@ -126,11 +132,14 @@ export default function SellerOrders() {
                           <span className={`mk-inquiries__status ${DONE_STATUS.includes(o.status) ? 'is-done' : ''}`}>
                             {o.statusLabel}
                             {o.status === 'paid' && <small className="mk-inquiries__new">새 주문</small>}
+                            {o.lateDays > 0 && <small className="mk-late-tag">{o.lateDays}일 지남</small>}
+                            {o.lateDays === 0 && <small className="mk-late-tag mk-late-tag--today">오늘 마감</small>}
                           </span>
                           <span className="mk-inquiries__title">
                             <strong>{o.items.map((i) => `${i.name}${i.option ? ` ${i.option}` : ''} ×${i.qty}`).join(', ')}</strong>
                             <small>
                               {o.groupId} · {o.receiver.name || '-'} · {o.orderedAt} · {formatPrice(o.total)}
+                              {o.shipBy && ` · 발송 기한 ${o.shipBy}`}
                             </small>
                           </span>
                         </button>
@@ -159,6 +168,9 @@ function OrderDetail({ order: o, onDone }) {
   const [canceling, setCanceling] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [claimNote, setClaimNote] = useState(o.claim?.note ?? '')
+  const [returnNo, setReturnNo] = useState(o.claim?.returnTrackingNo ?? '')
+  const [returnCarrier, setReturnCarrier] = useState(o.claim?.returnCarrier || CARRIERS[0])
 
   const run = async (body) => {
     setBusy(true)
@@ -234,6 +246,51 @@ function OrderDetail({ order: o, onDone }) {
         <p className="mk-shop__hint">
           손님 반품 신청({o.claim.at}): {o.claim.reason} — 관리자가 확인한 뒤 처리해요.
         </p>
+      )}
+      {o.claim?.images?.length > 0 && (
+        <div className="mk-claim-photos">
+          {o.claim.images.map((src) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer">
+              <img src={src} alt="반품 사진" />
+            </a>
+          ))}
+        </div>
+      )}
+      {o.claim?.id && (
+        <div className="mk-claim-seller mk-field">
+          <strong>
+            {o.claim.kind} 신청 의견
+            {o.claim.decision && <small> · {o.claim.decision === 'agree' ? '동의함' : '거절함'}</small>}
+          </strong>
+          <textarea
+            rows={2}
+            value={claimNote}
+            onChange={(e) => setClaimNote(e.target.value)}
+            placeholder="거절할 때는 까닭을 적어 주세요"
+            aria-label="반품 의견"
+          />
+          <div className="mk-claim__actions">
+            <button type="button" className="mk-btn mk-btn--outline mk-btn--sm" disabled={busy} onClick={() => run({ action: 'claim', decision: 'reject', note: claimNote })}>
+              거절
+            </button>
+            <button type="button" className="mk-btn mk-btn--green mk-btn--sm" disabled={busy} onClick={() => run({ action: 'claim', decision: 'agree', note: claimNote })}>
+              동의
+            </button>
+          </div>
+          <span className="mk-field__label">회수 송장</span>
+          <div className="mk-claim__actions">
+            <select value={returnCarrier} onChange={(e) => setReturnCarrier(e.target.value)} aria-label="회수 택배사">
+              {CARRIERS.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <input value={returnNo} onChange={(e) => setReturnNo(e.target.value)} placeholder="회수 송장번호" aria-label="회수 송장번호" />
+            <button type="button" className="mk-btn mk-btn--dark mk-btn--sm" disabled={busy || !returnNo.trim()} onClick={() => run({ action: 'returnTracking', carrier: returnCarrier, trackingNo: returnNo })}>
+              저장
+            </button>
+          </div>
+          <span className="mk-field__hint">신선식품 상함은 회수 없이 사진만으로 처리할 수 있어요</span>
+        </div>
       )}
       {o.status === 'disputed' && <p className="mk-shop__hint">분쟁 중인 주문이에요. 관리자가 연락드릴 수 있어요.</p>}
       {o.closeNote && <p className="mk-shop__hint">{o.closeNote}</p>}

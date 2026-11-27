@@ -5,6 +5,8 @@ import { cancelTossPayment, loadGroup, releaseOrders } from '@/lib/shop/orders.j
 import { currentPayment, METHOD_LABEL } from '@/lib/shop/orderView.js'
 import { isSold } from '@/lib/shop/soldStatus.js'
 import { averageRating } from '@/lib/catalog/rating.js'
+import { canTrack } from '@/lib/shop/tracker.js'
+import { alimtalkDelivered, alimtalkShipped } from '@/lib/notify/orderAlimtalk.js'
 
 // 관리자: 주문 관리 · 결제·수익 관리 · 정산 관리 · 대시보드 매출 통계. 전부 실제 DB(+토스 API)입니다.
 // 구매자 쪽 흐름은 src/lib/shop/orders.js, 전체 설명은 docs/toss-payment.md
@@ -53,7 +55,7 @@ function toAdminOrder(o, { buyers, sellers, now }) {
   const requested = refunds.find((r) => r.status === 'requested')
   const dispute = [...(o.disputes ?? [])].sort((a, b) => (a.opened_at < b.opened_at ? 1 : -1))[0]
   const refunded = doneRefunds(o)
-  const lastHandled = refunds.find((r) => r.status === 'done' || r.status === 'rejected')
+  const lastHandled = refunds.find((r) => ['done', 'rejected', 'approved'].includes(r.status))
   const startedAt = payment?.paid_at ?? o.created_at
   const waiting = o.status === 'paid' || o.status === 'preparing'
 
@@ -80,7 +82,9 @@ function toAdminOrder(o, { buyers, sellers, now }) {
     refundedAmount: refunded || null,
     refundable: Math.max(0, orderTotal(o) - refunded),
     adminNote: lastHandled
-      ? lastHandled.status === 'rejected'
+      ? lastHandled.status === 'approved' // 적립금 보상·교환 완료 (돈 없이 닫은 신청)
+        ? lastHandled.reject_reason ?? '처리 완료'
+        : lastHandled.status === 'rejected'
         ? `환불 거절 · ${lastHandled.reject_reason ?? ''}`
         : `${KIND_LABEL[lastHandled.kind] ?? '환불'} ${lastHandled.amount.toLocaleString('ko-KR')}원 · ${lastHandled.reason ?? ''}`
       : null,
@@ -101,7 +105,14 @@ function toAdminOrder(o, { buyers, sellers, now }) {
               openedAt: kst(requested.created_at),
               requestedAmount: Math.min(requested.amount, orderTotal(o) - refunded),
               buyerClaim: requested.reason,
-              sellerClaim: null,
+              sellerClaim: requested.seller_decision
+                ? `${requested.seller_decision === 'agree' ? '동의' : '거절'}${requested.seller_note ? ` · ${requested.seller_note}` : ''}`
+                : null,
+              images: requested.images ?? [],
+              kind: requested.kind === 'exchange' ? '교환' : '반품',
+              returnTracking: requested.return_tracking_no
+                ? `${requested.return_carrier ?? ''} ${requested.return_tracking_no}`.trim()
+                : null,
             }
           : null,
   }
@@ -151,8 +162,35 @@ async function loadAdminOrder(id) {
 }
 
 /**
+ * 반품·분쟁 신청을 돈 없이 닫습니다 (적립금 보상·교환 완료). 주문은 '배송 완료'로 돌리고,
+ * 신청(refunds)은 'approved' + 처리 내용, 열린 분쟁은 해결로 남깁니다.
+ * 주문 상태를 조건부로 바꿔 동시에 두 번 처리되지 않게 합니다.
+ */
+async function closeClaim(order, label, adminId, now) {
+  const changed = must(
+    await db().from('orders').update({ status: 'delivered' }).eq('id', order.id).in('status', ['refund_requested', 'disputed']).select('id'),
+  )
+  if (!changed.length) return fail('반품·분쟁 중인 주문이 아닙니다. 새로고침해 주세요.', 409)
+  must(
+    await db()
+      .from('refunds')
+      .update({ status: 'approved', reject_reason: label, processed_by: adminId, processed_at: now })
+      .eq('order_id', order.id)
+      .eq('status', 'requested'),
+  )
+  must(
+    await db()
+      .from('disputes')
+      .update({ status: 'resolved', resolution: label, resolved_by: adminId, resolved_at: now })
+      .eq('order_id', order.id)
+      .neq('status', 'resolved'),
+  )
+  return { ok: true }
+}
+
+/**
  * 관리자 주문 처리
- *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 완료 (택배 조회 연동 전이라 발송 = 배송 완료)
+ *   ship    { carrier, trackingNo }   결제 완료·준비 중 → 배송 중(택배 조회 키 있음) 또는 배송 완료(없음)
  *   deliver                           배송 중 → 배송 완료 (예전에 '배송 중'으로 남은 주문용)
  *   cancel  { reason }                보내기 전 주문 취소 + 이 판매자 몫만 토스 부분 취소, 재고 복구
  *   refund  { amount, note }          반품·분쟁 환불(전액·부분). 전액이면 '취소', 부분이면 '배송 완료'로 닫습니다
@@ -172,20 +210,36 @@ export async function adminOrderAction(id, body, adminId) {
       const carrier = clean(body.carrier, 30) || null
       if (!trackingNo) return fail('송장번호를 입력하세요.')
       if (!['paid', 'preparing'].includes(order.status)) return fail('결제 완료·준비 중인 주문만 발송 처리할 수 있습니다.', 409)
-      // 택배 배송 조회 연동 전까지는 발송하면 바로 '배송 완료'로 봅니다. (구매 후기·구매 확정이 바로 열립니다)
-      // 연동이 붙으면 여기서 'shipping'으로 두고, 조회 결과가 배달 완료일 때 'deliver'를 부르면 됩니다.
+      // 택배 조회 키(TRACKER_DELIVERY_*)가 있고 조회되는 택배사면 '배송 중'으로 두고, 택배사 기록이 배달 완료일 때
+      // 예약 작업·손님 조회가 '배송 완료'로 바꿉니다. (src/lib/shop/deliveryCheck.js)
+      // 키가 없으면 예전처럼 발송 = 배송 완료로 봅니다. (구매 후기·구매 확정이 바로 열립니다)
+      const tracked = canTrack(carrier)
       const changed = must(
-        await db().from('orders').update({ status: 'delivered' }).eq('id', id).in('status', ['paid', 'preparing']).select('id'),
+        await db()
+          .from('orders')
+          .update({ status: tracked ? 'shipping' : 'delivered' })
+          .eq('id', id)
+          .in('status', ['paid', 'preparing'])
+          .select('id'),
       )
       if (!changed.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
-      must(await db().from('shipments').insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: now }))
-      message = `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
+      must(
+        await db()
+          .from('shipments')
+          .insert({ order_id: id, carrier, tracking_no: trackingNo, shipped_at: now, delivered_at: tracked ? null : now }),
+      )
+      alimtalkShipped(id)
+      message = tracked
+        ? `발송 처리했습니다. 배송 중이며, 택배사에서 배달 완료되면 자동으로 배송 완료로 바뀝니다. (송장 ${trackingNo})`
+        : `발송 처리했습니다. 배송 완료로 바뀌었습니다. (송장 ${trackingNo})`
       break
     }
     case 'deliver': {
       if (order.status !== 'shipping') return fail('배송 중인 주문만 배송 완료 처리할 수 있습니다.', 409)
-      must(await db().from('orders').update({ status: 'delivered' }).eq('id', id).eq('status', 'shipping'))
+      const done = must(await db().from('orders').update({ status: 'delivered' }).eq('id', id).eq('status', 'shipping').select('id'))
+      if (!done.length) return fail('그사이 주문 상태가 바뀌었습니다. 새로고침해 주세요.', 409)
       must(await db().from('shipments').update({ delivered_at: now }).eq('order_id', id).is('delivered_at', null))
+      alimtalkDelivered(id)
       message = '배송 완료 처리했습니다.'
       break
     }
@@ -201,6 +255,29 @@ export async function adminOrderAction(id, body, adminId) {
       const result = await refundAfterShipping(order, body, adminId)
       if (result.error) return result
       message = result.message
+      break
+    }
+    case 'compensate': {
+      // 환불 대신 적립금으로 보상하고 반품·교환 신청을 닫습니다. (신선식품 일부 상함 등)
+      const points = Math.floor(Number(body.points))
+      const note = clean(body.note, 300)
+      if (!Number.isInteger(points) || points < 1 || points > 1_000_000) return fail('보상할 적립금을 1원 이상으로 입력하세요.')
+      const group = must(await db().from('order_groups').select('buyer_id').eq('id', order.group_id).maybeSingle())
+      if (!group?.buyer_id) return fail('구매자를 찾을 수 없습니다.', 409)
+      const label = `적립금 ${points.toLocaleString('ko-KR')}원 보상${note ? ` · ${note}` : ''}`
+      // 신청을 먼저 닫고(한 번만 성공), 닫은 경우에만 적립합니다. 버튼을 두 번 눌러도 두 번 쌓이지 않습니다.
+      const closed = await closeClaim(order, label, adminId, now)
+      if (closed.error) return closed
+      must(await db().from('point_transactions').insert({ user_id: group.buyer_id, amount: points, reason: `보상 · ${note || '상품 문제'}`, order_id: id }))
+      message = `적립금 ${points.toLocaleString('ko-KR')}원으로 보상하고 신청을 닫았습니다.`
+      break
+    }
+    case 'exchangeDone': {
+      // 교환: 새 상품을 보냈으면 환불 없이 신청을 닫습니다.
+      const note = clean(body.note, 300)
+      const closed = await closeClaim(order, `교환 완료${note ? ` · ${note}` : ''}`, adminId, now)
+      if (closed.error) return closed
+      message = '교환 완료로 신청을 닫았습니다.'
       break
     }
     case 'reject': {
@@ -612,6 +689,53 @@ const SETTLEMENT_SELECT =
 export async function listSettlements() {
   const rows = must(await db().from('settlements').select(SETTLEMENT_SELECT).order('period_end', { ascending: false }).limit(500))
   return rows.map(toSettlement)
+}
+
+/**
+ * 판매자별 정산 예정 금액. 아직 정산에 안 들어간 주문을 판매자별로 모아 미리 계산합니다. (DB에 쓰지 않음)
+ *   ready   = 배송 완료·구매 확정 → 다음 정산을 만들면 바로 들어갈 주문
+ *   coming  = 결제 완료·준비 중·배송 중 → 배송이 끝나면 정산 대상이 될 주문
+ * 지급 예정액 = 판매 금액(상품+배송비) − 환불 − 수수료(판매자별 수수료율). 정산 만들기와 같은 계산입니다.
+ * @returns {Promise<{ sellerId: string, sellerName: string, commissionRate: number,
+ *   ready: { orders: number, sales: number, refunds: number, commission: number, payout: number },
+ *   coming: { orders: number, sales: number } }[]>}
+ */
+/** 어제 날짜까지로 정산을 만들면 받는 지급 예정일 (= 어제 + 7일 = 오늘 + 6일, 한국 날짜) */
+export const nextPayoutDay = (now = new Date()) => kstDay(new Date(now.getTime() + 6 * DAY))
+
+export async function listUpcomingBySeller() {
+  const orders = must(
+    await db()
+      .from('orders')
+      .select('id, seller_id, status, amount, shipping_fee, refunds(amount, status), settlement_items(id)')
+      .in('status', ['paid', 'preparing', 'shipping', 'delivered', 'confirmed'])
+      .limit(10000),
+  )
+  const open = orders.filter((o) => !(o.settlement_items ?? []).length)
+  if (!open.length) return []
+  const sellerIds = [...new Set(open.map((o) => o.seller_id))]
+  const profiles = must(await db().from('seller_profiles').select('user_id, shop_name, commission_rate').in('user_id', sellerIds))
+  const byId = Object.fromEntries(profiles.map((p) => [p.user_id, p]))
+
+  return sellerIds
+    .map((sellerId) => {
+      const list = open.filter((o) => o.seller_id === sellerId)
+      const rate = Number(byId[sellerId]?.commission_rate ?? 10)
+      const ready = list.filter((o) => o.status === 'delivered' || o.status === 'confirmed')
+      const coming = list.filter((o) => !ready.includes(o))
+      const net = (o) => orderTotal(o) - Math.min(orderTotal(o), doneRefunds(o))
+      const sales = ready.reduce((sum, o) => sum + orderTotal(o), 0)
+      const refunds = ready.reduce((sum, o) => sum + Math.min(orderTotal(o), doneRefunds(o)), 0)
+      const commission = ready.reduce((sum, o) => sum + Math.round((net(o) * rate) / 100), 0)
+      return {
+        sellerId,
+        sellerName: byId[sellerId]?.shop_name ?? '-',
+        commissionRate: rate,
+        ready: { orders: ready.length, sales, refunds, commission, payout: sales - refunds - commission },
+        coming: { orders: coming.length, sales: coming.reduce((sum, o) => sum + orderTotal(o), 0) },
+      }
+    })
+    .sort((a, b) => b.ready.payout - a.ready.payout || b.coming.sales - a.coming.sales)
 }
 
 /**

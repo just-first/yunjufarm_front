@@ -3,10 +3,13 @@ import { db, must } from '@/lib/db/supabase.js'
 import { getOrderRules } from '@/lib/settings/site.js'
 import { sendEmail, simpleHtml, siteUrl } from '@/lib/notify/email.js'
 import { remindShipping } from '@/lib/seller/alerts.js'
+import { autoCancelLateOrders } from '@/lib/admin/lateOrders.js'
+import { settleShippingOrders } from '@/lib/shop/deliveryCheck.js'
 
 // 주문 자동 처리 (예약 작업 /api/cron/orders 가 한 시간마다 부릅니다)
 //
-// 1) 배송 중 → 배송 완료: 택배 조회 연동이 없어 발송 = 배송 완료로 봅니다. 예전에 '배송 중'으로 남은 주문을 정리합니다.
+// 1) 배송 중 → 배송 완료: 택배 조회 키가 있으면 택배사 기록이 배달 완료인 주문만(기록이 끝내 없으면 며칠 뒤),
+//    키가 없으면 모두 배송 완료로 정리합니다. (src/lib/shop/deliveryCheck.js)
 // 2) 결제 대기 만료: 관리자 → 설정의 '결제 대기 주문 자동 취소(분)'이 지나도록 결제 시도가 없는(또는 실패만 한) 주문을 취소합니다.
 //    재고는 결제 승인 때 빠지므로 되돌릴 것이 없습니다. 가상계좌 입금 대기(결제 'ready')는 건드리지 않습니다.
 // 3) 자동 구매 확정: 배송 완료된 지 '자동 구매 확정(일)'이 지난 주문을 구매 확정합니다. 반품 신청 중인 주문은 그대로 둡니다.
@@ -24,23 +27,6 @@ const ago = (ms) => new Date(Date.now() - ms).toISOString()
 const deliveredAt = (o) => {
   const times = (o.shipments ?? []).map((s) => s.delivered_at ?? s.shipped_at).filter(Boolean).sort()
   return times.at(-1) ?? o.created_at
-}
-
-async function settleShipping() {
-  const rows = must(await db().from('orders').select('id').eq('status', 'shipping').limit(BATCH))
-  if (!rows.length) return 0
-  const ids = rows.map((r) => r.id)
-  const changed = must(await db().from('orders').update({ status: 'delivered' }).in('id', ids).eq('status', 'shipping').select('id'))
-  if (changed.length) {
-    must(
-      await db()
-        .from('shipments')
-        .update({ delivered_at: new Date().toISOString() })
-        .in('order_id', changed.map((r) => r.id))
-        .is('delivered_at', null),
-    )
-  }
-  return changed.length
 }
 
 async function expirePending(minutes) {
@@ -144,11 +130,13 @@ async function requestReviews(days) {
 export async function runOrderJobs() {
   const rules = await getOrderRules()
   const steps = {
-    delivered: () => settleShipping(),
+    delivered: () => settleShippingOrders(),
     expired: () => expirePending(rules.pendingExpireMin),
     confirmed: () => autoConfirm(rules.autoConfirmDays),
     reviewRequests: () => requestReviews(rules.reviewRequestDays),
     shipReminders: () => remindShipping(),
+    // AUTO_CANCEL_LATE_DAYS가 있을 때만 실제로 취소합니다 (src/lib/admin/lateOrders.js)
+    lateCancels: () => autoCancelLateOrders(),
   }
   const result = {}
   for (const [key, run] of Object.entries(steps)) {

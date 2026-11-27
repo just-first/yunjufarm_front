@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import SurveyCard from '@/components/SurveyCard.jsx'
 import { formatPrice } from '@/data/products.js'
+import TrackingInfo from '@/app/mypage/TrackingInfo.jsx'
 
 const dueLabel = (iso) =>
   new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -119,7 +120,8 @@ export default function OrderComplete({ order, guest = false }) {
                 <div key={`${s.seller}-${s.trackingNo}`}>
                   <dt>송장 {s.seller && `(${s.seller})`}</dt>
                   <dd>
-                    {s.carrier} {s.trackingNo}
+                    {s.carrier} {s.trackingNo}{' '}
+                          <TrackingInfo carrier={s.carrier} trackingNo={s.trackingNo} />
                   </dd>
                 </div>
               ))}

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { getSellerUser, getServerUser } from '@/lib/auth/serverSession.js'
 import { getSellerApplication } from '@/lib/catalog/sellerApply.js'
+import { getDefaultCommissionRate, getOrderRules } from '@/lib/settings/site.js'
 import SellerApplyForm from './SellerApplyForm.jsx'
 import '../market.css'
 
@@ -17,6 +18,17 @@ export default async function SellerApplyPage() {
   const user = await getServerUser()
   if (user && (await getSellerUser())) redirect('/seller')
 
-  const application = user ? await getSellerApplication(user.id).catch(() => null) : null
-  return <SellerApplyForm loggedIn={Boolean(user)} initial={application} />
+  // 판매 조건(수수료율·구매 확정 기준일)은 관리자 설정 값을 그대로 보여 줍니다. 못 읽으면 기본값.
+  const [application, rate, rules] = await Promise.all([
+    user ? getSellerApplication(user.id).catch(() => null) : null,
+    getDefaultCommissionRate().catch(() => 10),
+    getOrderRules().catch(() => ({ autoConfirmDays: 7 })),
+  ])
+  return (
+    <SellerApplyForm
+      loggedIn={Boolean(user)}
+      initial={application}
+      terms={{ rate, autoConfirmDays: rules.autoConfirmDays }}
+    />
+  )
 }

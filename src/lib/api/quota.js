@@ -32,6 +32,8 @@ export const QUOTAS = {
   guestOrder: { perMinute: 5, perDay: 30, allDay: 5000 },
   // 비회원 주문 조회 (주문번호+비밀번호 맞히기 방지)
   guestLookup: { perMinute: 5, perDay: 30, allDay: 20000 },
+  // 손님 '배송 상황 보기' (택배 조회 API 호출 수)
+  tracking: { perMinute: 20, perDay: 200, allDay: 20000 },
   // 엑셀로 올리기 — 상품 하나(사진 최대 6장 내려받기 포함)마다 한 번 셉니다
   import: { perMinute: 40, perDay: 300, allDay: 3000 },
 }

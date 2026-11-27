@@ -2,9 +2,10 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import { getAlerts } from '@/lib/admin/alerts.js'
 import { getSalesStats } from '@/lib/admin/repo.js'
-import { getVisitStats } from '@/lib/admin/visits.js'
+import { getTrafficSources, getVisitStats } from '@/lib/admin/visits.js'
 import DashboardStats from './DashboardStats.jsx'
 import VisitStats from './VisitStats.jsx'
+import TrafficSources from './TrafficSources.jsx'
 import './dashboard.css'
 
 export const metadata = { title: '대시보드' }
@@ -12,7 +13,7 @@ export const metadata = { title: '대시보드' }
 export default async function AdminDashboardPage() {
   // 처리할 일 건수(DB·AI 사용량)는 열 때마다 읽습니다.
   await connection()
-  const [alerts, stats, visits] = await Promise.all([getAlerts(), getSalesStats(), getVisitStats()])
+  const [alerts, stats, visits, traffic] = await Promise.all([getAlerts(), getSalesStats(), getVisitStats(), getTrafficSources().catch(() => null)])
 
   const pending = alerts.filter((a) => a.count > 0)
   const total = pending.reduce((sum, a) => sum + a.count, 0)
@@ -44,6 +45,13 @@ export default async function AdminDashboardPage() {
         <h2>방문자</h2>
         <VisitStats data={visits} />
       </section>
+
+      {traffic && (
+        <section className="admin-panel">
+          <h2>유입 경로</h2>
+          <TrafficSources data={traffic} />
+        </section>
+      )}
 
       <section className="admin-panel">
         <h2>통계</h2>
