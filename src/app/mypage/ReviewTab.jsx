@@ -183,6 +183,7 @@ function ReviewForm({ initial, onSubmit, onCancel }) {
         onChange={(e) => setBody(e.target.value)}
       />
       <PhotoPicker kind="review" value={photos} onChange={setPhotos} onBusy={setUploading} />
+      <p className="mk-field__hint">사진을 붙이면 적립금을 더 드려요</p>
       {error && (
         <p className="mk-field__error" role="alert">
           {error}

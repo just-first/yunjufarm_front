@@ -9,14 +9,44 @@ const koreaTime = (iso) => (iso ? new Date(iso).toLocaleString('sv-SE', { timeZo
 const PAID = new Set(['paid', 'preparing', 'shipping', 'delivered', 'confirmed'])
 
 // auth.users는 관리 API로만 읽을 수 있어 1,000명씩 나눠 읽습니다.
+// 대시보드·SQL로 직접 넣은 계정 중 토큰 칸이 비어 있는(NULL) 줄이 있으면 Supabase가 그 줄이 든 쪽 전체를
+// 'Database error finding users'로 거절합니다. 그때는 한 명씩 읽어 깨진 줄만 건너뛰고 나머지 회원은 보여 줍니다.
+// (깨진 계정 고치는 SQL: docs/admin-members-auth-fix.md)
+const PAGE = 1000
+const BROKEN_SCAN_LIMIT = 5000 // 한 명씩 읽을 때 최대 인원 (끝없이 돌지 않게)
+// 깨진 계정 때문에 나는 오류만 건너뜁니다. 키·네트워크 오류는 빈 목록 대신 그대로 오류로 보여 줍니다.
+const isBrokenRow = (error) => /Database error finding users/i.test(error?.message ?? '')
+const fail = (error) => {
+  throw Object.assign(new Error(`Supabase: ${error.message}`), { code: error.code })
+}
+
 async function listAuthUsers() {
   const users = []
   for (let page = 1; ; page += 1) {
-    const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) throw new Error(`Supabase: ${error.message}`)
+    const { data, error } = await db().auth.admin.listUsers({ page, perPage: PAGE })
+    if (error) return isBrokenRow(error) ? listAuthUsersOneByOne() : fail(error)
     users.push(...data.users)
-    if (data.users.length < 1000) return users
+    if (data.users.length < PAGE) return users
   }
+}
+
+async function listAuthUsersOneByOne() {
+  const users = []
+  const broken = []
+  for (let page = 1; page <= BROKEN_SCAN_LIMIT; page += 1) {
+    const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1 })
+    if (error) {
+      if (!isBrokenRow(error)) fail(error)
+      broken.push(page)
+      continue
+    }
+    if (!data.users.length) break
+    users.push(...data.users)
+  }
+  if (broken.length) {
+    console.warn(`[admin] 회원 계정 ${broken.length}개를 읽지 못해 건너뛰었습니다 (가입일 순서 ${broken.join(', ')}번째). 고치는 방법: docs/admin-members-auth-fix.md`)
+  }
+  return users
 }
 
 export async function listAdminMembers() {

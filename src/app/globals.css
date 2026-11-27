@@ -2704,6 +2704,65 @@ label.agree__row {
   color: var(--forest-ink);
 }
 /* ==========================================================================
+   시니어 친화 (휴대폰) — 멘토링 피드백: 어르신이 쉽게 쓰도록 일부러 설계
+   누르는 칸 48px 이상, 작은 글씨 키우기, 떠 있는 버튼이 본문을 덜 가리게.
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  /* 오른쪽 아래 둥근 버튼: 조금 작게, 가장자리로 (기존 휴대폰 규칙보다 우선) */
+  html .floating {
+    right: 8px;
+    gap: 8px;
+  }
+
+  html .floating .fab {
+    width: 44px;
+    height: 44px;
+  }
+
+  html .floating .fab svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* 상품 목록·메인 카드의 담기 버튼: 글자가 있는 큰 버튼 */
+  .cart-add {
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+
+  html .mk-home .mk-card .cart-add:not(:disabled),
+  html .mk-home .mk-card .cart-add:disabled {
+    position: static;
+    width: auto;
+    height: 48px;
+    margin: 10px 12px 0;
+    padding: 0 12px;
+    font-size: 0.95rem;
+  }
+
+  html .mk-home .mk-card .cart-add svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  html .mk-home .mk-card__price {
+    padding-right: 0;
+  }
+
+  /* 산지·농가 이름처럼 작은 글씨 */
+  .product-card__origin,
+  .mk-card__farmer {
+    font-size: 0.85rem;
+  }
+
+  .product-card h3,
+  .mk-card h3 {
+    font-size: 1rem;
+  }
+}
+
+/* ==========================================================================
    상품 카드 움직임 (멘토링 피드백: 사이트가 정적이다)
    마우스가 있는 화면에서만 반응하고, 휴대폰·'동작 줄이기' 설정에서는 그대로 둡니다.
    담기 버튼 색은 바꾸지 않습니다 — 초록은 '담았어요'(누른 뒤) 표시에만 씁니다.

@@ -109,6 +109,8 @@ export default function ProductDetailView({
   const [qty, setQty] = useState(1)
   const [shot, setShot] = useState(0)
   const [toast, setToast] = useState('')
+  // 휴대폰에서 위쪽 구매 버튼이 화면 밖으로 나가면 아래에 고정 구매 바를 띄웁니다(어르신이 다시 올라가지 않게).
+  const [buyBar, setBuyBar] = useState(false)
   const [recipe, setRecipe] = useState(null) // 열려 있는 레시피의 요리 이름
   // 긴 상세 이미지: tall이면 접어 두고, open이면 펼침
   const [detailImg, setDetailImg] = useState({ tall: false, open: false })
@@ -195,6 +197,15 @@ export default function ProductDetailView({
     const query = new URLSearchParams({ buy: product.id, option, qty: String(qty) })
     router.push(`/order?${query}`)
   }
+
+  useEffect(() => {
+    if (preview) return
+    const target = document.querySelector('.pdp .detail__actions')
+    if (!target) return
+    const observer = new IntersectionObserver(([e]) => setBuyBar(!e.isIntersecting && e.boundingClientRect.top < 0))
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [preview])
 
   // 가공식품은 산지 대신 식품 유형(음료베이스 등)을 제목 위에 둡니다. 원산지는 아래 요약 표에 있습니다.
   const eyebrow = base ? detail.foodType : product.origin
@@ -620,6 +631,22 @@ export default function ProductDetailView({
           preset={preview ? previewRecipes.find((r) => r.title === recipe) : undefined}
           onClose={() => setRecipe(null)}
         />
+      )}
+
+      {/* 휴대폰 하단 고정 구매 바 (CSS에서 좁은 화면에만 보임) */}
+      {!preview && (
+        <div className={`pdp pdp-buybar ${buyBar ? 'is-on' : ''}`} aria-hidden={!buyBar}>
+          <div className="pdp-buybar__price">
+            <small>{option}</small>
+            <strong>{formatPrice((unitPrice ?? product.price) * qty)}</strong>
+          </div>
+          <button type="button" className="btn btn--outline" disabled={soldOut} onClick={addToCart} tabIndex={buyBar ? 0 : -1}>
+            담기
+          </button>
+          <button type="button" className="btn btn--primary" disabled={soldOut || !ORDERING_OPEN} onClick={buyNow} tabIndex={buyBar ? 0 : -1}>
+            {soldOut ? '품절' : '바로 구매'}
+          </button>
+        </div>
       )}
 
       {toast && (

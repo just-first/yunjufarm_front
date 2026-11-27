@@ -41,6 +41,15 @@ export function shipByDay(paidAt, { shipWeekdays, cutoffHour = 14 } = {}) {
 }
 
 /**
+ * 발송 기한과 지난 날수. 음수면 아직 여유가 있는 것입니다.
+ * @returns {{ shipBy: string, lateDays: number }}
+ */
+export function shipLate(paidAt, rules, now = new Date()) {
+  const shipBy = shipByDay(paidAt, rules)
+  return { shipBy, lateDays: daysBetween(shipBy, toKst(now).day) }
+}
+
+/**
  * 아직 안 보낸 주문을 '오늘이 기한(ship_due)'과 '기한이 지남(ship_late)'으로 나눕니다. 여유 있는 주문은 빠집니다.
  * @param {{ id: string, sellerId: string, paidAt: string }[]} orders
  * @param {(sellerId: string) => { shipWeekdays?: number[], cutoffHour?: number }} rulesOf

@@ -58,7 +58,7 @@ export function toBuyerOrder(g, sellerNames = {}) {
   const lastCancel = cancels[cancels.length - 1]
   const addr = g.address_snapshot ?? {}
   const subtotal = g.orders.reduce((sum, o) => sum + o.amount, 0)
-  const returns = g.orders.flatMap((o) => o.refunds ?? []).filter((r) => r.kind === 'refund')
+  const returns = g.orders.flatMap((o) => o.refunds ?? []).filter((r) => r.kind === 'refund' || r.kind === 'exchange')
   const lastReturn = returns.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]
 
   return {
@@ -108,7 +108,16 @@ export function toBuyerOrder(g, sellerNames = {}) {
       memo: addr.memo ?? '',
     },
     claim: lastReturn
-      ? { kind: 'return', reason: lastReturn.reason ?? '반품 신청', at: lastReturn.created_at, result: lastReturn.status }
+      ? {
+          kind: 'return',
+          label: lastReturn.kind === 'exchange' ? '교환' : '반품',
+          reason: lastReturn.reason ?? '반품 신청',
+          at: lastReturn.created_at,
+          result: lastReturn.status,
+          resultNote: lastReturn.reject_reason ?? null,
+          returnCarrier: lastReturn.return_carrier ?? null,
+          returnTrackingNo: lastReturn.return_tracking_no ?? null,
+        }
       : lastCancel
         ? { kind: 'cancel', reason: lastCancel.cancelReason, at: lastCancel.canceledAt }
         : null,

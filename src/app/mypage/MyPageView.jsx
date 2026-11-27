@@ -29,6 +29,13 @@ export default function MyPageView({ shipping, initialTab }) {
   const { user } = useAuth()
   const { wish, ready } = useCart()
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab : 'orders')
+  const [points, setPoints] = useState(null)
+  useEffect(() => {
+    fetch('/api/points')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setPoints)
+      .catch(() => {})
+  }, [])
   const [orders, setOrders] = useState(null)
   const [loadError, setLoadError] = useState('')
   // 배송 예정일 계산 기준 시각. 서버 화면과 어긋나지 않게 화면이 뜬 뒤 정합니다.
@@ -60,10 +67,10 @@ export default function MyPageView({ shipping, initialTab }) {
 
   // 취소는 토스 결제까지 바로 취소('취소 완료'), 반품은 관리자 확인이 필요해 '반품 신청'으로 남깁니다.
   // 실패하면 메시지를 던져 OrderList가 보여 줍니다.
-  const claim = async (order, kind, reason) => {
+  const claim = async (order, kind, reason, images, want) => {
     const { order: next } = await orderApi(`/api/orders/${encodeURIComponent(order.id)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ action: kind, reason }),
+      body: JSON.stringify({ action: kind, reason, ...(images?.length && { images }), ...(want && { want }) }),
     })
     setOrders((list) => list.map((o) => (o.id === next.id ? next : o)))
     pick('claims')
@@ -93,7 +100,12 @@ export default function MyPageView({ shipping, initialTab }) {
             <strong>{user ? `${user.name || '회원'}님, 반가워요!` : ' '}</strong>
             <p>{user?.email}</p>
           </div>
-          <span style={{ display: 'flex', gap: 8 }}>
+          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {points && (
+              <span className="mk-my__points" title={`사진 후기 ${points.rates.photo}원 · 글 후기 ${points.rates.text}원 적립`}>
+                적립금 <strong>{points.balance.toLocaleString('ko-KR')}원</strong>
+              </span>
+            )}
             <Link href="/mypage/account" className="mk-btn mk-btn--outline">
               계정 관리
             </Link>
@@ -137,6 +149,7 @@ export default function MyPageView({ shipping, initialTab }) {
             <OrderList
               orders={active}
               onClaim={claim}
+              withPhotos
               onConfirm={confirmOrder}
               empty={
                 <div className="mk-empty">
