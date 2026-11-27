@@ -146,6 +146,56 @@
   color: #222;
 }
 
+.settings-alimtalk__setup {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px dashed #c9a227;
+  border-radius: 10px;
+  background: #fffbea;
+  font-size: 0.88rem;
+}
+
+.settings-alimtalk__setup p {
+  margin: 0 0 8px;
+}
+
+.settings-alimtalk__setup ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.settings-alimtalk__setup code,
+.settings-alimtalk__register code {
+  font-size: 0.82rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.settings-alimtalk__register {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+  font-size: 0.8rem;
+  color: #33475b;
+}
+
+.settings-alimtalk__preview pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #222;
+}
+
 @media (max-width: 760px) {
   .settings-alimtalk {
     grid-template-columns: 1fr;
